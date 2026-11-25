@@ -136,12 +136,35 @@ jobs:
       if: startsWith(matrix.os, 'windows')
       uses: ilammy/msvc-dev-cmd@v1
 
-    - name: Windows - building main installer
+    - name: Windows - build
       if: startsWith(matrix.os, 'windows')
       shell: cmd
       run: |
         %QT_ROOT_DIR%\bin\qmake.exe -v
-        installer\windows\create_installer.bat
+        scripts\build_app.bat
+
+    - name: Windows - deploy
+      if: startsWith(matrix.os, 'windows')
+      shell: cmd
+      run: installer\windows\deploy_app.bat
+
+    - name: Test launch
+      if: startsWith(matrix.os, 'windows')
+      timeout-minutes: 5 # The loader's missing-DLL dialog may wait for a click forever
+      shell: pwsh
+      run: |
+        # Drops every PATH folder holding Qt: a DLL missing from the deployment then fails the launch
+        $env:PATH = ($env:PATH -split ';' | Where-Object { $_ -and -not [IO.File]::Exists([IO.Path]::Combine($_, 'Qt6Core.dll')) }) -join ';'
+        $deployment = 'installer\windows\binaries\64'
+        $plugins = (Get-ChildItem "$deployment\plugin_*.dll").Count
+        # A GUI-subsystem exe: -Wait and -PassThru make its exit code reach the step
+        $app = Start-Process "$deployment\FileCommander.exe" -ArgumentList "--test-launch=$plugins" -Wait -PassThru
+        exit $app.ExitCode
+
+    - name: Windows - building main installer
+      if: startsWith(matrix.os, 'windows')
+      shell: cmd
+      run: '"%ProgramFiles(x86)%\Inno Setup 6\iscc.exe" installer\windows\setup.iss'
 
     - name: Mac
       if: startsWith(matrix.os, 'macos')
@@ -402,14 +425,6 @@ jobs:
     - name: Link the screenshots from the summary
       if: steps.screenshot-upload.outcome == 'success'
       run: echo "[${{ runner.os }} screenshots](${{ steps.screenshot-upload.outputs.artifact-url }})" >> "$GITHUB_STEP_SUMMARY"
-
-    - name: Test launch
-      if: startsWith(matrix.os, 'windows')
-      run: |
-        $plugins = (Get-ChildItem bin\release\plugin_*.dll).Count
-        # A GUI-subsystem exe: -Wait and -PassThru make its exit code reach the step
-        $app = Start-Process .\bin\release\FileCommander.exe -ArgumentList "--test-launch=$plugins" -Wait -PassThru
-        exit $app.ExitCode
 
     - name: Archive DMG
       if: success() && startsWith(matrix.os, 'macos')
