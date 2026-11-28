@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1795904812163,
+  "lastUpdate": 1795908322557,
   "repoUrl": "https://github.com/VioletGiraffe/file-commander",
   "entries": {
     "File Commander metrics": [
@@ -41701,6 +41701,95 @@ window.BENCHMARK_DATA = {
           {
             "name": "Section .data",
             "value": 37.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .reloc",
+            "value": 14.5,
+            "unit": "KB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "committer": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "distinct": true,
+          "id": "8afc6deca1b8b3a18749e2746a220d7e2830c8f9",
+          "message": "Copying small files on Windows is about 15% faster: file-operations updated",
+          "timestamp": "2026-11-29T01:12:58+02:00",
+          "tree_id": "c00d24f008e1da9e7d48313141e5bfbb3d7d96ad",
+          "url": "https://github.com/VioletGiraffe/file-commander/commit/8afc6deca1b8b3a18749e2746a220d7e2830c8f9"
+        },
+        "date": 1795908319494,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Lines of code (app)",
+            "value": 28479,
+            "unit": "LOC"
+          },
+          {
+            "name": "Lines of code (libs)",
+            "value": 38853,
+            "unit": "LOC"
+          },
+          {
+            "name": "FileCommander.exe size",
+            "value": 1957,
+            "unit": "KB"
+          },
+          {
+            "name": "fcterm.exe size",
+            "value": 1228,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_imageviewer.dll size",
+            "value": 3491,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_textviewer.dll size",
+            "value": 2183.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_csvviewer.dll size",
+            "value": 361,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .text",
+            "value": 1260,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rdata",
+            "value": 508.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rsrc",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .pdata",
+            "value": 60.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .data",
+            "value": 38.5,
             "unit": "KB"
           },
           {
