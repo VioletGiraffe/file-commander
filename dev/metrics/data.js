@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1795887674506,
+  "lastUpdate": 1795904812163,
   "repoUrl": "https://github.com/VioletGiraffe/file-commander",
   "entries": {
     "File Commander metrics": [
@@ -41592,6 +41592,95 @@ window.BENCHMARK_DATA = {
           {
             "name": "Section .text",
             "value": 1259.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rdata",
+            "value": 507.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rsrc",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .pdata",
+            "value": 60.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .data",
+            "value": 37.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .reloc",
+            "value": 14.5,
+            "unit": "KB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "committer": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "distinct": true,
+          "id": "990eed8bcc2e1c0b8d5515f851885454d86aef66",
+          "message": "Comparing files is faster when they are not in the system cache, and no longer fills it: thin_io and file-operations updated, with the comparison tests adjusted to the 8 MB blocks",
+          "timestamp": "2026-11-29T00:13:38+02:00",
+          "tree_id": "d00c9e6469b5d16319ef46afa3f943f6fa4dddb3",
+          "url": "https://github.com/VioletGiraffe/file-commander/commit/990eed8bcc2e1c0b8d5515f851885454d86aef66"
+        },
+        "date": 1795904809164,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Lines of code (app)",
+            "value": 28479,
+            "unit": "LOC"
+          },
+          {
+            "name": "Lines of code (libs)",
+            "value": 38599,
+            "unit": "LOC"
+          },
+          {
+            "name": "FileCommander.exe size",
+            "value": 1955.5,
+            "unit": "KB"
+          },
+          {
+            "name": "fcterm.exe size",
+            "value": 1226.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_imageviewer.dll size",
+            "value": 3491,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_textviewer.dll size",
+            "value": 2183.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_csvviewer.dll size",
+            "value": 361,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .text",
+            "value": 1260.5,
             "unit": "KB"
           },
           {
