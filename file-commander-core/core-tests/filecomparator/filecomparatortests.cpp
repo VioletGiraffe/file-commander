@@ -34,12 +34,16 @@ template <typename Comparison>
 	return true;
 }
 
+// compareFileContents() compares files in blocks of this size
+constexpr qsizetype comparisonBlockSize = 8 * 1024 * 1024;
+
 // Distinct byte values, so a shifted or misread block cannot pass for the expected one
 [[nodiscard]] QByteArray patternedData(const qsizetype size)
 {
 	QByteArray data(size, Qt::Uninitialized);
+	char* const bytes = data.data();
 	for (qsizetype i = 0; i < size; ++i)
-		data[i] = static_cast<char>((i * 31 + 7) % 251);
+		bytes[i] = static_cast<char>((i * 31 + 7) % 251);
 	return data;
 }
 
@@ -56,7 +60,7 @@ template <typename Comparison>
 TEST_CASE("CFileComparator: equal files of several blocks are Equal, and the progress ends at 100%", "[filecomparator]")
 {
 	TempTree tree;
-	const QByteArray data = patternedData(3 * 1024 * 1024 + 1);
+	const QByteArray data = patternedData(2 * comparisonBlockSize + 1);
 	const QString a = tree.makeFile(QSL("a"), data), b = tree.makeFile(QSL("b"), data);
 
 	CFileComparator comparator{ a, b };
@@ -75,7 +79,7 @@ TEST_CASE("CFileComparator: two empty files are Equal", "[filecomparator]")
 TEST_CASE("CFileComparator: files that differ in their last byte, or in size, are Different", "[filecomparator]")
 {
 	TempTree tree;
-	const QByteArray data = patternedData(1024 * 1024 + 1);
+	const QByteArray data = patternedData(comparisonBlockSize + 1);
 	QByteArray changed = data;
 	changed.back() = static_cast<char>(~changed.back());
 	const QString a = tree.makeFile(QSL("a"), data);

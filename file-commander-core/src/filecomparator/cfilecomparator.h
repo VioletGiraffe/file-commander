@@ -33,7 +33,7 @@ struct FilesToCompare
 
 // Compares two files' contents on a CBackgroundTask, which the constructor starts, for a UI that polls it.
 // Progress is a percentage: for a single file the denominator is unambiguously its size. Callers comparing many files
-// should use compareFileContents() directly instead, so that progress can be aggregated over the whole batch.
+// should use CFileContentComparer directly instead, so that progress can be aggregated over the whole batch.
 class CFileComparator
 {
 public:
