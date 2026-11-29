@@ -166,6 +166,8 @@ TEST_CASE("fileComparisonResultMessage: identical files are information, differe
 	CHECK(fileComparisonResultMessage(ContentComparisonResult::Equal, files).text.contains(QSL("IDENTICAL")));
 	CHECK(fileComparisonResultMessage(ContentComparisonResult::Different, files).severity == MessageSeverity::Warning);
 	CHECK(fileComparisonResultMessage(ContentComparisonResult::Different, files).text.contains(QSL("DIFFERENT")));
+	CHECK(fileComparisonResultMessage(ContentComparisonResult::StreamsDiffer, files).severity == MessageSeverity::Warning);
+	CHECK(fileComparisonResultMessage(ContentComparisonResult::StreamsDiffer, files).text.contains(QSL("streams are different")));
 	CHECK(fileComparisonResultMessage(ContentComparisonResult::Error, files).severity == MessageSeverity::Error);
 }
 

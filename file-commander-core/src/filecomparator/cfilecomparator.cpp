@@ -55,6 +55,9 @@ UserMessage fileComparisonResultMessage(const ContentComparisonResult result, co
 		return { MessageSeverity::Information, QObject::tr("Files are identical"), QObject::tr("The file\n%1\n\nis IDENTICAL to\n\n%2.").arg(a, b) };
 	case ContentComparisonResult::Different:
 		return { MessageSeverity::Warning, QObject::tr("Files differ"), QObject::tr("The file\n%1\n\nis DIFFERENT from\n\n%2.").arg(a, b) };
+	case ContentComparisonResult::StreamsDiffer:
+		return { MessageSeverity::Warning, QObject::tr("Alternate data streams differ"),
+			QObject::tr("The contents of the file\n%1\n\nare IDENTICAL to\n\n%2,\n\nbut the files' alternate data streams are different.").arg(a, b) };
 	case ContentComparisonResult::Error:
 		return { MessageSeverity::Error, QObject::tr("Comparison failed"), QObject::tr("Failed to read the files:\n%1\n\n%2").arg(a, b) };
 	case ContentComparisonResult::Aborted:
