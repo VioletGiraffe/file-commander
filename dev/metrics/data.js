@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1795959025928,
+  "lastUpdate": 1795970677114,
   "repoUrl": "https://github.com/VioletGiraffe/file-commander",
   "entries": {
     "File Commander metrics": [
@@ -41953,6 +41953,95 @@ window.BENCHMARK_DATA = {
           {
             "name": "Section .rdata",
             "value": 509.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rsrc",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .pdata",
+            "value": 60.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .data",
+            "value": 39.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .reloc",
+            "value": 14.5,
+            "unit": "KB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "committer": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "distinct": true,
+          "id": "8f55bb960c9e29bdc0ef40545929a5c0810ec78b",
+          "message": "Missing folders stand out in the favorites popup and editor, selected ones too, and the popup's current row has the menu highlight colours; disabled controls are dimmer in every theme: qtutils updated",
+          "timestamp": "2026-11-29T18:37:47+02:00",
+          "tree_id": "e964c3c2815b03e370ecb95978ff6ce91cf8c7d8",
+          "url": "https://github.com/VioletGiraffe/file-commander/commit/8f55bb960c9e29bdc0ef40545929a5c0810ec78b"
+        },
+        "date": 1795970674834,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Lines of code (app)",
+            "value": 28497,
+            "unit": "LOC"
+          },
+          {
+            "name": "Lines of code (libs)",
+            "value": 39046,
+            "unit": "LOC"
+          },
+          {
+            "name": "FileCommander.exe size",
+            "value": 1967,
+            "unit": "KB"
+          },
+          {
+            "name": "fcterm.exe size",
+            "value": 1236.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_imageviewer.dll size",
+            "value": 3491,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_textviewer.dll size",
+            "value": 2183.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_csvviewer.dll size",
+            "value": 361,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .text",
+            "value": 1267.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rdata",
+            "value": 510,
             "unit": "KB"
           },
           {
