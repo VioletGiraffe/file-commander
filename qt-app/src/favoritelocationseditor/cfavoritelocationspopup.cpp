@@ -2,6 +2,8 @@
 
 #include "filesystemhelperfunctions.h"
 
+#include "themes/theme.h"
+
 
 // Submodule includes
 #include "assert/advanced_assert.h"
@@ -124,6 +126,12 @@ CFavoriteLocationsPopup::CFavoriteLocationsPopup(CFavoriteLocations& favorites, 
 	_tree->setTextElideMode(Qt::ElideMiddle);
 	_tree->setMouseTracking(true); // For itemEntered
 
+	// The current row has the colours of a menu's selected item
+	QPalette treePalette = _tree->palette();
+	treePalette.setColor(QPalette::Highlight, appliedTheme().palette.accentBg);
+	treePalette.setColor(QPalette::HighlightedText, appliedTheme().palette.accentText);
+	_tree->setPalette(treePalette);
+
 	auto* const listLayout = new QVBoxLayout{ _listFrame };
 	listLayout->addWidget(_tree);
 
@@ -215,7 +223,6 @@ void CFavoriteLocationsPopup::fillRows(const QString& filter)
 	QTreeWidgetItem* firstLocation = nullptr;
 	const auto addLocation = [&](const CLocationsCollection& location, QTreeWidgetItem* const parent) {
 		QTreeWidgetItem* const item = newRow(RowKind::Location, location.displayName, location.path);
-		item->setForeground(PathColumn, palette().brush(QPalette::PlaceholderText));
 		addRow(*_tree, parent, item);
 
 		const QString resolvedPath = resolveUserPath(location.path, _currentFolderPosix);
@@ -226,6 +233,7 @@ void CFavoriteLocationsPopup::fillRows(const QString& filter)
 			return;
 		}
 
+		item->setForeground(PathColumn, palette().brush(QPalette::PlaceholderText));
 		if (withTrailingSeparator(resolvedPath).compare(currentFolder, pathCaseSensitivity) == 0)
 		{
 			QFont boldFont = item->font(NameColumn);

@@ -7,6 +7,7 @@
 
 // Submodule includes
 #include "assert/advanced_assert.h"
+#include "theme/colorutils.h"
 
 
 DISABLE_COMPILER_WARNINGS
@@ -14,7 +15,6 @@ DISABLE_COMPILER_WARNINGS
 
 #include <QAbstractItemView>
 #include <QApplication>
-#include <QBrush>
 #include <QFileDialog>
 #include <QFont>
 #include <QHeaderView>
@@ -45,6 +45,7 @@ namespace {
 enum Column { NameColumn = 0, PathColumn = 1 };
 constexpr int KindRole = Qt::UserRole; // In NameColumn
 constexpr int ResolvedPathRole = Qt::UserRole + 1; // In PathColumn: resolveUserPath() of the path text
+constexpr int DimmedRole = Qt::UserRole + 2; // In both columns of a location: true until its folder is found
 
 Kind kindOf(const QModelIndex& index)
 {
@@ -56,7 +57,7 @@ Kind kindOf(const QTreeWidgetItem* item)
 	return static_cast<Kind>(item->data(NameColumn, KindRole).toInt());
 }
 
-// Draws a separator as a line, and a browse button in the current location's path.
+// Draws a separator as a line, a dimmed location in disabled text, selected or not, and a browse button in the current location's path.
 // Editing keeps a group's name and a location's path when they are cleared, and names a location without a name after its folder.
 class CFavoritesItemDelegate final : public QStyledItemDelegate
 {
@@ -163,6 +164,18 @@ public:
 			text = defaultFavoriteName(index.siblingAtColumn(PathColumn).data().toString());
 		}
 		model->setData(index, text, Qt::EditRole);
+	}
+
+protected:
+	void initStyleOption(QStyleOptionViewItem* option, const QModelIndex& index) const override
+	{
+		QStyledItemDelegate::initStyleOption(option, index);
+		if (!index.data(DimmedRole).toBool())
+			return;
+
+		QPalette& palette = option->palette;
+		palette.setColor(QPalette::Text, palette.color(QPalette::Disabled, QPalette::Text));
+		palette.setColor(QPalette::HighlightedText, ColorUtils::disabledTextOn(palette.color(QPalette::Highlight), palette.color(QPalette::HighlightedText)));
 	}
 
 private:
@@ -474,10 +487,9 @@ void CFavoriteLocationsEditor::showAvailability(QTreeWidgetItem* const item, con
 	else if (!*available)
 		toolTip = tr("The folder was not found");
 
-	const QVariant foreground = available == true ? QVariant{} : QVariant{ palette().brush(QPalette::Disabled, QPalette::Text) };
 	for (const int column : { NameColumn, PathColumn })
 	{
-		item->setData(column, Qt::ForegroundRole, foreground);
+		item->setData(column, DimmedRole, available != true);
 		item->setToolTip(column, toolTip);
 	}
 }

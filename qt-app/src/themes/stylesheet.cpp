@@ -38,7 +38,7 @@ constexpr char kPushButtons[] = R"(
 	QPushButton:hover { border-color: @borderStrong@; }
 	QPushButton:default, QPushButton:focus { border-color: @accent@; }
 	QPushButton:pressed, QPushButton:checked { background: @accentBg@; border-color: @accent@; }
-	QPushButton:disabled { color: @textDim@; border-color: @borderSubtle@; }
+	QPushButton:disabled { color: @textDisabled@; border-color: @borderSubtle@; }
 )";
 
 constexpr char kToolButtons[] = R"(
@@ -63,7 +63,7 @@ constexpr char kLineEdits[] = R"(
 		selection-color: @selectionFg@;
 	}
 	QLineEdit:focus { border-color: @accent@; }
-	QLineEdit:disabled { color: @textDim@; }
+	QLineEdit:disabled { color: @textDisabled@; }
 
 	QComboBox QLineEdit, QAbstractSpinBox QLineEdit { border: none; border-radius: 0; padding: 0; background: transparent; }
 	QAbstractItemView QLineEdit { border: 1px solid @accent@; border-radius: 3px; padding: 0 1px; }
@@ -105,7 +105,7 @@ constexpr char kMenus[] = R"(
 	QMenu { background: @surface@; border: 1px solid @border@; padding: 4px; }
 	QMenu::item { border-radius: @menuItemRadius@px; padding: 5px 24px 5px 12px; }
 	QMenu::item:selected { background: @accentBg@; color: @accentText@; }
-	QMenu::item:disabled { color: @textDim@; }
+	QMenu::item:disabled { color: @textDisabled@; }
 	QMenu::separator { height: 1px; background: @borderSubtle@; margin: 4px 8px; }
 
 	QMenuBar { background: transparent; }
