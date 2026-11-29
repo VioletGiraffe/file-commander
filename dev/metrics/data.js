@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1795908322557,
+  "lastUpdate": 1795954567460,
   "repoUrl": "https://github.com/VioletGiraffe/file-commander",
   "entries": {
     "File Commander metrics": [
@@ -41730,6 +41730,95 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/VioletGiraffe/file-commander/commit/8afc6deca1b8b3a18749e2746a220d7e2830c8f9"
         },
         "date": 1795908319494,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Lines of code (app)",
+            "value": 28479,
+            "unit": "LOC"
+          },
+          {
+            "name": "Lines of code (libs)",
+            "value": 38853,
+            "unit": "LOC"
+          },
+          {
+            "name": "FileCommander.exe size",
+            "value": 1957,
+            "unit": "KB"
+          },
+          {
+            "name": "fcterm.exe size",
+            "value": 1228,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_imageviewer.dll size",
+            "value": 3491,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_textviewer.dll size",
+            "value": 2183.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_csvviewer.dll size",
+            "value": 361,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .text",
+            "value": 1260,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rdata",
+            "value": 508.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rsrc",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .pdata",
+            "value": 60.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .data",
+            "value": 38.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .reloc",
+            "value": 14.5,
+            "unit": "KB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "committer": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "distinct": true,
+          "id": "c461d794998c1d5416611efda47eda9e4787368c",
+          "message": "file-operations updated - failing tests fixed",
+          "timestamp": "2026-11-29T14:07:05+02:00",
+          "tree_id": "dd64e95710c29e44d2d8d2bd9809404b8d334f3a",
+          "url": "https://github.com/VioletGiraffe/file-commander/commit/c461d794998c1d5416611efda47eda9e4787368c"
+        },
+        "date": 1795954564572,
         "tool": "customSmallerIsBetter",
         "benches": [
           {
