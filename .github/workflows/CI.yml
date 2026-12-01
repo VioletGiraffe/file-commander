@@ -54,6 +54,7 @@ jobs:
             - 'thin_io'
             - 'scripts/**'
             - '.github/workflows/CI.yml'
+            - '.github/apt_install.sh'
             - 'global.pri'
             - 'file-commander-core/config.pri'
             - 'file-commander-core/core.pri'
@@ -175,7 +176,7 @@ jobs:
     - name: Linux - install build dependencies
       if: startsWith(matrix.os, 'ubuntu')
       run: |
-        sudo apt update -y; sudo apt install -qq gcc-14 g++-14 libglu1-mesa-dev libx11-xcb-dev '^libxcb*' '^libxkb*' libncurses-dev
+        ./.github/apt_install.sh gcc-14 g++-14 libglu1-mesa-dev libx11-xcb-dev libncurses-dev
         sudo update-alternatives --install /usr/bin/g++ g++ /usr/bin/g++-14 50
         sudo update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-14 50
         g++ --version
@@ -508,7 +509,7 @@ jobs:
     - name: Linux - install build dependencies
       if: startsWith(matrix.os, 'ubuntu')
       run: |
-        sudo apt update -y; sudo apt install -qq gcc-14 g++-14 libglu1-mesa-dev libx11-xcb-dev '^libxcb*' '^libxkb*' libncurses-dev
+        ./.github/apt_install.sh gcc-14 g++-14 libglu1-mesa-dev libx11-xcb-dev libncurses-dev
         sudo update-alternatives --install /usr/bin/g++ g++ /usr/bin/g++-14 50
         sudo update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-14 50
         g++ --version
@@ -700,7 +701,7 @@ jobs:
       timeout-minutes: 20
       run: |
         set -e
-        sudo apt-get update
+        ./.github/apt_install.sh dosfstools
         # uid and gid: these filesystems store no owner, and the tests run unprivileged.
         mount_options="loop,uid=$(id -u),gid=$(id -g)"
         volumes=
@@ -708,7 +709,7 @@ jobs:
         # A new runner kernel can precede its extra modules package in the archive: exFAT is skipped until it lands.
         extra_modules="linux-modules-extra-$(uname -r)"
         if apt-cache show "$extra_modules" > /dev/null 2>&1; then
-          sudo apt-get install -y --no-install-recommends exfatprogs "$extra_modules"
+          ./.github/apt_install.sh exfatprogs "$extra_modules"
           sudo modprobe exfat
           truncate -s 256M "$RUNNER_TEMP/exfat.img"
           mkfs.exfat "$RUNNER_TEMP/exfat.img"
@@ -719,7 +720,6 @@ jobs:
         else
           echo "::warning title=exFAT tests skipped::$extra_modules is not in the package archive"
         fi
-        sudo apt-get install -y --no-install-recommends dosfstools
         truncate -s 256M "$RUNNER_TEMP/fat32.img"
         mkfs.vfat -F 32 "$RUNNER_TEMP/fat32.img"
         sudo mkdir -p /mnt/fc-fat32
