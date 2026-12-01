@@ -55,6 +55,7 @@ jobs:
             - 'scripts/**'
             - '.github/workflows/CI.yml'
             - '.github/apt_install.sh'
+            - '.github/download.curlrc'
             - 'global.pri'
             - 'file-commander-core/config.pri'
             - 'file-commander-core/core.pri'
@@ -127,7 +128,8 @@ jobs:
       shell: pwsh
       run: |
         $archive = Join-Path $env:RUNNER_TEMP 'qt.7z'
-        Invoke-WebRequest 'https://github.com/VioletGiraffe/qt-for-win/releases/download/6.12.1/qt-6.12.1-msvc2022_64.7z' -OutFile $archive
+        curl.exe -K .github/download.curlrc -o $archive 'https://github.com/VioletGiraffe/qt-for-win/releases/download/6.12.1/qt-6.12.1-msvc2022_64.7z'
+        if ($LASTEXITCODE) { throw "curl failed with exit code $LASTEXITCODE" }
         7z x $archive "-o$env:RUNNER_TEMP\Qt" | Out-Null
         if ($LASTEXITCODE) { throw "7z failed with exit code $LASTEXITCODE" }
         "QT_ROOT_DIR=$env:RUNNER_TEMP\Qt" >> $env:GITHUB_ENV
@@ -189,13 +191,13 @@ jobs:
       if: startsWith(matrix.os, 'ubuntu')
       run: |
         arch=$(uname -m)
-        for tool in linuxdeploy linuxdeploy-plugin-qt; do
-          wget -nv "https://github.com/linuxdeploy/$tool/releases/download/continuous/$tool-$arch.AppImage"
-          chmod a+x "$tool-$arch.AppImage"
-        done
-        # installer/linux/pack_appimage.sh packs both AppImages with it
-        wget -nv "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-$arch.AppImage"
-        chmod a+x "appimagetool-$arch.AppImage"
+        # installer/linux/pack_appimage.sh packs both AppImages with appimagetool and the runtime
+        curl -K .github/download.curlrc --remote-name-all \
+          "https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-$arch.AppImage" \
+          "https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-$arch.AppImage" \
+          "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-$arch.AppImage" \
+          "https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-$arch"
+        chmod a+x {linuxdeploy,linuxdeploy-plugin-qt,appimagetool}-$arch.AppImage
         # CPluginEngine looks for the plugins in the executable's directory
         mkdir -p AppDir/usr/bin
         cp ./bin/release/libplugin_*.so.1.0.0 AppDir/usr/bin/
@@ -496,7 +498,8 @@ jobs:
       shell: pwsh
       run: |
         $archive = Join-Path $env:RUNNER_TEMP 'qt.7z'
-        Invoke-WebRequest 'https://github.com/VioletGiraffe/qt-for-win/releases/download/6.12.1/qt-6.12.1-msvc2022_64.7z' -OutFile $archive
+        curl.exe -K .github/download.curlrc -o $archive 'https://github.com/VioletGiraffe/qt-for-win/releases/download/6.12.1/qt-6.12.1-msvc2022_64.7z'
+        if ($LASTEXITCODE) { throw "curl failed with exit code $LASTEXITCODE" }
         7z x $archive "-o$env:RUNNER_TEMP\Qt" | Out-Null
         if ($LASTEXITCODE) { throw "7z failed with exit code $LASTEXITCODE" }
         "QT_ROOT_DIR=$env:RUNNER_TEMP\Qt" >> $env:GITHUB_ENV

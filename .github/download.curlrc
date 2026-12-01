@@ -1,0 +1,13 @@
+# curl settings for downloading files on a CI runner: curl -K .github/download.curlrc <URLs and outputs>
+fail
+fail-early
+location
+no-progress-meter
+retry = 5
+# Not only the errors curl considers transient: GitHub's download servers also fail with nonstandard statuses
+retry-all-errors
+retry-delay = 10
+connect-timeout = 20
+# Aborts, and so retries, a stalled transfer: under 1000 B/s for 30 s
+speed-time = 30
+speed-limit = 1000
