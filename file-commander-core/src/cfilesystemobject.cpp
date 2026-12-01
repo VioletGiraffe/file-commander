@@ -88,6 +88,15 @@ struct ListedTypeAndSize
 	}
 }
 
+[[nodiscard]] static bool isHiddenEntry(const thin_io::directory_entry& entry) noexcept
+{
+#ifdef _WIN32
+	return entry.attributes.hidden;
+#else
+	return entry.attributes.hidden || entry.name.starts_with('.');
+#endif
+}
+
 FileSystemEntryView::FileSystemEntryView(const QString& parentPath, const thin_io::directory_entry& entry) noexcept :
 	_parentPath{ parentPath }, _entry{ entry }, _isLink{ entry.attributes.is_link }
 {
@@ -96,6 +105,11 @@ FileSystemEntryView::FileSystemEntryView(const QString& parentPath, const thin_i
 	const auto [type, size] = listedTypeAndSize(entry);
 	_type = type;
 	_size = size;
+}
+
+bool FileSystemEntryView::isHidden() const noexcept
+{
+	return isHiddenEntry(_entry);
 }
 
 bool FileSystemEntryView::isBundle() const
@@ -255,11 +269,11 @@ void CFileSystemObject::loadProperties(QString fullPath, const thin_io::director
 	_properties.creationTime = static_cast<time_t>(described.times.creation.seconds);
 	_properties.modificationTime = static_cast<time_t>(described.times.last_write.seconds);
 
+	_properties.isHidden = isHiddenEntry(entry);
+
 #ifdef _WIN32
-	_properties.isHidden = entry.attributes.hidden;
 	_properties.isExecutable = _properties.type == File && hasExecutableExtension(extension());
 #else
-	_properties.isHidden = entry.attributes.hidden || fullName().startsWith('.');
 	// A broken link's own mode grants nothing
 	const bool isBrokenLink = _properties.isLink && !entry.link_target;
 	_properties.isExecutable = !isBrokenLink && described.permissions && (described.permissions->mode & 0111) != 0;

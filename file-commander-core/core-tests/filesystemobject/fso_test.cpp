@@ -268,9 +268,15 @@ TEST_CASE("A FileSystemEntryView reports what the CFileSystemObject of its entry
 	thin_io::directory_entry otherLink = linkNamed("socket-link", false);
 	otherLink.link_target = statusOf(thin_io::entry_kind::other);
 
+	thin_io::directory_entry flaggedHidden = fileNamed("flagged.txt");
+	flaggedHidden.attributes.hidden = true;
+
 	const thin_io::directory_entry entries[]{
 		file,
+		flaggedHidden,
+		fileNamed(".dotfile"),
 		entryNamed("folder", statusOf(thin_io::entry_kind::directory)),
+		entryNamed(".dotfolder", statusOf(thin_io::entry_kind::directory)),
 		fileLink,
 		directoryLink,
 		otherLink,
@@ -288,6 +294,7 @@ TEST_CASE("A FileSystemEntryView reports what the CFileSystemObject of its entry
 		CHECK(view.isFile() == object.isFile());
 		CHECK(view.isDir() == object.isDir());
 		CHECK(view.isLink() == object.isLink());
+		CHECK(view.isHidden() == object.isHidden());
 		CHECK(view.isBundle() == object.isBundle());
 		CHECK(view.size() == object.size());
 		CHECK(view.fullName() == object.fullName());

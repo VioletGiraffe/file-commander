@@ -40,20 +40,23 @@ std::optional<FileListHashMap> listDirectoryForPanel(const QString& dirPath, con
 	return items;
 }
 
-bool isFlattenedListingItem(const CFileSystemObject& item, const bool showHiddenFiles)
+// Item: a FileSystemEntryView or a CFileSystemObject
+template <typename Item>
+[[nodiscard]] static bool isFlattenedListingItem(const Item& item, const bool showHiddenFiles)
 {
-	return item.isFile() && item.exists() && (showHiddenFiles || !item.isHidden());
+	return item.isFile() && (showHiddenFiles || !item.isHidden());
 }
 
 bool addFlattenedListingItems(const QString& folderPath, const bool showHiddenFiles, FileListHashMap& items, const std::atomic<bool>& abort, std::atomic<size_t>* filesFound)
 {
 	bool holdsFolderLink = false;
 	scanDirectory(folderPath, [&items, showHiddenFiles, filesFound, &holdsFolderLink](const QString& parentPath, const thin_io::directory_entry& entry, bool /*reachedThroughLink*/) {
-		CFileSystemObject item{ parentPath, entry };
-		holdsFolderLink |= item.isLink() && item.isDir();
-		if (!isFlattenedListingItem(item, showHiddenFiles))
+		const FileSystemEntryView view{ parentPath, entry };
+		holdsFolderLink |= view.isLink() && view.isDir();
+		if (!isFlattenedListingItem(view, showHiddenFiles))
 			return;
 
+		CFileSystemObject item{ view };
 		items.try_emplace(item.hash(), std::move(item));
 		if (filesFound)
 			filesFound->store(items.size(), std::memory_order_relaxed);

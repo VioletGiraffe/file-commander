@@ -16,6 +16,7 @@
 #include "favoritelocationseditor/cfavoritelocationseditor.h"
 #include "favoritelocationseditor/cfavoritelocationspopup.h"
 
+#include "cfilesystemobject.h"
 #include "settings.h"
 #include "shell/cshell.h"
 #include "filesystemhelperfunctions.h"
@@ -1203,9 +1204,9 @@ void CPanelWidget::fillFolderMenu(QMenu* menu, const QString& folderPath)
 	std::vector<QString> subfolderNames;
 	for (const auto& entry : *entries)
 	{
-		const CFileSystemObject object{ folderPath, entry };
-		if (object.isDir() && (showHiddenFiles || !object.isHidden()) && !seen.contains(object.fullAbsolutePath()))
-			subfolderNames.push_back(object.fullName().toString());
+		const FileSystemEntryView item{ folderPath, entry };
+		if (item.isDir() && (showHiddenFiles || !item.isHidden()) && !seen.contains(item.fullAbsolutePath()))
+			subfolderNames.push_back(item.fullName());
 	}
 
 	if (subfolderNames.empty())

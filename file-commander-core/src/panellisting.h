@@ -23,8 +23,7 @@ RESTORE_COMPILER_WARNINGS
 // nullopt when dirPath cannot be listed.
 [[nodiscard]] std::optional<FileListHashMap> listDirectoryForPanel(const QString& dirPath, bool showHiddenFiles);
 
-// A flattened listing holds the files of a folder tree, hidden ones only with showHiddenFiles
-[[nodiscard]] bool isFlattenedListingItem(const CFileSystemObject& item, bool showHiddenFiles);
+// A flattened listing holds the files of a folder tree, hidden ones only with showHiddenFiles.
 // Adds the flattened listing items under folderPath, following folder links. filesFound, when given, follows items.size().
 // Returns whether the tree holds a link to a folder.
 bool addFlattenedListingItems(const QString& folderPath, bool showHiddenFiles, FileListHashMap& items, const std::atomic<bool>& abort, std::atomic<size_t>* filesFound = nullptr);

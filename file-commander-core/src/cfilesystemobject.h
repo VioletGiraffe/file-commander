@@ -68,6 +68,7 @@ public:
 	[[nodiscard]] bool isFile() const noexcept { return _type == File; }
 	[[nodiscard]] bool isDir() const noexcept { return _type == Directory; }
 	[[nodiscard]] bool isLink() const noexcept { return _isLink; }
+	[[nodiscard]] bool isHidden() const noexcept;
 	[[nodiscard]] uint64_t size() const noexcept { return _size; }
 	// macOS: reads the disk
 	[[nodiscard]] bool isBundle() const;
