@@ -30,6 +30,11 @@ std::vector<QString> pathHierarchy(const QString& path);
 // The items found under the paths are listed in it: see fileListFolderPrefix().
 [[nodiscard]] QString deepestFolderHolding(const QStringList& paths);
 
+// Whether the folder at path, or the target of a link to one, is a bundle.
+// macOS: reads the disk.
+// Elsewhere: always false.
+[[nodiscard]] bool isBundleFolder(const QString& path, bool isLink);
+
 // CFileSystemObject::hash() of the object with this fullAbsolutePath()
 // An empty path hashes to 0, so every empty object does: simpler for the callers
 [[nodiscard]] uint64_t pathHash(const QString& fullAbsolutePath);

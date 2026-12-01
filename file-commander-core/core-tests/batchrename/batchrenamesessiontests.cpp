@@ -9,6 +9,7 @@
 
 
 DISABLE_COMPILER_WARNINGS
+#include <QDateTime>
 #include <QFile>
 RESTORE_COMPILER_WARNINGS
 
@@ -184,6 +185,58 @@ TEST_CASE("Batch rename session - applying renames the items, and undo restores 
 	CHECK(session.rows()[0].outcome == Session::Outcome::None);
 	CHECK(session.canRun(Session::Step::Apply));
 }
+
+TEST_CASE("Batch rename session - a renamed folder stays a folder and its name has no extension", "[batchrename]")
+{
+	TempTree tree;
+	const QString folder = tree.makeDir(QSL("folder.v2"));
+	Session session{ itemsAt({ folder }) };
+
+	session.setRules(nameMask(QSL("[N]_x")));
+	CHECK(session.pathsRenamedBy(Session::Step::Apply) == QStringList{ folder + '/' });
+	using RenamedPaths = std::vector<std::pair<QString, QString>>;
+	CHECK(runStep(session, Session::Step::Apply, always) == RenamedPaths{ { folder + '/', tree.path(QSL("folder.v2_x/")) } });
+	CHECK(session.rows()[0].newName == QSL("folder.v2_x_x"));
+	CHECK(session.pathsRenamedBy(Session::Step::Undo) == QStringList{ tree.path(QSL("folder.v2_x/")) });
+
+	CHECK(runStep(session, Session::Step::Undo, always) == RenamedPaths{ { tree.path(QSL("folder.v2_x/")), folder + '/' } });
+	CHECK(session.rows()[0].newName == QSL("folder.v2_x"));
+}
+
+TEST_CASE("Batch rename session - a renamed file keeps its modification time and takes the new extension", "[batchrename]")
+{
+	TempTree tree;
+	const QString a = tree.makeFile(QSL("a.txt"));
+	{
+		QFile file{ a };
+		REQUIRE(file.open(QFile::Append));
+		REQUIRE(file.setFileTime(QDateTime{ QDate{ 2001, 6, 15 }, QTime{ 12, 0 } }, QFileDevice::FileModificationTime));
+	}
+	Session session{ itemsAt({ a }) };
+
+	BatchRenameRules rules = nameMask(QSL("[N]_[Y]"));
+	rules.extensionMask = QSL("[E]2");
+	session.setRules(rules);
+	runStep(session, Session::Step::Apply, always);
+	CHECK(session.rows()[0].path.name() == QSL("a_2001.txt2"));
+	CHECK(session.rows()[0].newName == QSL("a_2001_2001.txt22"));
+}
+
+#ifdef __APPLE__
+TEST_CASE("Batch rename session - a folder renamed to a bundle's name becomes a bundle and its name has an extension", "[batchrename]")
+{
+	TempTree tree;
+	const QString folder = tree.makeDir(QSL("tool"));
+	Session session{ itemsAt({ folder }) };
+
+	session.setRules(nameMask(QSL("[N].app")));
+	using RenamedPaths = std::vector<std::pair<QString, QString>>;
+	CHECK(runStep(session, Session::Step::Apply, always) == RenamedPaths{ { folder + '/', tree.path(QSL("tool.app/")) } });
+
+	session.setRules(nameMask(QSL("[N]_x")));
+	CHECK(session.rows()[0].newName == QSL("tool_x.app"));
+}
+#endif
 
 TEST_CASE("Batch rename session - a stopped batch marks the items it did not reach, and leaves nothing to undo", "[batchrename]")
 {

@@ -94,14 +94,14 @@ struct ListedTypeAndSize
 #endif
 }
 
-#ifdef __APPLE__
-// path: a folder, or a link to one.
-// Reads the disk.
-[[nodiscard]] static bool isBundleFolder(const QString& path, const bool isLink)
+bool isBundleFolder([[maybe_unused]] const QString& path, [[maybe_unused]] const bool isLink)
 {
+#ifdef __APPLE__
 	return thin_io::is_package(thin_io::native_path(path).data(), isLink ? thin_io::link_behavior::follow : thin_io::link_behavior::do_not_follow).value_or(false);
-}
+#else
+	return false;
 #endif
+}
 
 FileSystemEntryView::FileSystemEntryView(const QString& parentPath, const thin_io::directory_entry& entry) noexcept :
 	_parentPath{ parentPath }, _entry{ entry }, _isLink{ entry.attributes.is_link }
@@ -258,10 +258,8 @@ void CFileSystemObject::loadProperties(QString fullPath, const thin_io::director
 	_properties.size = size;
 	if (type == Directory)
 	{
-#ifdef __APPLE__
 		if (isBundleFolder(fullPath, _properties.isLink))
 			_properties.type = Bundle;
-#endif
 		// "dir" and "dir/" must hash the same
 		if (!fullPath.endsWith('/'))
 			fullPath.append('/');

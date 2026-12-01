@@ -46,8 +46,10 @@ public:
 
 	struct Row
 	{
-		CFileSystemObject item;
 		CEntryPath path;
+		FileSystemObjectType type = UnknownType;
+		bool isLink = false;
+		BatchRenameSource source;
 		QString newName;
 		PreviewState state = PreviewState::Unchanged;
 		NameRejection nameRejection = NameRejection::None;

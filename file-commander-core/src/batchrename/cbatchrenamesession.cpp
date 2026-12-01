@@ -6,6 +6,7 @@
 // Submodule includes
 #include "assert/advanced_assert.h"
 #include "fileoperations/fileoperationtexts.h"
+#include "paths/pathsyntax.h"
 
 
 DISABLE_COMPILER_WARNINGS
@@ -30,13 +31,36 @@ RESTORE_COMPILER_WARNINGS
 	};
 }
 
+[[nodiscard]] static bool isFolder(const CBatchRenameSession::Row& row) noexcept
+{
+	return row.type == Directory || row.type == Bundle;
+}
+
+// CFileSystemObject::fullAbsolutePath() of the row's item
+[[nodiscard]] static QString fullAbsolutePathOf(const CBatchRenameSession::Row& row)
+{
+	return isFolder(row) ? withTrailingSeparator(row.path.value()) : row.path.value();
+}
+
+// Reads the disk only to tell a bundle on macOS: a rename changes neither the rest of the type nor the modification time
+static void setNameAfterRename(CBatchRenameSession::Row& row, const QString& name)
+{
+	row.path = row.path.parent().child(name);
+	if (isFolder(row))
+		row.type = isBundleFolder(row.path.value(), row.isLink) ? Bundle : Directory;
+
+	const CFileSystemObject renamedItem{ CFileSystemObjectProperties{ .fullPath = fullAbsolutePathOf(row), .type = row.type } };
+	row.source.name = renamedItem.name().toString();
+	row.source.extension = renamedItem.extension().toString();
+}
+
 CBatchRenameSession::CBatchRenameSession(const std::vector<CFileSystemObject>& items)
 {
 	for (const CFileSystemObject& item : items)
 	{
 		// A real panel item always has a valid absolute path
 		if (const auto path = parseOperationPath(item.fullAbsolutePath()); path && !path->isRoot())
-			_rows.push_back({ .item = item, .path = *path });
+			_rows.push_back({ .path = *path, .type = item.type(), .isLink = item.isLink(), .source = sourceOf(item, *path) });
 	}
 
 	updatePreview();
@@ -124,7 +148,7 @@ QStringList CBatchRenameSession::pathsRenamedBy(const Step step) const
 {
 	QStringList paths;
 	for (const auto& [row, name] : renamesFor(step))
-		paths.push_back(_rows[row].item.fullAbsolutePath());
+		paths.push_back(fullAbsolutePathOf(_rows[row]));
 
 	return paths;
 }
@@ -162,11 +186,10 @@ std::vector<std::pair<QString, QString>> CBatchRenameSession::finishStep(const s
 		else if (result->status == InlineRenameStatus::Renamed)
 		{
 			renamed.emplace_back(rowIndex, row.path.name());
-			QString oldPath = row.item.fullAbsolutePath();
-			row.path = row.path.parent().child(name);
-			row.item = CFileSystemObject{ row.path.value() };
+			QString oldPath = fullAbsolutePathOf(row);
+			setNameAfterRename(row, name);
 			row.outcome = Outcome::Renamed;
-			renamedPaths.emplace_back(std::move(oldPath), row.item.fullAbsolutePath());
+			renamedPaths.emplace_back(std::move(oldPath), fullAbsolutePathOf(row));
 		}
 		else if (result->status == InlineRenameStatus::NothingToDo)
 			row.outcome = Outcome::Unchanged;
@@ -275,7 +298,7 @@ void CBatchRenameSession::updatePreview()
 	for (size_t i = 0; i < _rows.size(); ++i)
 	{
 		Row& row = _rows[i];
-		row.newName = pattern.newName(sourceOf(row.item, row.path), static_cast<int>(i));
+		row.newName = pattern.newName(row.source, static_cast<int>(i));
 		++targetCounts[targetKey(row)];
 	}
 
