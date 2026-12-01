@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796138155222,
+  "lastUpdate": 1796143536038,
   "repoUrl": "https://github.com/VioletGiraffe/file-commander",
   "entries": {
     "File Commander metrics": [
@@ -42185,6 +42185,95 @@ window.BENCHMARK_DATA = {
           {
             "name": "Lines of code (libs)",
             "value": 39111,
+            "unit": "LOC"
+          },
+          {
+            "name": "FileCommander.exe size",
+            "value": 1970.5,
+            "unit": "KB"
+          },
+          {
+            "name": "fcterm.exe size",
+            "value": 1239,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_imageviewer.dll size",
+            "value": 3491,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_textviewer.dll size",
+            "value": 2183.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_csvviewer.dll size",
+            "value": 361,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .text",
+            "value": 1270,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rdata",
+            "value": 510.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rsrc",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .pdata",
+            "value": 60.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .data",
+            "value": 40,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .reloc",
+            "value": 14.5,
+            "unit": "KB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "committer": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "distinct": true,
+          "id": "842e7490516eb16bc8a9d8967da9c5babe29b409",
+          "message": "macOS bundles are recognized by the system's package flag instead of QFileInfo, which also guessed from extensions and other applications' claims, and read more per folder: thin_io updated",
+          "timestamp": "2026-12-01T18:29:50+02:00",
+          "tree_id": "55511a01b5fdec9c609bb1dec47714e0cc807da2",
+          "url": "https://github.com/VioletGiraffe/file-commander/commit/842e7490516eb16bc8a9d8967da9c5babe29b409"
+        },
+        "date": 1796143533036,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Lines of code (app)",
+            "value": 28523,
+            "unit": "LOC"
+          },
+          {
+            "name": "Lines of code (libs)",
+            "value": 39170,
             "unit": "LOC"
           },
           {
