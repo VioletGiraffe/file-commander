@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796148047917,
+  "lastUpdate": 1796149992453,
   "repoUrl": "https://github.com/VioletGiraffe/file-commander",
   "entries": {
     "File Commander metrics": [
@@ -42447,6 +42447,95 @@ window.BENCHMARK_DATA = {
           {
             "name": "Lines of code (app)",
             "value": 28547,
+            "unit": "LOC"
+          },
+          {
+            "name": "Lines of code (libs)",
+            "value": 39170,
+            "unit": "LOC"
+          },
+          {
+            "name": "FileCommander.exe size",
+            "value": 1973.5,
+            "unit": "KB"
+          },
+          {
+            "name": "fcterm.exe size",
+            "value": 1241,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_imageviewer.dll size",
+            "value": 3491,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_textviewer.dll size",
+            "value": 2183.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_csvviewer.dll size",
+            "value": 361,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .text",
+            "value": 1272,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rdata",
+            "value": 511,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rsrc",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .pdata",
+            "value": 61,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .data",
+            "value": 40,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .reloc",
+            "value": 14.5,
+            "unit": "KB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "committer": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "distinct": true,
+          "id": "69aba4053a9466b1a4515128a4b071c4a7ca38c8",
+          "message": "Dropping or pasting a path with \"..\" no longer transfers a different file when a link precedes the \"..\": the path is not resolved by its spelling, and the request refuses it",
+          "timestamp": "2026-12-01T20:19:07+02:00",
+          "tree_id": "df4320ed98c04b3d30fc3d9fb6347c1ed8c98ed9",
+          "url": "https://github.com/VioletGiraffe/file-commander/commit/69aba4053a9466b1a4515128a4b071c4a7ca38c8"
+        },
+        "date": 1796149989074,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Lines of code (app)",
+            "value": 28556,
             "unit": "LOC"
           },
           {
