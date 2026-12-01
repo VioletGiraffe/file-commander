@@ -30,6 +30,10 @@ invalidates the reason given.
   the old spelling next to the new one in a flattened view until the view is listed again: Linux has no call that reads a name's stored
   spelling (see `get_directory_entry`), and listing the parent folder instead would list a FAT folder for every object
   built from a path.
+- A refresh started while a flattened view's first listing is still arming the watch replaces that listing. A change made
+  after the refresh's scan has passed it, and before the watch exists, shows at the next change or refresh.
+- An exception while the listing pool reads a flattened view's watch (out of memory) leaves the view unwatched until it
+  is entered or the tab activated again.
 
 ## Content search
 
@@ -40,6 +44,9 @@ invalidates the reason given.
 ## Tabs
 
 - Closing a tab does not cancel its tasks cooperatively: not worth the complexity at this app's scale.
+  - Closing a tab with a polled flattened view's watch still queued in the listing pool can destroy the watch under the
+    queue's lock, which waits for a running poll and holds up other tabs' listings. The UI thread waits for that poll
+    wherever the watch is destroyed at the close.
 - Every UI tab creates its models up front (`CPanelWidget::PanelTab`); creating them on first display was declined.
 - A tab remembers the cursor position in every folder it visits until it closes (`CPanel::_currentItemHashForFolder`):
   one path and hash per folder, and a tab rarely visits thousands of distinct folders.

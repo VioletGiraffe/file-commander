@@ -2,7 +2,12 @@
 #include "panellisting.h"
 #include "filelisttestitems.h"
 
+#include "filesystemwatcher/cfilesystemwatcher.h"
+
 #include "link_helpers.hpp" // test-utils
+
+#include <atomic>
+#include <memory>
 
 TEST_CASE("removeItemsUnderFolders removes the items any of the folders holds except those kept", "[panel][watcher]")
 {
@@ -285,6 +290,21 @@ TEST_CASE("CPanel - a flattened view can be left or refreshed or destroyed while
 	}
 
 	SECTION("The tab is destroyed") {}
+}
+
+TEST_CASE("CFileSystemWatcher - a tree watch whose walks are aborted does not report every change", "[watcher]")
+{
+	TempTree tree;
+	const auto abortWalks = std::make_shared<std::atomic<bool>>(false);
+	CFileSystemWatcher watcher;
+	watcher.setTreeToWatch(tree.path(), abortWalks);
+	CHECK(watcher.notificationsReportEveryChange());
+	CHECK_FALSE(watcher.walksAborted());
+
+	*abortWalks = true;
+	CHECK(watcher.walksAborted());
+	watcher.setTreeToWatch(tree.path(), abortWalks);
+	CHECK_FALSE(watcher.notificationsReportEveryChange());
 }
 
 TEST_CASE("CPanel - a flattened folder replaced under the same name is listed again and stays watched", "[panel][watcher]")

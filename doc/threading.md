@@ -66,8 +66,9 @@ listing pool. The task rereads the paths outside the list mutex and commits unde
 
 A flattened view's watch has one owner at a time. The listing that enters the view arms it on the pool thread and hands
 it to the UI thread through the panel's queue. A tick that finds it signalled moves it into a pool task, which reads it
-and hands it back with the changes: a read can walk much of the tree. `CPanel::_treeWatchId` identifies what the tab
-watches now: a watch armed for another id is discarded with its changes, on the pool thread if that finds it stale first.
+and hands it back with the changes: a read can walk much of the tree. `CPanel::_abortTreeWatch` is set when the tab stops
+watching the view. It ends a running walk and makes the watch stale: the watch is discarded with its changes, on the pool
+thread if that finds it stale first.
 
 ## Lock and teardown boundaries
 

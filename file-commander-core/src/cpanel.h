@@ -227,8 +227,8 @@ private:
 		CurrentDisplayMode displayMode;
 		QStringList searchResultPaths; // SearchResultsMode only
 		std::shared_ptr<std::atomic<size_t>> filesFound; // AllObjectsMode only: written by the scan, read by the UI thread
-		// AllObjectsMode: the _treeWatchId to arm the view's watch for, before the listing scans and off the UI thread: arming walks the tree
-		std::optional<uint64_t> treeWatchIdToArm;
+		// AllObjectsMode: the abort flag of the watch the listing arms before it scans, off the UI thread: arming walks the tree. Null: arms none.
+		std::shared_ptr<const std::atomic<bool>> abortTreeWatch;
 	};
 
 	struct FolderResolution
@@ -261,8 +261,8 @@ private:
 	void listCurrentView(bool armsTreeWatch);
 	void enqueueFileListUpdate(FileListUpdateRequest request);
 	void publishFileListIfCurrent(const FileListUpdateRequest& request, FileListHashMap&& items);
-	// Hands the watch from a pool thread to the UI thread, which installs it and takes the changes. Drops both when treeWatchId is stale.
-	void handOverTreeWatch(uint64_t treeWatchId, std::unique_ptr<CFileSystemWatcher> watch, CFileSystemWatcher::Changes changes);
+	// Hands the watch from a pool thread to the UI thread, which installs it and takes the changes. Drops both when the watch is stale.
+	void handOverTreeWatch(std::unique_ptr<CFileSystemWatcher> watch, CFileSystemWatcher::Changes changes);
 	void sendContentsChangedNotification();
 	// Records the items of hashes as changed in _items: added, changed or removed. Requires the current view's committed listing.
 	void commitItemChangesLocked(const std::vector<qulonglong>& hashes);
@@ -271,9 +271,9 @@ private:
 	void enqueueContentsInvalidatedNotificationLocked(uint64_t generation) const;
 	[[nodiscard]] bool fileListGenerationIsCurrent(uint64_t generation) const;
 
-	// UI thread only. A flattened view's listing arms its watch (FileListUpdateRequest::treeWatchIdToArm); search results have none.
+	// UI thread only. A flattened view's listing arms its watch (FileListUpdateRequest::abortTreeWatch); search results have none.
 	void watchView(const QString& path, CurrentDisplayMode displayMode);
-	// Makes the tree watch stale, wherever it is
+	// Makes the tree watch stale, wherever it is, and ends its walk
 	void dropTreeWatch();
 	// Lets go of the watch's system handles now, and destroys it on the listing pool: the destruction waits for a running poll
 	void discardTreeWatch(std::unique_ptr<CFileSystemWatcher> watch);
@@ -297,8 +297,8 @@ private:
 	CFileSystemWatcher                         _watcher; // NormalMode's
 	std::unique_ptr<CFileSystemWatcher>        _treeWatch; // AllObjectsMode's; null while the listing pool arms or reads it. UI thread only.
 	bool                                       _treeWatchReportsEveryChange = false; // As of when _treeWatch was last handed over. UI thread only.
-	// Advances whenever the tab changes what it watches: a watch armed for another id is stale. Written on the UI thread.
-	std::atomic<uint64_t>                      _treeWatchId{0};
+	// The current tree watch's abort flag, null without one. Set when the tab stops watching the view: that watch is then stale. UI thread only.
+	std::shared_ptr<std::atomic<bool>>         _abortTreeWatch;
 	FileListHashMap                            _items;
 	// The items committed in place since a contents notification last ran; nullopt when the next one must be full: a listing was committed since,
 	// or the items exceeded the cap in commitItemChangesLocked(). Under _fileListAndCurrentDirMutex.

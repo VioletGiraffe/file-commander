@@ -51,6 +51,8 @@ CPanel::~CPanel()
 	// Cut short any in-flight background scan first, so the wait below is prompt instead of blocking until a
 	// full recursive scan of the subtree completes.
 	_abortBackgroundTasks = true;
+	if (_abortTreeWatch)
+		*_abortTreeWatch = true;
 	// Drop this panel's queued tasks from the shared pools and wait out any in-flight one,
 	// so no task touches this panel's members after it's destroyed.
 	_listingThreadPool.retire(_taskTag);
@@ -324,7 +326,7 @@ void CPanel::showAllFilesFromCurrentFolderAndBelow()
 	}
 
 	watchView(request.path, AllObjectsMode);
-	request.treeWatchIdToArm = _treeWatchId.load();
+	request.abortTreeWatch = _abortTreeWatch;
 	enqueueFileListUpdate(request);
 }
 
@@ -725,7 +727,7 @@ void CPanel::listCurrentView(const bool armsTreeWatch)
 	}
 
 	if (armsTreeWatch)
-		request.treeWatchIdToArm = _treeWatchId.load();
+		request.abortTreeWatch = _abortTreeWatch;
 	enqueueFileListUpdate(request);
 }
 
@@ -737,11 +739,11 @@ void CPanel::enqueueFileListUpdate(FileListUpdateRequest request)
 		bool listed = true;
 		const bool showHiddenFiles = QSettings().value(KEY_INTERFACE_SHOW_HIDDEN_FILES, true).toBool();
 		// Before the enumeration below: a change made before the watch exists may go unreported
-		if (request.treeWatchIdToArm && *request.treeWatchIdToArm == _treeWatchId)
+		if (request.abortTreeWatch && !*request.abortTreeWatch)
 		{
 			auto watch = std::make_unique<CFileSystemWatcher>();
-			watch->setTreeToWatch(request.path);
-			handOverTreeWatch(*request.treeWatchIdToArm, std::move(watch), {});
+			watch->setTreeToWatch(request.path, request.abortTreeWatch);
+			handOverTreeWatch(std::move(watch), {});
 		}
 		// Baseline the folder before the enumeration below, so the watcher's snapshot matches this listing
 		// (why: see captureBaselineState). Only does something in NormalMode.
@@ -782,14 +784,14 @@ void CPanel::enqueueFileListUpdate(FileListUpdateRequest request)
 	}, _taskTag);
 }
 
-void CPanel::handOverTreeWatch(const uint64_t treeWatchId, std::unique_ptr<CFileSystemWatcher> watch, CFileSystemWatcher::Changes changes)
+void CPanel::handOverTreeWatch(std::unique_ptr<CFileSystemWatcher> watch, CFileSystemWatcher::Changes changes)
 {
 	// A stale watch is destroyed here, not on the UI thread: the destruction waits for a running poll
-	if (treeWatchId != _treeWatchId)
+	if (watch->walksAborted())
 		return;
 
-	execOnUiThread([this, treeWatchId, watch = std::move(watch), changes = std::move(changes)]() mutable {
-		if (treeWatchId != _treeWatchId || !_active)
+	execOnUiThread([this, watch = std::move(watch), changes = std::move(changes)]() mutable {
+		if (watch->walksAborted() || !_active)
 		{
 			discardTreeWatch(std::move(watch));
 			return;
@@ -1111,13 +1113,16 @@ void CPanel::addCurrentPathChangedListener(CurrentPathChangedListener * listener
 
 void CPanel::watchView(const QString& path, const CurrentDisplayMode displayMode)
 {
-	_watcher.setPathToWatch(displayMode == NormalMode ? path : QString{});
 	dropTreeWatch();
+	_watcher.setPathToWatch(displayMode == NormalMode ? path : QString{});
+	if (displayMode == AllObjectsMode)
+		_abortTreeWatch = std::make_shared<std::atomic<bool>>(false);
 }
 
 void CPanel::dropTreeWatch()
 {
-	++_treeWatchId;
+	if (_abortTreeWatch)
+		*std::exchange(_abortTreeWatch, nullptr) = true;
 	_treeWatchReportsEveryChange = false;
 	if (_treeWatch)
 		discardTreeWatch(std::move(_treeWatch));
@@ -1148,12 +1153,12 @@ void CPanel::applyWatchedChanges()
 
 void CPanel::startReadingTreeWatch()
 {
-	_listingThreadPool.enqueue([this, treeWatchId = _treeWatchId.load(), watch = std::move(_treeWatch)]() mutable {
-		if (treeWatchId != _treeWatchId)
+	_listingThreadPool.enqueue([this, watch = std::move(_treeWatch)]() mutable {
+		if (watch->walksAborted())
 			return;
 
 		CFileSystemWatcher::Changes changes = watch->takeChanges();
-		handOverTreeWatch(treeWatchId, std::move(watch), std::move(changes));
+		handOverTreeWatch(std::move(watch), std::move(changes));
 	}, _taskTag);
 }
 

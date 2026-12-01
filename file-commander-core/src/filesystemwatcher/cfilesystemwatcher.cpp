@@ -24,6 +24,7 @@ void CFileSystemWatcher::setPathToWatch(const QString& path)
 	_watchedPath = path;
 	_recursive = false;
 	_notifications.reset();
+	_abortWalks.reset();
 	_rewatchPending = false;
 	if (path.isEmpty())
 		_poller.setPathToWatch({});
@@ -31,11 +32,12 @@ void CFileSystemWatcher::setPathToWatch(const QString& path)
 		watchCurrentPath();
 }
 
-void CFileSystemWatcher::setTreeToWatch(const QString& path)
+void CFileSystemWatcher::setTreeToWatch(const QString& path, std::shared_ptr<const std::atomic<bool>> abortWalks)
 {
 	_watchedPath = path;
 	_recursive = true;
 	_notifications.reset();
+	_abortWalks = std::move(abortWalks);
 	_rewatchPending = false;
 	watchCurrentPath();
 	captureBaselineState();
@@ -153,7 +155,7 @@ bool CFileSystemWatcher::collectChangedPaths(const std::vector<thin_io::watch_ev
 
 bool CFileSystemWatcher::rewatchIfFolderIsBack()
 {
-	auto notifications = openNotifications(_watchedPath, _recursive);
+	auto notifications = openNotifications();
 	if (!notifications)
 		return false;
 
@@ -186,20 +188,22 @@ bool CFileSystemWatcher::endNotifications(const thin_io::watch_event& stop)
 	return true;
 }
 
-thin_io::filesystem_result<thin_io::directory_watcher> CFileSystemWatcher::openNotifications(const QString& path, const bool recursive)
+thin_io::filesystem_result<thin_io::directory_watcher> CFileSystemWatcher::openNotifications() const
 {
-	return thin_io::directory_watcher::watch(thin_io::native_path(path).data(), { .recursive = recursive, .follow_directory_links = recursive });
+	return thin_io::directory_watcher::watch(thin_io::native_path(_watchedPath).data(),
+		{ .recursive = _recursive, .follow_directory_links = _recursive, .abort_walks = _abortWalks.get() });
 }
 
 void CFileSystemWatcher::useNotifications(thin_io::directory_watcher&& notifications)
 {
-	_poller.setPathToWatch(notifications.coverage() == thin_io::watch_coverage::partial ? _watchedPath : QString{});
+	// An aborted walk makes the coverage partial too, but the watch is no longer needed
+	_poller.setPathToWatch(notifications.coverage() == thin_io::watch_coverage::partial && !walksAborted() ? _watchedPath : QString{});
 	_notifications = std::move(notifications);
 }
 
 void CFileSystemWatcher::watchCurrentPath()
 {
-	auto notifications = openNotifications(_watchedPath, _recursive);
+	auto notifications = openNotifications();
 	if (notifications)
 		useNotifications(std::move(*notifications));
 	else
@@ -208,7 +212,10 @@ void CFileSystemWatcher::watchCurrentPath()
 
 void CFileSystemWatcher::pollInsteadOfNotifications(const thin_io::filesystem_error& error)
 {
-	qInfo() << "Polling" << _watchedPath << "for changes, change notifications failed:" << QString::fromStdString(thin_io::format_filesystem_error(error));
 	_notifications.reset();
+	if (walksAborted())
+		return;
+
+	qInfo() << "Polling" << _watchedPath << "for changes, change notifications failed:" << QString::fromStdString(thin_io::format_filesystem_error(error));
 	_poller.setPathToWatch(_watchedPath);
 }

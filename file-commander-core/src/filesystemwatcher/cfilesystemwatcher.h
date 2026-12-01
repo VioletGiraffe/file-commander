@@ -13,6 +13,8 @@ DISABLE_COMPILER_WARNINGS
 #include <QString>
 RESTORE_COMPILER_WARNINGS
 
+#include <atomic>
+#include <memory>
 #include <optional>
 #include <vector>
 
@@ -40,7 +42,10 @@ public:
 	// Watches the folder's own entries. An empty path releases the watch.
 	void setPathToWatch(const QString& path);
 	// Watches the tree. Walks all of it; where the folder is polled, takes the poll's baseline.
-	void setTreeToWatch(const QString& path);
+	// abortWalks: setting it, from any thread, ends this walk and takeChanges()'s early. The watch then misses changes.
+	void setTreeToWatch(const QString& path, std::shared_ptr<const std::atomic<bool>> abortWalks);
+	// Whether the flag given to setTreeToWatch() is set
+	[[nodiscard]] bool walksAborted() const noexcept { return _abortWalks && *_abortWalks; }
 	// See CDirectorySnapshotPoller::captureBaselineState(); does nothing while the folder isn't polled.
 	void captureBaselineState();
 	// Whether anything changed since the last call. A watch released for an eject ends silently.
@@ -54,7 +59,7 @@ public:
 	[[nodiscard]] bool notificationsReportEveryChange() const;
 
 private:
-	[[nodiscard]] static thin_io::filesystem_result<thin_io::directory_watcher> openNotifications(const QString& path, bool recursive);
+	[[nodiscard]] thin_io::filesystem_result<thin_io::directory_watcher> openNotifications() const;
 	void useNotifications(thin_io::directory_watcher&& notifications);
 	void watchCurrentPath();
 	void pollInsteadOfNotifications(const thin_io::filesystem_error& error);
@@ -68,6 +73,7 @@ private:
 private:
 	QString _watchedPath;
 	bool _recursive = false;
+	std::shared_ptr<const std::atomic<bool>> _abortWalks; // Null for a folder's watch. Must outlive _notifications.
 	std::optional<thin_io::directory_watcher> _notifications;
 	CDirectorySnapshotPoller _poller;
 	// The folder left its path on a local volume: notifications are retried on every changesDetected() or takeChanges() until it is back.
