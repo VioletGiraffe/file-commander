@@ -128,8 +128,8 @@ private slots:
 	void fileListViewKeyPressed(const QString& keyText, int key, Qt::KeyboardModifiers modifiers);
 	void filterTextEdited(const QString& filterText);
 	void filterTextConfirmed(const QString& filterText);
-	void copySelectionToClipboard() const;
-	void cutSelectionToClipboard() const;
+	void copySelectionToClipboard();
+	void cutSelectionToClipboard();
 	void pasteSelectionFromClipboard(bool specialPaste = false);
 	void goToEnteredPath(const QString& path);
 	void onItemMiddleClicked(const QModelIndex& index); // Middle-click: opens the folder in a new tab (no-op if it's not a folder)
@@ -166,7 +166,7 @@ private:
 	// Copies or moves the local files among urls; an empty destinationPath means the current folder
 	bool dropUrls(const QList<QUrl>& urls, Qt::DropAction action, const QString& destinationPath);
 	// The selected items, or the item under the cursor; cut: a paste moves them instead of copying
-	void putSelectionOnClipboard(bool cut) const;
+	void putSelectionOnClipboard(bool cut);
 
 	// The checked drive button, and the current volume's label and usage bar
 	void updateCurrentVolumeButtonAndInfo();

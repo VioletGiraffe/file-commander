@@ -614,9 +614,9 @@ ComPtr<IShellItemArray> createShellItemArray(const std::vector<std::wstring>& na
 HRESULT retryWhileClipboardBusy(const auto& clipboardCall)
 {
 	HRESULT result = clipboardCall();
-	for (int retry = 0; result == CLIPBRD_E_CANT_OPEN && retry < 2; ++retry)
+	for (int retry = 0; result == CLIPBRD_E_CANT_OPEN && retry < 4; ++retry)
 	{
-		::Sleep(100);
+		::Sleep(50);
 		result = clipboardCall();
 	}
 	return result;
@@ -638,34 +638,36 @@ bool OsShell::openShellContextMenuForObjects(const std::vector<std::wstring>& ob
 	return true;
 }
 
-void OsShell::putObjectsOnClipboard(const std::vector<std::wstring>& objects, const bool cut)
+bool OsShell::putObjectsOnClipboard(const std::vector<std::wstring>& objects, const bool cut)
 {
-	assert_and_return_r(!objects.empty(), );
+	assert_and_return_r(!objects.empty(), false);
 
 	const ComPtr<IShellItemArray> items = createShellItemArray(objects, UnresolvedPaths::Skip);
 	if (!items)
-		return;
+		return false;
 
 	ComPtr<IDataObject> data;
 	if (FAILED(items->BindToHandler(nullptr, BHID_DataObject, IID_PPV_ARGS(&data))) || !setPreferredDropEffect(*data.Get(), cut ? DROPEFFECT_MOVE : DROPEFFECT_COPY))
 	{
 		qInfo() << "Failed to create the clipboard data for" << objects.size() << "items";
-		return;
+		return false;
 	}
 
 	if (const HRESULT result = retryWhileClipboardBusy([&data] { return OleSetClipboard(data.Get()); }); FAILED(result))
 	{
 		qInfo().nospace() << "OleSetClipboard failed with 0x" << Qt::hex << (uint32_t)result;
-		return;
+		return false;
 	}
 
 	// Never flushes a cut: the shell clears the clipboard after the move only while the data object is live
 	if (cut)
-		return;
+		return true;
 
 	// Copies the data to the OS, so it outlives this process
+	// A failure is only logged: the objects can be pasted while the app runs
 	if (const HRESULT result = retryWhileClipboardBusy([] { return OleFlushClipboard(); }); FAILED(result))
 		qInfo().nospace() << "OleFlushClipboard failed with 0x" << Qt::hex << (uint32_t)result;
+	return true;
 }
 
 std::wstring OsShell::toolTip(std::wstring itemPath)

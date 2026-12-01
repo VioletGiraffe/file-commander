@@ -60,7 +60,8 @@ namespace OsShell
 	// Leaves the clipboard as it was when no path resolves.
 	// `cut`: a paste moves the objects instead of copying. A cut does not outlive the app.
 	// Only called on the main thread: the data object of a cut stays in the caller's COM apartment.
-	void putObjectsOnClipboard(const std::vector<std::wstring>& objects, bool cut);
+	// False when the objects were not put on the clipboard.
+	[[nodiscard]] bool putObjectsOnClipboard(const std::vector<std::wstring>& objects, bool cut);
 #endif
 
 	std::wstring toolTip(std::wstring itemPath);

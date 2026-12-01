@@ -1079,23 +1079,27 @@ void CPanelWidget::filterTextConfirmed(const QString& filterText)
 	ui->_list->setFocus();
 }
 
-void CPanelWidget::copySelectionToClipboard() const
+void CPanelWidget::copySelectionToClipboard()
 {
 	putSelectionOnClipboard(false);
 }
 
-void CPanelWidget::cutSelectionToClipboard() const
+void CPanelWidget::cutSelectionToClipboard()
 {
 	putSelectionOnClipboard(true);
 }
 
-void CPanelWidget::putSelectionOnClipboard(bool cut) const
+void CPanelWidget::putSelectionOnClipboard(bool cut)
 {
 	const std::vector<CFileSystemObject> items = _controller->panel(_panelPosition).selectedItemsOrCurrentItem();
 	if (items.empty())
 		return; // Leaves the clipboard as it was
 
-	putFilesOnClipboard(items, cut);
+	if (!putFilesOnClipboard(items, cut))
+	{
+		showUserMessage(this, { MessageSeverity::Error, cut ? tr("Failed to cut the selection") : tr("Failed to copy the selection"),
+			tr("The selected items could not be put on the clipboard. Another program may be using it.") });
+	}
 }
 
 void CPanelWidget::pasteSelectionFromClipboard(bool specialPaste)

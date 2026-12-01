@@ -26,7 +26,7 @@ RESTORE_COMPILER_WARNINGS
 static constexpr char cutFilesProperty[] = "cut";
 #endif
 
-void putFilesOnClipboard(const std::vector<CFileSystemObject>& files, const bool cut)
+bool putFilesOnClipboard(const std::vector<CFileSystemObject>& files, const bool cut)
 {
 #ifndef _WIN32
 	QList<QUrl> urls;
@@ -38,13 +38,14 @@ void putFilesOnClipboard(const std::vector<CFileSystemObject>& files, const bool
 	mime->setUrls(urls);
 	mime->setProperty(cutFilesProperty, cut);
 	QApplication::clipboard()->setMimeData(mime);
+	return true;
 #else
 	std::vector<std::wstring> paths;
 	paths.reserve(files.size());
 	for (const CFileSystemObject& file : files)
 		paths.push_back(toNativeSeparators(file.fullAbsolutePath()).toStdWString());
 
-	OsShell::putObjectsOnClipboard(paths, cut);
+	return OsShell::putObjectsOnClipboard(paths, cut);
 #endif
 }
 

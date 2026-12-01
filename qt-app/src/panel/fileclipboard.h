@@ -21,7 +21,8 @@ class QMimeData;
 
 // Puts the files on the clipboard: through the shell on Windows, as file URLs elsewhere
 // cut: a paste moves them instead of copying.
-void putFilesOnClipboard(const std::vector<CFileSystemObject>& files, bool cut);
+// False when the files were not put on the clipboard: possible only on Windows
+[[nodiscard]] bool putFilesOnClipboard(const std::vector<CFileSystemObject>& files, bool cut);
 
 #ifndef _WIN32
 // A move for files that putFilesOnClipboard() put there cut, otherwise a copy
