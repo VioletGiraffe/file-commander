@@ -96,7 +96,8 @@ takes it over only while the tab is active and still shows the flattened view of
   preserves the native owner window and avoids deadlocking shell work that still marshals through the UI thread.
 - Destroying a `CFileStatisticsScan`, `CFolderComparison` or `CFileComparator`, or cancelling a `CBatchRenameRun`, joins
   its thread on the UI thread: closing the Statistics window or cancelling a progress dialog waits until the work
-  notices the cancellation. A statistics scan notices it between directory listings, a batch rename between items.
+  notices the cancellation. A statistics scan notices it between the paths it was given and between directory listings,
+  a batch rename between items.
 - A `CFileStatisticsScan` scans on the controller's statistics pool, so it must be destroyed before the controller.
   The GUI's Statistics window has no parent, so `~CMainWindow` deletes it with every other open tool window
   (`CMainWindow::trackToolWindow`), and `main()` destroys the main window first.

@@ -43,6 +43,16 @@ QStringList rootsFromSearchInField(const QString& fieldText, const QString& base
 	return roots;
 }
 
+QString listedFolderOfSearch(const QStringList& roots)
+{
+	std::vector<QString> paths;
+	paths.reserve(static_cast<size_t>(roots.size()));
+	for (const QString& root : roots)
+		paths.push_back(CFileSystemObject{ root }.fullAbsolutePath());
+
+	return deepestFolderHolding(paths);
+}
+
 QString searchInFieldTextFor(const CPanel& panel)
 {
 	const std::vector<CFileSystemObject> selectedItems = panel.selectedItems();

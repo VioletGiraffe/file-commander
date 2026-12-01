@@ -475,7 +475,7 @@ void CTuiFindDialog::startSearch()
 	if (searchInFieldTextBelongsInHistory(searchInText))
 		_searchInHistory.record(searchInText);
 
-	_results->clear(deepestFolderHolding(query.roots));
+	_results->clear(listedFolderOfSearch(query.roots));
 	setStatus({});
 	_userActedDuringSearch = false;
 	setSearchActive(true);

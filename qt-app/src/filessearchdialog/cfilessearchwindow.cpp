@@ -271,7 +271,7 @@ void CFilesSearchWindow::search()
 			ui->searchRoot->addToHistory(ui->searchRoot->currentText());
 
 		ui->btnSearch->setText(tr("Stop"));
-		_results->setRows({}, deepestFolderHolding(query.roots));
+		_results->setRows({}, listedFolderOfSearch(query.roots));
 		_resultsTimer->start();
 
 		QString title = filtersString;

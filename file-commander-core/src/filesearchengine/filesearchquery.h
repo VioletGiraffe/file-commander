@@ -39,6 +39,10 @@ struct FileSearchQuery
 // Each is typed path text, resolved against baseDir: see resolveUserPath().
 [[nodiscard]] QStringList rootsFromSearchInField(const QString& fieldText, const QString& baseDir);
 
+// The folder the results of a search are listed in: see deepestFolderHolding().
+// Reads the disk for each root: typed text does not tell a folder from a file.
+[[nodiscard]] QString listedFolderOfSearch(const QStringList& roots);
+
 // A "Search in" field's text for the panel: its selected items, or with nothing selected its folder
 [[nodiscard]] QString searchInFieldTextFor(const CPanel& panel);
 

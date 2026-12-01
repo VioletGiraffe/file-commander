@@ -99,6 +99,22 @@ TEST_CASE("Search fields - the \"Search in\" field's paths are separated by \"; 
 	CHECK(rootsFromSearchInField({}, base).isEmpty());
 }
 
+TEST_CASE("Search fields - the results are listed in the deepest folder that is or holds each root", "[search][fields]")
+{
+	TempTree tree;
+	const QString one = tree.makeDir(QSL("one/x"));
+	const QString two = tree.makeDir(QSL("two"));
+	const QString file = tree.makeFile(QSL("one/file.txt"));
+
+	// The roots come without a trailing separator: only the disk tells the folders
+	CHECK(listedFolderOfSearch({ one }) == one + '/');
+	CHECK(listedFolderOfSearch({ one, two }) == tree.path() + '/');
+	CHECK(listedFolderOfSearch({ file }) == tree.path(QSL("one/")));
+	CHECK(listedFolderOfSearch({ file, one }) == tree.path(QSL("one/")));
+	CHECK(listedFolderOfSearch({ tree.path(QSL("missing")) }) == tree.path() + '/');
+	CHECK(listedFolderOfSearch({}).isEmpty());
+}
+
 TEST_CASE("Search fields - only a \"Search in\" text of one path belongs in the field's history", "[search][fields]")
 {
 	CHECK(searchInFieldTextBelongsInHistory(QSL("/a/b")));

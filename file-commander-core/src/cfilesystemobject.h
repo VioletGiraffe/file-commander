@@ -7,7 +7,6 @@
 DISABLE_COMPILER_WARNINGS
 #include <QString>
 #include <QStringBuilder>
-#include <QStringList>
 #include <QStringView>
 RESTORE_COMPILER_WARNINGS
 
@@ -26,9 +25,10 @@ std::vector<QString> pathHierarchy(const QString& path);
 // A view into absolutePath: the folder holding its item, ending with '/'. Empty for a root.
 [[nodiscard]] QStringView parentFolderOf(const QString& absolutePath);
 
-// The deepest folder that is or holds each path; a path other than an existing folder counts as its parent folder. Empty when there is none.
+// The deepest folder that is or holds each path; a path not ending with '/' counts as its parent folder. Empty when there is none.
+// The paths are spelled as CFileSystemObject::fullAbsolutePath().
 // The items found under the paths are listed in it: see fileListFolderPrefix().
-[[nodiscard]] QString deepestFolderHolding(const QStringList& paths);
+[[nodiscard]] QString deepestFolderHolding(const std::vector<QString>& paths);
 
 // Whether the folder at path, or the target of a link to one, is a bundle.
 // macOS: reads the disk.

@@ -68,6 +68,9 @@ std::vector<FileStatistics> scanParallel(const std::vector<QString>& rootPaths, 
 
 	for (const QString& path : rootPaths)
 	{
+		if (abort)
+			break;
+
 		const CFileSystemObject rootItem(path);
 		if (rootItem.isDir())
 		{

@@ -114,6 +114,16 @@ TEST_CASE("calculateStatsFor reports a file passed as a path among the largest f
 	CHECK(stats.largestFiles[1].fullName() == "a.bin");
 }
 
+TEST_CASE("calculateStatsFor reads no paths once aborted", "[filestatistics]")
+{
+	const QTemporaryDir dir;
+	REQUIRE(dir.isValid());
+	createTree(dir.path());
+
+	CThreadPool pool{ 2, "Statistics test pool" };
+	CHECK(calculateStatsFor({ dir.filePath(QStringLiteral("a.bin")), dir.filePath(QStringLiteral("sub")) }, pool, 5, true).empty());
+}
+
 TEST_CASE("calculateStatsFor completes when called from a task of its own pool while every worker is busy", "[filestatistics]")
 {
 	const QTemporaryDir dir;

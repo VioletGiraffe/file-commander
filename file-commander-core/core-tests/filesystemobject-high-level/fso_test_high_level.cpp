@@ -599,22 +599,12 @@ TEST_CASE("An object built from its properties reports them", "[CFileSystemObjec
 }
 
 
-TEST_CASE("deepestFolderHolding is the deepest folder that is or holds each path, a file counting as its folder", "[CFileSystemObject]")
+TEST_CASE("deepestFolderHolding counts a path ending with a separator as a folder and any other as its parent folder", "[CFileSystemObject]")
 {
-	QTemporaryDir root;
-	REQUIRE(root.isValid());
-	const QString one = root.path() + QStringLiteral("/one/x"), two = root.path() + QStringLiteral("/two"), file = root.path() + QStringLiteral("/one/file.txt");
-	REQUIRE(QDir{}.mkpath(one));
-	REQUIRE(QDir{}.mkpath(two));
-	{
-		QFile created{ file };
-		REQUIRE(created.open(QFile::WriteOnly));
-	}
-
-	const auto folderOf = [](const QString& path) { return CFileSystemObject{ path }.fullAbsolutePath(); };
-	CHECK(deepestFolderHolding({ one }) == folderOf(one));
-	CHECK(deepestFolderHolding({ one, two }) == folderOf(root.path()));
-	CHECK(deepestFolderHolding({ file }) == folderOf(root.path() + QStringLiteral("/one")));
-	CHECK(deepestFolderHolding({ file, one }) == folderOf(root.path() + QStringLiteral("/one")));
+	const QString one = QStringLiteral("/root/one/x/"), two = QStringLiteral("/root/two/"), file = QStringLiteral("/root/one/file.txt");
+	CHECK(deepestFolderHolding({ one }) == one);
+	CHECK(deepestFolderHolding({ one, two }) == QStringLiteral("/root/"));
+	CHECK(deepestFolderHolding({ file }) == QStringLiteral("/root/one/"));
+	CHECK(deepestFolderHolding({ file, one }) == QStringLiteral("/root/one/"));
 	CHECK(deepestFolderHolding({}).isEmpty());
 }
