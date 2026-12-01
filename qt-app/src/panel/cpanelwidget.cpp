@@ -1281,7 +1281,7 @@ bool CPanelWidget::dropUrls(const QList<QUrl>& urls, Qt::DropAction action, cons
 	for (const QUrl& url : urls)
 	{
 		if (url.isLocalFile())
-			sourcePaths.push_back(normalizedAbsolutePath(url.toLocalFile()));
+			sourcePaths.push_back(url.toLocalFile());
 	}
 
 	if (sourcePaths.empty())

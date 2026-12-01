@@ -55,6 +55,7 @@ public:
 
 	// The transfer launch path (F5/F6, menu/toolbar, and drag-and-drop) over the operation engine: it converts
 	// the source paths and edited destination into a typed request and drives one CFileOperationDialog.
+	// sourcePaths: "." and ".." must be left unresolved, see parseOperationPath()
 	// onCompletion: called once the operation ends, if it started
 	bool launchFileTransfer(TransferKind kind, const QStringList& sourcePaths, const QString& destinationDirectory,
 		std::function<void(const OperationSummary&)> onCompletion = {});

@@ -49,6 +49,7 @@
 #include "assert/advanced_assert.h"
 #include "dialogs/csimpleprogressdialog.h"
 #include "dialogs/messagedialog.h"
+#include "fileoperations/centrypath.h"
 #include "fileoperations/fileoperationtexts.h"
 #include "fileoperations/fileoperationtypes.h"
 #include "fileoperationsui/cfileoperationdialog.h"
@@ -433,6 +434,15 @@ bool CMainWindow::fileListTabNavigation()
 	return true;
 }
 
+[[nodiscard]] static QStringList absolutePathsOf(const std::vector<CEntryPath>& entries)
+{
+	QStringList paths;
+	paths.reserve(static_cast<qsizetype>(entries.size()));
+	for (const CEntryPath& entry : entries)
+		paths.push_back(entry.value());
+	return paths;
+}
+
 bool CMainWindow::launchFileTransfer(TransferKind kind, const QStringList& sourcePaths, const QString& destinationDirectory,
 	std::function<void(const OperationSummary&)> onCompletion)
 {
@@ -463,7 +473,7 @@ bool CMainWindow::launchFileTransfer(TransferKind kind, const QStringList& sourc
 	}
 
 	if (kind == TransferKind::Move)
-		closeViewedFilesWithin(sourcePaths);
+		closeViewedFilesWithin(absolutePathsOf(request->sources));
 
 	auto* dialog = new CFileOperationDialog(std::move(*request), [this](QSize dialogFrameSize) { return nextBackgroundDialogPosition(dialogFrameSize); }, this);
 	dialog->setCompletionHandler([this, onCompletion = std::move(onCompletion)](const OperationSummary& summary) {
@@ -900,7 +910,7 @@ void CMainWindow::startPermanentDeletion(const QStringList& paths)
 		return;
 	}
 
-	closeViewedFilesWithin(paths);
+	closeViewedFilesWithin(absolutePathsOf(request->sources));
 
 	auto* dialog = new CFileOperationDialog(std::move(*request), [this](QSize dialogFrameSize) { return nextBackgroundDialogPosition(dialogFrameSize); }, this);
 	dialog->setCompletionHandler([this](const OperationSummary&) { _controller->refreshUnwatchedViews(); });
