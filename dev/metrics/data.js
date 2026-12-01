@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796154835083,
+  "lastUpdate": 1796163660357,
   "repoUrl": "https://github.com/VioletGiraffe/file-commander",
   "entries": {
     "File Commander metrics": [
@@ -42665,6 +42665,95 @@ window.BENCHMARK_DATA = {
           {
             "name": "Section .rdata",
             "value": 511,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rsrc",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .pdata",
+            "value": 61,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .data",
+            "value": 40,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .reloc",
+            "value": 14.5,
+            "unit": "KB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "committer": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "distinct": true,
+          "id": "af6c8d7268afb4fc4fde785021d877cb248a9259",
+          "message": "Accepted behaviors: a flattened view's watch waiting for a worker or reading on macOS after the view is left, and a folder link replaced during an eject on Windows. thin_io updated",
+          "timestamp": "2026-12-02T00:03:56+02:00",
+          "tree_id": "216a0503b395240d03e65b6e2a6738f63b78d415",
+          "url": "https://github.com/VioletGiraffe/file-commander/commit/af6c8d7268afb4fc4fde785021d877cb248a9259"
+        },
+        "date": 1796163638858,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Lines of code (app)",
+            "value": 28583,
+            "unit": "LOC"
+          },
+          {
+            "name": "Lines of code (libs)",
+            "value": 39256,
+            "unit": "LOC"
+          },
+          {
+            "name": "FileCommander.exe size",
+            "value": 1979.5,
+            "unit": "KB"
+          },
+          {
+            "name": "fcterm.exe size",
+            "value": 1247,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_imageviewer.dll size",
+            "value": 3491,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_textviewer.dll size",
+            "value": 2183.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_csvviewer.dll size",
+            "value": 361,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .text",
+            "value": 1277.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rdata",
+            "value": 511.5,
             "unit": "KB"
           },
           {
