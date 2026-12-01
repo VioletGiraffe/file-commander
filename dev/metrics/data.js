@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796134957401,
+  "lastUpdate": 1796138155222,
   "repoUrl": "https://github.com/VioletGiraffe/file-commander",
   "entries": {
     "File Commander metrics": [
@@ -42126,6 +42126,95 @@ window.BENCHMARK_DATA = {
           {
             "name": "Section .text",
             "value": 1269.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rdata",
+            "value": 510.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rsrc",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .pdata",
+            "value": 60.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .data",
+            "value": 40,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .reloc",
+            "value": 14.5,
+            "unit": "KB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "committer": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "distinct": true,
+          "id": "be0207a8c2dea8ff6f0ce1b29c2ec3b46e4d01a1",
+          "message": "CI retries package downloads that hang or fail on Linux, and no longer installs the packages the build doesn't need: thin_io and file-operations updated",
+          "timestamp": "2026-12-01T17:03:58+02:00",
+          "tree_id": "ff9d41fe0f74d1184bf9eab6366c7d2f3518cf34",
+          "url": "https://github.com/VioletGiraffe/file-commander/commit/be0207a8c2dea8ff6f0ce1b29c2ec3b46e4d01a1"
+        },
+        "date": 1796138152416,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Lines of code (app)",
+            "value": 28503,
+            "unit": "LOC"
+          },
+          {
+            "name": "Lines of code (libs)",
+            "value": 39111,
+            "unit": "LOC"
+          },
+          {
+            "name": "FileCommander.exe size",
+            "value": 1970.5,
+            "unit": "KB"
+          },
+          {
+            "name": "fcterm.exe size",
+            "value": 1239,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_imageviewer.dll size",
+            "value": 3491,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_textviewer.dll size",
+            "value": 2183.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_csvviewer.dll size",
+            "value": 361,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .text",
+            "value": 1270,
             "unit": "KB"
           },
           {
