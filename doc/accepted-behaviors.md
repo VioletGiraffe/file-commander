@@ -34,6 +34,12 @@ invalidates the reason given.
   after the refresh's scan has passed it, and before the watch exists, shows at the next change or refresh.
 - An exception while the listing pool reads a flattened view's watch (out of memory) leaves the view unwatched until it
   is entered or the tab activated again.
+- A read of a flattened view's watch that waits for a listing pool worker holds the watch's folder handles after the view
+  is left, until a worker is free.
+- On macOS a read of a flattened view's watch looks up the path of every pending event before it walks, and leaving the
+  view does not cut that short (`interpret()` in thin_io's `directory_watcher_fsevents.cpp`).
+- On Windows, a folder link replaced in place while a walk is cut short by the eject of another link's volume keeps its
+  watch on the old target. Coverage is partial from then on.
 
 ## Content search
 
