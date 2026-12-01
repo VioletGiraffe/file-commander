@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796143536038,
+  "lastUpdate": 1796144493433,
   "repoUrl": "https://github.com/VioletGiraffe/file-commander",
   "entries": {
     "File Commander metrics": [
@@ -42319,6 +42319,95 @@ window.BENCHMARK_DATA = {
           {
             "name": "Section .pdata",
             "value": 60.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .data",
+            "value": 40,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .reloc",
+            "value": 14.5,
+            "unit": "KB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "committer": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "distinct": true,
+          "id": "d75e3f9c67086a3571213e7cf7377b5aaec1b144",
+          "message": "Opening the Statistics window no longer reads every selected item from the disk on the UI thread, and cancelling a scan no longer waits for all of them: deepestFolderHolding goes by the paths' spelling, and the scan checks for cancellation before each path",
+          "timestamp": "2026-12-01T18:48:52+02:00",
+          "tree_id": "11257ce8dadbfb9cdfc14ec2b88db0da74615ad0",
+          "url": "https://github.com/VioletGiraffe/file-commander/commit/d75e3f9c67086a3571213e7cf7377b5aaec1b144"
+        },
+        "date": 1796144489854,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Lines of code (app)",
+            "value": 28550,
+            "unit": "LOC"
+          },
+          {
+            "name": "Lines of code (libs)",
+            "value": 39170,
+            "unit": "LOC"
+          },
+          {
+            "name": "FileCommander.exe size",
+            "value": 1973.5,
+            "unit": "KB"
+          },
+          {
+            "name": "fcterm.exe size",
+            "value": 1241,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_imageviewer.dll size",
+            "value": 3491,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_textviewer.dll size",
+            "value": 2183.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_csvviewer.dll size",
+            "value": 361,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .text",
+            "value": 1272,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rdata",
+            "value": 511,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rsrc",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .pdata",
+            "value": 61,
             "unit": "KB"
           },
           {
