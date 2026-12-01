@@ -6,14 +6,11 @@
 // Submodule includes
 #include "assert/advanced_assert.h"
 #include "directoryscan/thinioqstring.h"
+#include "fs.hpp" // thin_io
 #include "paths/pathsyntax.h"
 #include "qt_paths.hpp" // thin_io
 #include "qtcore_helpers/qstring_hash.hpp"
 
-
-DISABLE_COMPILER_WARNINGS
-#include <QFileInfo>
-RESTORE_COMPILER_WARNINGS
 
 #include <algorithm>
 #include <assert.h>
@@ -97,6 +94,15 @@ struct ListedTypeAndSize
 #endif
 }
 
+#ifdef __APPLE__
+// path: a folder, or a link to one.
+// Reads the disk.
+[[nodiscard]] static bool isBundleFolder(const QString& path, const bool isLink)
+{
+	return thin_io::is_package(thin_io::native_path(path).data(), isLink ? thin_io::link_behavior::follow : thin_io::link_behavior::do_not_follow).value_or(false);
+}
+#endif
+
 FileSystemEntryView::FileSystemEntryView(const QString& parentPath, const thin_io::directory_entry& entry) noexcept :
 	_parentPath{ parentPath }, _entry{ entry }, _isLink{ entry.attributes.is_link }
 {
@@ -115,7 +121,7 @@ bool FileSystemEntryView::isHidden() const noexcept
 bool FileSystemEntryView::isBundle() const
 {
 #ifdef __APPLE__
-	return _type == Directory && QFileInfo{ QString{ _parentPath % thin_io::to_qstring(_entry.name) } }.isBundle();
+	return _type == Directory && isBundleFolder(_parentPath % thin_io::to_qstring(_entry.name), _isLink);
 #else
 	return false;
 #endif
@@ -253,7 +259,7 @@ void CFileSystemObject::loadProperties(QString fullPath, const thin_io::director
 	if (type == Directory)
 	{
 #ifdef __APPLE__
-		if (QFileInfo{ fullPath }.isBundle())
+		if (isBundleFolder(fullPath, _properties.isLink))
 			_properties.type = Bundle;
 #endif
 		// "dir" and "dir/" must hash the same
