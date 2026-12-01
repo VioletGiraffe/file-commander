@@ -5,6 +5,7 @@
 
 // Submodule includes
 #include "assert/advanced_assert.h"
+#include "directoryscan/directoryscanner.h"
 #include "directoryscan/thinioqstring.h"
 #include "fs.hpp" // thin_io
 #include "paths/pathsyntax.h"
@@ -56,12 +57,6 @@ CFileSystemObject::CFileSystemObject(const FileSystemEntryView& entry) : CFileSy
 {
 }
 
-// The target of a live link, otherwise the entry itself: a broken link keeps its own kind and times
-[[nodiscard]] static const thin_io::entry_status& describedStatus(const thin_io::directory_entry& entry) noexcept
-{
-	return entry.attributes.is_link && entry.link_target ? *entry.link_target : entry;
-}
-
 struct ListedTypeAndSize
 {
 	FileSystemObjectType type = UnknownType; // Never Bundle: only the path tells a bundle
@@ -70,7 +65,7 @@ struct ListedTypeAndSize
 
 [[nodiscard]] static ListedTypeAndSize listedTypeAndSize(const thin_io::directory_entry& entry) noexcept
 {
-	const thin_io::entry_status& described = describedStatus(entry);
+	const thin_io::entry_status& described = followedStatus(entry);
 	switch (described.attributes.kind)
 	{
 	case thin_io::entry_kind::directory:
@@ -266,7 +261,7 @@ void CFileSystemObject::loadProperties(QString fullPath, const thin_io::director
 	_properties.hash = pathHash(_properties.fullPath);
 	locateNameAndExtension();
 
-	const thin_io::entry_status& described = describedStatus(entry);
+	const thin_io::entry_status& described = followedStatus(entry);
 	_properties.creationTime = static_cast<time_t>(described.times.creation.seconds);
 	_properties.modificationTime = static_cast<time_t>(described.times.last_write.seconds);
 
