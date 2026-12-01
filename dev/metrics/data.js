@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796149992453,
+  "lastUpdate": 1796154835083,
   "repoUrl": "https://github.com/VioletGiraffe/file-commander",
   "entries": {
     "File Commander metrics": [
@@ -42531,6 +42531,95 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/VioletGiraffe/file-commander/commit/69aba4053a9466b1a4515128a4b071c4a7ca38c8"
         },
         "date": 1796149989074,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Lines of code (app)",
+            "value": 28556,
+            "unit": "LOC"
+          },
+          {
+            "name": "Lines of code (libs)",
+            "value": 39170,
+            "unit": "LOC"
+          },
+          {
+            "name": "FileCommander.exe size",
+            "value": 1973.5,
+            "unit": "KB"
+          },
+          {
+            "name": "fcterm.exe size",
+            "value": 1241,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_imageviewer.dll size",
+            "value": 3491,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_textviewer.dll size",
+            "value": 2183.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_csvviewer.dll size",
+            "value": 361,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .text",
+            "value": 1272,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rdata",
+            "value": 511,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rsrc",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .pdata",
+            "value": 61,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .data",
+            "value": 40,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .reloc",
+            "value": 14.5,
+            "unit": "KB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "committer": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "distinct": true,
+          "id": "39369a8349ce74b668e9580e497ad5f22571a73f",
+          "message": "CI retries downloads from GitHub releases that fail or stall, and fetches the AppImage runtime itself: appimagetool downloaded it with no retries",
+          "timestamp": "2026-12-01T20:34:44+02:00",
+          "tree_id": "7165a259a9d6341130f02904942d4f9b143ed971",
+          "url": "https://github.com/VioletGiraffe/file-commander/commit/39369a8349ce74b668e9580e497ad5f22571a73f"
+        },
+        "date": 1796154832322,
         "tool": "customSmallerIsBetter",
         "benches": [
           {
