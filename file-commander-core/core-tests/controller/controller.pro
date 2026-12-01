@@ -34,6 +34,7 @@ SOURCES += \
 	copyselectiontests.cpp \
 	navigationtests.cpp \
 	persistencetests.cpp \
+	renametests.cpp \
 	tablayouttests.cpp
 
 HEADERS += \

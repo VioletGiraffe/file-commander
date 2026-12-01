@@ -479,10 +479,9 @@ bool CMainWindow::launchFileTransfer(TransferKind kind, const QStringList& sourc
 void CMainWindow::closeViewedFilesWithin(const QStringList& paths)
 {
 	const auto affected = [&paths](const QString& filePath) {
-		// A folder's path may lack the trailing separator.
-		// The path of an item no longer listed is empty.
+		// A folder's path may lack the trailing separator
 		return std::any_of(paths.cbegin(), paths.cend(), [&filePath](const QString& path) {
-			if (path.isEmpty() || !filePath.startsWith(path))
+			if (!filePath.startsWith(path))
 				return false;
 
 			return filePath.size() == path.size() || path.endsWith('/') || filePath[path.size()] == '/';

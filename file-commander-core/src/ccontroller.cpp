@@ -845,7 +845,7 @@ std::optional<UserMessage> CController::createFile(Panel p, const QString& name)
 InlineRenameResult CController::renameItem(Panel p, qulonglong itemHash, const QString& newName, const InlineRenameReplacement fileReplacement)
 {
 	const CFileSystemObject item = itemByHash(p, itemHash);
-	if (item.isCdUp())
+	if (!item.isValid() || item.isCdUp())
 		return { .status = InlineRenameStatus::NothingToDo };
 
 	const auto source = parseOperationPath(item.fullAbsolutePath());

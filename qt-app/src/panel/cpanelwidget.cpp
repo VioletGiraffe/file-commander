@@ -995,7 +995,7 @@ void CPanelWidget::onCurrentItemChanged(Panel p, qulonglong tabId, const QString
 void CPanelWidget::renameItem(const qulonglong hash, const QString& newName)
 {
 	const CFileSystemObject item = _controller->itemByHash(_panelPosition, hash);
-	if (item.isCdUp())
+	if (!item.isValid() || item.isCdUp())
 		return;
 
 	auto* mainWindow = CMainWindow::get();

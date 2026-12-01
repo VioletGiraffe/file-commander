@@ -142,6 +142,7 @@ public:
 	[[nodiscard]] std::optional<UserMessage> createFolder(Panel p, const QString& relativePath);
 	[[nodiscard]] std::optional<UserMessage> createFile(Panel p, const QString& name);
 	// Renames an item of side p's folder, and puts the cursor on it. fileReplacement as for inlineRename().
+	// NothingToDo for an item no longer listed: the list can refresh while the user types the name or confirms a replacement.
 	// The message for the result: inlineRenameMessage().
 	[[nodiscard]] InlineRenameResult renameItem(Panel p, qulonglong itemHash, const QString& newName, InlineRenameReplacement fileReplacement);
 	// Keeps renamed items in the search results of both sides: see CPanel::itemsRenamed(). renameItem() calls it.
