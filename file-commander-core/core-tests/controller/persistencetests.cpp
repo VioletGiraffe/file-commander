@@ -74,7 +74,7 @@ TEST_CASE("CController - the id of a closed tab is not given to a tab opened aft
 	CHECK(session->addTab(Panel::LeftPanel, tree.path()) != closedId);
 }
 
-TEST_CASE("CController - the instance closed last saves its tabs, though they did not change", "[controller][persistence]")
+TEST_CASE("CController - the instance closed last saves its tabs though they did not change", "[controller][persistence]")
 {
 	clearSavedState();
 	TempTree tree;

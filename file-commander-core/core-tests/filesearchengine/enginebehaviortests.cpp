@@ -11,7 +11,7 @@ TEST_CASE("Search - a query with nowhere to look is refused", "[search][engine]"
 	CHECK_FALSE(runner.start({ .roots = {}, .nameFilters = { QSL("*.txt") } }));
 }
 
-TEST_CASE("Search - a content regex that does not compile is reported as such, not as a cancellation", "[search][engine]")
+TEST_CASE("Search - a content regex that does not compile is reported as such and not as a cancellation", "[search][engine]")
 {
 	TempTree tree;
 	tree.makeFile(QSL("f.txt"), "anything at all");
@@ -45,7 +45,7 @@ TEST_CASE("Search - a second search is refused while one is already running", "[
 	CHECK(runner.finish().status == CFileSearchEngine::SearchFinished);
 }
 
-TEST_CASE("Search - every traversed entry is counted, directories included", "[search][engine]")
+TEST_CASE("Search - every traversed entry is counted including directories", "[search][engine]")
 {
 	TempTree tree;
 	tree.makeFile(QSL("a.txt"));
@@ -98,7 +98,7 @@ TEST_CASE("Search - roots whose names only Unicode case folding equates are diff
 }
 #endif
 
-TEST_CASE("Search - overlapping roots report each item once, in either order", "[search][engine]")
+TEST_CASE("Search - overlapping roots report each item once in either order", "[search][engine]")
 {
 	TempTree tree;
 	const QString sub = tree.makeDir(QSL("sub"));
@@ -117,7 +117,7 @@ TEST_CASE("Search - overlapping roots report each item once, in either order", "
 	}
 }
 
-TEST_CASE("Search - a root inside an excluded folder is searched, though the higher root's scan skips that folder", "[search][engine]")
+TEST_CASE("Search - a root inside an excluded folder is searched though the higher root's scan skips that folder", "[search][engine]")
 {
 	TempTree tree;
 	const QString excluded = tree.makeDir(QSL("build"));
@@ -165,7 +165,7 @@ TEST_CASE("Search - a root that is a file is examined like a listed file", "[sea
 	CHECK(runSearch({ .roots = { selected }, .contents = QSL("absent") }).count() == 0);
 }
 
-TEST_CASE("Search - a file root below a folder root is reported once, in either order", "[search][engine]")
+TEST_CASE("Search - a file root below a folder root is reported once in either order", "[search][engine]")
 {
 	TempTree tree;
 	const QString file = tree.makeFile(QSL("sub/a.txt"), "the needle");

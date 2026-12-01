@@ -59,7 +59,7 @@ struct ListedFolder
 	}
 };
 
-TEST_CASE("CPanel - only listed items other than [..] can be selected", "[panel][selection]")
+TEST_CASE("CPanel - only listed items other than '..' can be selected", "[panel][selection]")
 {
 	ListedFolder f;
 	CPanel& panel = f.h.panel();
@@ -102,7 +102,7 @@ TEST_CASE("CPanel - the name filter hides items from the selection and from the 
 	}
 }
 
-TEST_CASE("CPanel - the current item stands in for an empty selection, except [..]", "[panel][selection]")
+TEST_CASE("CPanel - the current item stands in for an empty selection unless it is '..'", "[panel][selection]")
 {
 	ListedFolder f;
 	CPanel& panel = f.h.panel();
@@ -146,7 +146,7 @@ TEST_CASE("CPanel - a front end shows the listing through the panel's name filte
 	CHECK(namesOf(shownItems(panel)) == std::vector<QString>{ "sub", "a.txt" });
 }
 
-TEST_CASE("CPanel - inverting the selection skips [..] and hidden items", "[panel][selection]")
+TEST_CASE("CPanel - inverting the selection skips '..' and hidden items", "[panel][selection]")
 {
 	ListedFolder f;
 	CPanel& panel = f.h.panel();
@@ -236,7 +236,7 @@ TEST_CASE("CPanel - selecting by extension adds the files with the given file's 
 	}
 }
 
-TEST_CASE("CPanel - the path lines hold the selected items, or the current item", "[panel][selection]")
+TEST_CASE("CPanel - the path lines hold the selected items or the current item", "[panel][selection]")
 {
 	ListedFolder f;
 	CPanel& panel = f.h.panel();
@@ -266,7 +266,7 @@ TEST_CASE("CPanel - the path lines hold the selected items, or the current item"
 	}
 }
 
-TEST_CASE("File search - the \"Search in\" field starts with the panel's selected items, or else its folder", "[panel][selection]")
+TEST_CASE("File search - the \"Search in\" field starts with the panel's selected items or else its folder", "[panel][selection]")
 {
 	ListedFolder f;
 	CPanel& panel = f.h.panel();
@@ -279,7 +279,7 @@ TEST_CASE("File search - the \"Search in\" field starts with the panel's selecte
 	CHECK(rootsFromSearchInField(searchInFieldTextFor(panel), f.folder) == QStringList{ f.b, f.a });
 }
 
-TEST_CASE("CPanel - the selection summary counts files, folders and their size", "[panel][selection]")
+TEST_CASE("CPanel - the selection summary counts files / folders / their size", "[panel][selection]")
 {
 	ListedFolder f;
 	CPanel& panel = f.h.panel();

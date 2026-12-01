@@ -27,7 +27,7 @@
 	return QDir::toNativeSeparators(path);
 }
 
-TEST_CASE("CPanel - search results list the paths that exist, in the deepest folder holding them all", "[panel][searchresults]")
+TEST_CASE("CPanel - search results list the paths that exist; the folder is the deepest one holding them all", "[panel][searchresults]")
 {
 	TempTree tree;
 	tree.makeDir(QStringLiteral("a/x"));
@@ -49,7 +49,7 @@ TEST_CASE("CPanel - search results list the paths that exist, in the deepest fol
 	CHECK(shownNames(h.panel()) == QStringList{ native(QStringLiteral("y/sub")), native(QStringLiteral("x/one.txt")), native(QStringLiteral("y/two.txt")) });
 }
 
-TEST_CASE("CPanel - search results drop a vanished item when listed again, and keep a renamed one", "[panel][searchresults]")
+TEST_CASE("CPanel - search results drop a vanished item when listed again and keep a renamed one", "[panel][searchresults]")
 {
 	TempTree tree;
 	const QString gone = tree.makeFile(QStringLiteral("gone.txt"));
@@ -78,7 +78,7 @@ TEST_CASE("CPanel - search results drop a vanished item when listed again, and k
 	CHECK(shownNames(h.panel()) == QStringList{ QStringLiteral("renamed"), native(QStringLiteral("renamed/inner.txt")) });
 }
 
-TEST_CASE("CPanel - search results follow a batch of renames as one change, a chain included", "[panel][searchresults]")
+TEST_CASE("CPanel - search results follow a batch of renames including a chain as one change", "[panel][searchresults]")
 {
 	TempTree tree;
 	const QString a = searchResultPath(tree.makeFile(QStringLiteral("a.txt")));
@@ -102,7 +102,7 @@ TEST_CASE("CPanel - search results follow a batch of renames as one change, a ch
 	CHECK(shownNames(h.panel()) == QStringList{ QStringLiteral("b.txt"), QStringLiteral("c.txt") });
 }
 
-TEST_CASE("CPanel - new search results in the same folder replace the old ones at once, with nothing selected", "[panel][searchresults]")
+TEST_CASE("CPanel - new search results in the same folder replace the old ones at once with nothing selected", "[panel][searchresults]")
 {
 	TempTree tree;
 	const QString kept = tree.makeFile(QStringLiteral("kept.txt"));

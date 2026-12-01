@@ -84,7 +84,7 @@ TEST_CASE("CPanel - entering a folder records nothing when the folder left behin
 	CHECK(h.panel().currentItemHashForFolder(tree.path()) == 0);
 }
 
-TEST_CASE("CPanel - setCurrentItemHashForFolder notifies through the queue, never inline", "[panel][currentitem]")
+TEST_CASE("CPanel - setCurrentItemHashForFolder notifies through the queue and never inline", "[panel][currentitem]")
 {
 	TempTree tree;
 	const QString file = tree.makeFile(QStringLiteral("a.txt"));

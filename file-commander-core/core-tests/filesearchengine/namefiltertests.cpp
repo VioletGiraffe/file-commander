@@ -166,7 +166,7 @@ TEST_CASE("Search - a name search reports directories as well as files", "[searc
 	CHECK(result.matched(file));
 }
 
-TEST_CASE("Search - the item type limits the results to files or to folders, and folders are still searched through", "[search][names]")
+TEST_CASE("Search - the item type limits the results to files or to folders; folders are still searched through", "[search][names]")
 {
 	TempTree tree;
 	const QString directory = tree.makeDir(QSL("archive"));

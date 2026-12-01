@@ -182,7 +182,7 @@ TEST_CASE("A folder's provisional size shows with dots until the rows are refill
 	CHECK(model.data(folderSize, Qt::DisplayRole).toString() == unsized);
 }
 
-TEST_CASE("A column title of a list in arrival order cycles through ascending, descending and arrival order", "[filelist][sort]")
+TEST_CASE("A column title of a list in arrival order cycles through ascending / descending / arrival order", "[filelist][sort]")
 {
 	CFileListModel model{ nullptr, {}, nullptr, SortedFileList::InitialOrder::Arrival };
 	QAbstractItemModelTester tester{ &model, QAbstractItemModelTester::FailureReportingMode::Fatal };

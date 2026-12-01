@@ -78,7 +78,7 @@ static std::vector<CFileSystemObject> rowsOf(const Listing& listing)
 	return rows;
 }
 
-TEST_CASE("An update changes single rows, and selection and cursor stay on theirs", "[filelist][update]")
+TEST_CASE("An update changes single rows while selection and cursor stay on theirs", "[filelist][update]")
 {
 	TestedModel tested;
 	CFileListModel& model = tested.model;
@@ -111,7 +111,7 @@ TEST_CASE("An update changes single rows, and selection and cursor stay on their
 }
 
 // Replacing every row changes each twice: one removal, one addition
-TEST_CASE("An update past a number of changes resets instead, whatever the share of rows", "[filelist][update]")
+TEST_CASE("An update past a number of changes resets instead whatever the share of rows", "[filelist][update]")
 {
 	TestedModel tested;
 	CFileListModel& model = tested.model;
@@ -142,7 +142,7 @@ TEST_CASE("An update past a number of changes resets instead, whatever the share
 	CHECK_FALSE(model.indexByHash(pathHash("/folder/old0.txt")).isValid());
 }
 
-TEST_CASE("Random updates and changes applied in place keep the rows, their order and the persistent indexes right", "[filelist][update]")
+TEST_CASE("Random updates and changes applied in place keep the rows / their order / the persistent indexes right", "[filelist][update]")
 {
 	const int sortColumn = GENERATE(NameColumn, ExtColumn, SizeColumn, DateColumn);
 	const Qt::SortOrder sortOrder = GENERATE(Qt::AscendingOrder, Qt::DescendingOrder);
@@ -370,7 +370,7 @@ TEST_CASE("The rows on screen stay in place through an update", "[filelist][upda
 }
 
 // Only the update is timed; building the listings and the model beforehand is not
-TEST_CASE("The file list paints its look's row bands, row lines and margin line", "[filelist][view][look]")
+TEST_CASE("The file list paints its look's row bands / row lines / margin line", "[filelist][view][look]")
 {
 	static const QColor band{ 255, 0, 0 }, bandLine{ 0, 255, 0 }, rowLine{ 0, 0, 255 }, marginLine{ 255, 0, 255 };
 	FileListLook look;

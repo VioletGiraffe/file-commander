@@ -18,7 +18,7 @@ RESTORE_COMPILER_WARNINGS
 
 using namespace std::chrono_literals;
 
-TEST_CASE("CFolderAvailabilityChecker finds a folder, not a file or a missing path, and checks each path once", "[folderavailability]")
+TEST_CASE("CFolderAvailabilityChecker finds a folder but not a file or a missing path; each path is checked once", "[folderavailability]")
 {
 	const QTemporaryDir root;
 	REQUIRE(root.isValid());

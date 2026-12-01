@@ -37,7 +37,7 @@ TEST_CASE("CFavoriteLocations - a location is refused without a path and a group
 	CHECK(root[1].displayName == "folder");
 }
 
-TEST_CASE("CFavoriteLocations - the locations, groups and separators are saved under the key given", "[controller][favorites]")
+TEST_CASE("CFavoriteLocations - the locations / groups / separators are saved under the key given", "[controller][favorites]")
 {
 	clearSavedState();
 	{
@@ -102,7 +102,7 @@ TEST_CASE("CFavoriteLocations - groups nested several levels deep keep the items
 	}
 }
 
-TEST_CASE("CFavoriteLocations - favorites saved by earlier versions load as they were, are saved under the new key, and stay under the old one", "[controller][favorites]")
+TEST_CASE("CFavoriteLocations - favorites saved by earlier versions load as they were; they are saved under the new key and stay under the old one", "[controller][favorites]")
 {
 	clearSavedState();
 	QByteArray data;
@@ -140,7 +140,7 @@ TEST_CASE("CFavoriteLocations - favorites saved by earlier versions load as they
 	checkItems(favorites.locations());
 }
 
-TEST_CASE("CController - the recent folders are this side's, then those visited only on the other side, each the most recent first", "[controller][history]")
+TEST_CASE("CController - the recent folders are this side's followed by those visited only on the other side; each with the most recent first", "[controller][history]")
 {
 	clearSavedState();
 	TempTree tree;

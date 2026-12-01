@@ -57,7 +57,7 @@ constexpr qsizetype comparisonBlockSize = 8 * 1024 * 1024;
 
 } // namespace
 
-TEST_CASE("CFileComparator: equal files of several blocks are Equal, and the progress ends at 100%", "[filecomparator]")
+TEST_CASE("CFileComparator: equal files of several blocks are Equal and the progress ends at 100%", "[filecomparator]")
 {
 	TempTree tree;
 	const QByteArray data = patternedData(2 * comparisonBlockSize + 1);
@@ -76,7 +76,7 @@ TEST_CASE("CFileComparator: two empty files are Equal", "[filecomparator]")
 	CHECK(comparisonResult(tree.makeFile(QSL("a")), tree.makeFile(QSL("b"))) == ContentComparisonResult::Equal);
 }
 
-TEST_CASE("CFileComparator: files that differ in their last byte, or in size, are Different", "[filecomparator]")
+TEST_CASE("CFileComparator: files that differ in their last byte or in size are Different", "[filecomparator]")
 {
 	TempTree tree;
 	const QByteArray data = patternedData(comparisonBlockSize + 1);
@@ -111,7 +111,7 @@ TEST_CASE("CFileComparator: destroying it while it compares returns", "[filecomp
 	SUCCEED("The destructor cancelled the comparison and joined it");
 }
 
-TEST_CASE("filesToCompare: the other side's current file, or else the file of the same name in its folder", "[filecomparator]")
+TEST_CASE("filesToCompare: the other side's current file or else the file of the same name in its folder", "[filecomparator]")
 {
 	TempTree tree;
 	tree.makeDir(QSL("left"));
@@ -137,7 +137,7 @@ TEST_CASE("filesToCompare: the other side's current file, or else the file of th
 	}
 }
 
-TEST_CASE("filesToCompare: a message instead when the current item is not a file, a file is missing, or the sizes differ", "[filecomparator]")
+TEST_CASE("filesToCompare: a message instead when the current item is not a file / a file is missing / the sizes differ", "[filecomparator]")
 {
 	TempTree tree;
 	tree.makeDir(QSL("left"));
@@ -159,7 +159,7 @@ TEST_CASE("filesToCompare: a message instead when the current item is not a file
 	CHECK(messageFor(current, CFileSystemObject{ longer }).startsWith(QSL("Files have different sizes:")));
 }
 
-TEST_CASE("fileComparisonResultMessage: identical files are information, different ones a warning, unreadable ones an error", "[filecomparator]")
+TEST_CASE("fileComparisonResultMessage: identical files are information; different ones are a warning; unreadable ones are an error", "[filecomparator]")
 {
 	const FilesToCompare files{ .pathA = QSL("/a"), .pathB = QSL("/b") };
 	CHECK(fileComparisonResultMessage(ContentComparisonResult::Equal, files).severity == MessageSeverity::Information);
@@ -171,7 +171,7 @@ TEST_CASE("fileComparisonResultMessage: identical files are information, differe
 	CHECK(fileComparisonResultMessage(ContentComparisonResult::Error, files).severity == MessageSeverity::Error);
 }
 
-TEST_CASE("CFolderComparison: identical folders have no differences, and the summary says so", "[filecomparator]")
+TEST_CASE("CFolderComparison: identical folders have no differences and the summary says so", "[filecomparator]")
 {
 	TempTree tree;
 	for (const QString& root : { QSL("left"), QSL("right") })

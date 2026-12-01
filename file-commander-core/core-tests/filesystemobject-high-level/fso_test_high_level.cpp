@@ -255,7 +255,7 @@ TEST_CASE("A path that is not absolute makes an empty object", "[CFileSystemObje
 #endif
 }
 
-TEST_CASE("A path is taken verbatim, variables unexpanded", "[CFileSystemObject]")
+TEST_CASE("A path is taken verbatim with variables unexpanded", "[CFileSystemObject]")
 {
 	QTemporaryDir tempDir;
 	REQUIRE(tempDir.isValid());
@@ -263,7 +263,7 @@ TEST_CASE("A path is taken verbatim, variables unexpanded", "[CFileSystemObject]
 	CHECK(CFileSystemObject{ tempDir.path() % '/' % name }.fullName() == name);
 }
 
-TEST_CASE("File times are read once, when the object is built", "[CFileSystemObject]")
+TEST_CASE("File times are read once when the object is built", "[CFileSystemObject]")
 {
 	QTemporaryDir tempDir;
 	REQUIRE(tempDir.isValid());
@@ -300,7 +300,7 @@ TEST_CASE("File times are read once, when the object is built", "[CFileSystemObj
 }
 
 // Navigation and cursor restore key on the [..] entry's hash
-TEST_CASE("The panel listing's [..] entry is the parent folder", "[CFileSystemObject][listing]")
+TEST_CASE("The panel listing's '..' entry is the parent folder", "[CFileSystemObject][listing]")
 {
 	QTemporaryDir tempDir;
 	REQUIRE(tempDir.isValid());
@@ -365,7 +365,7 @@ TEST_CASE("Names ending in a dot or a space are kept verbatim", "[CFileSystemObj
 	CHECK(deleteFileVerbatim(spaced));
 }
 
-TEST_CASE("A file's extension follows its last dot, except a leading one on POSIX", "[CFileSystemObject][listing]")
+TEST_CASE("A file's extension follows its last dot except a leading one on POSIX", "[CFileSystemObject][listing]")
 {
 	QTemporaryDir tempDir;
 	REQUIRE(tempDir.isValid());

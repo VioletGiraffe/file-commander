@@ -147,7 +147,7 @@ TEST_CASE("resolveUserPath: nothing to resolve is empty", "[resolveUserPath]")
 	CHECK(resolveUserPath(QStringLiteral("\\\\server"), QStringLiteral("C:/")).isEmpty()); // UNC without a share
 }
 
-TEST_CASE("resolveUserPath: environment variables expand, undefined ones stay as typed", "[resolveUserPath]")
+TEST_CASE("resolveUserPath: environment variables expand; undefined ones stay as typed", "[resolveUserPath]")
 {
 	qputenv("FC_RESOLVE_TEST_DIR", "D:\\tmp");
 	CHECK(resolveUserPath(QStringLiteral("%FC_RESOLVE_TEST_DIR%\\x"), QStringLiteral("C:/")) == QStringLiteral("D:/tmp/x"));

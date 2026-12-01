@@ -303,7 +303,7 @@ TEST_CASE("A FileSystemEntryView reports what the CFileSystemObject of its entry
 	}
 }
 
-TEST_CASE("The [..] entry is the parent folder, and a root has none", "[CFileSystemObject]")
+TEST_CASE("The '..' entry is the parent folder; a root has none", "[CFileSystemObject]")
 {
 	const QString folder = parentPath() + "folder/";
 	const auto cdUp = CFileSystemObject::cdUpEntryOf(folder);

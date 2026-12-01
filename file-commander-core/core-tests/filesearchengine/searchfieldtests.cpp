@@ -56,7 +56,7 @@ TEST_CASE("Search fields - without partial match a name filter matches the whole
 	}
 }
 
-TEST_CASE("Search fields - an excluded folder is skipped with its contents, by its whole name ignoring case", "[search][fields]")
+TEST_CASE("Search fields - an excluded folder is skipped with its contents; matched by its whole name ignoring case", "[search][fields]")
 {
 	TempTree tree;
 	const QString git = tree.makeDir(QSL(".git"));

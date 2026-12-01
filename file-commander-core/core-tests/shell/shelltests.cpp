@@ -177,7 +177,7 @@ TEST_CASE("A line with shell syntax needs the shell", "[launching]")
 	}
 }
 
-TEST_CASE("A GUI program launches directly, with its arguments as typed", "[launching]")
+TEST_CASE("A GUI program launches directly with its arguments as typed", "[launching]")
 {
 	const QString dir = nativeTempPath();
 	// Operators inside quotes are part of an argument
@@ -350,7 +350,7 @@ static void makeFolder(const QString& path)
 	REQUIRE(QDir{}.mkpath(path));
 }
 
-TEST_CASE("trashFolders finds the user's trash folders on a volume, and only those the spec lets the user use", "[trash]")
+TEST_CASE("trashFolders finds the user's trash folders on a volume; only those the spec lets the user use", "[trash]")
 {
 	QTemporaryDir volume;
 	REQUIRE(volume.isValid());
@@ -396,7 +396,7 @@ TEST_CASE("trashFolders finds the user's trash folders on a volume, and only tho
 	}
 }
 
-TEST_CASE("trashContents lists every trashed item, and the records to delete with them", "[trash]")
+TEST_CASE("trashContents lists every trashed item and the records to delete with them", "[trash]")
 {
 	QTemporaryDir trash;
 	REQUIRE(trash.isValid());

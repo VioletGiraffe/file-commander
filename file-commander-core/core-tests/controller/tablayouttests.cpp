@@ -46,7 +46,7 @@ TEST_CASE("CController - moving a tab keeps the same tab active", "[controller][
 	}
 }
 
-TEST_CASE("CController - closing a tab keeps the active one, and closing the active tab activates the next, or the previous when it was the last", "[controller][tabs]")
+TEST_CASE("CController - closing a tab keeps the active one; closing the active tab activates the next one or the previous when it was the last", "[controller][tabs]")
 {
 	clearSavedState();
 	TempTree tree;
@@ -88,7 +88,7 @@ TEST_CASE("CController - the last tab of a side cannot be closed", "[controller]
 	CHECK(session->tabIds(Panel::LeftPanel) == ids);
 }
 
-TEST_CASE("CController - a new tab takes its sorting from the source tab, or the default without one", "[controller][tabs]")
+TEST_CASE("CController - a new tab takes its sorting from the source tab or the default without one", "[controller][tabs]")
 {
 	clearSavedState();
 	TempTree tree;
@@ -111,7 +111,7 @@ TEST_CASE("CController - a new tab takes its sorting from the source tab, or the
 	CHECK(unsorted.sortOrder() == defaultOrder);
 }
 
-TEST_CASE("CController - a folder shows in the tab already showing it, else in the active tab", "[controller][tabs]")
+TEST_CASE("CController - a folder shows in the tab already showing it or else in the active tab", "[controller][tabs]")
 {
 	clearSavedState();
 	TempTree tree;
@@ -137,7 +137,7 @@ TEST_CASE("CController - a folder shows in the tab already showing it, else in t
 	CHECK(session->tabCount(Panel::RightPanel) == 1);
 }
 
-TEST_CASE("CController - closed tabs' folders come back most recent first, separately per side", "[controller][tabs]")
+TEST_CASE("CController - closed tabs' folders come back most recent first; separately per side", "[controller][tabs]")
 {
 	clearSavedState();
 	TempTree tree;

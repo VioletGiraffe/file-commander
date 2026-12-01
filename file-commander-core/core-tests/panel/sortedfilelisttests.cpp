@@ -161,7 +161,7 @@ QStringList expectedRowTexts(std::vector<CFileSystemObject> items, const QString
 
 } // namespace
 
-TEST_CASE("Sorted file list - random updates, changes applied in place, filters and sortings are notified as they happen", "[sortedfilelist]")
+TEST_CASE("Sorted file list - random updates / changes applied in place / filters / sortings are notified as they happen", "[sortedfilelist]")
 {
 	static const FileListSortField fields[] = { FileListSortField::Name, FileListSortField::Extension, FileListSortField::Size, FileListSortField::Date };
 	static const QString filters[] = { QString{}, QStringLiteral("a"), QStringLiteral("1;b") };
@@ -308,7 +308,7 @@ TEST_CASE("Sorted file list - the same sorting or filter again changes nothing",
 	CHECK(o.observer.changes.isEmpty());
 }
 
-TEST_CASE("Sorted file list - addRows() of rows the filter hides changes no row, and the totals count them", "[sortedfilelist]")
+TEST_CASE("Sorted file list - addRows() of rows the filter hides changes no row; the totals count them", "[sortedfilelist]")
 {
 	ObservedList o;
 	o.list.setRows({ makeItem(File, "a", "txt") }, itemsFolder);
@@ -326,7 +326,7 @@ TEST_CASE("Sorted file list - addRows() of rows the filter hides changes no row,
 	CHECK(o.list.rowCount() == 2);
 }
 
-TEST_CASE("Sorted file list - arrival order lists rows as they were added, through additions, filters and updates", "[sortedfilelist]")
+TEST_CASE("Sorted file list - arrival order lists rows as they were added through additions / filters / updates", "[sortedfilelist]")
 {
 	ObservedList o{ SortedFileList::InitialOrder::Arrival };
 	const auto names = [&o] {
@@ -360,7 +360,7 @@ TEST_CASE("Sorted file list - arrival order lists rows as they were added, throu
 	CHECK(names() == QStringList{ "c.txt", "a.txt", "b.txt", "d", "hidden.doc", "ab.txt", "new.txt" });
 }
 
-TEST_CASE("Sorted file list - a sorting ends arrival order, even the default one, and arrival order can return", "[sortedfilelist]")
+TEST_CASE("Sorted file list - a sorting ends arrival order even if it is the default one; arrival order can return", "[sortedfilelist]")
 {
 	ObservedList o{ SortedFileList::InitialOrder::Arrival };
 	o.list.setRows({ makeItem(File, "c", "txt"), makeItem(File, "a", "txt"), makeItem(File, "b", "txt") }, itemsFolder);

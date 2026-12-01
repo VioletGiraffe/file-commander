@@ -172,7 +172,7 @@ TEST_CASE("CPanel - restored history is navigable", "[panel][history]")
 	CHECK(h.panel().currentDirPathPosix() == a + '/');
 }
 
-TEST_CASE("CPanel - the path-changed notification tracks the folder, not the history cursor", "[panel][history]")
+TEST_CASE("CPanel - the path-changed notification tracks the folder and not the history cursor", "[panel][history]")
 {
 	TempTree tree;
 	const QString a = tree.makeDir(QStringLiteral("a"));

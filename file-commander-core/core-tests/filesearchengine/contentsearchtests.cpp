@@ -49,7 +49,7 @@ TEST_CASE("Search - a file has to pass both the name filter and the content filt
 	CHECK_FALSE(result.matched(wrongContents));
 }
 
-TEST_CASE("Search - contents alone are a complete query, with no name filter at all", "[search][contents]")
+TEST_CASE("Search - contents alone are a complete query with no name filter at all", "[search][contents]")
 {
 	TempTree tree;
 	const QString hit = tree.makeFile(QSL("hit.dat"), "needle");
@@ -134,7 +134,7 @@ TEST_CASE("Search - a regex match straddling a scan window boundary is found", "
 	CHECK(runSearch({ .roots = { tree.path() }, .contents = QSL("needle") }).matched(file));
 }
 
-TEST_CASE("Search - ^ and $ anchor to the file, not to a scan window", "[search][contents]")
+TEST_CASE("Search - ^ and $ anchor to the file and not to a scan window", "[search][contents]")
 {
 	TempTree tree;
 	const QByteArray needle = "NEEDLE";
@@ -233,7 +233,7 @@ TEST_CASE("Search - a content regex counts a non-ASCII letter as a word characte
 
 // A pattern the engine abandons has not established that the file is clean, and reporting it as a plain
 // non-match would present incomplete results as complete.
-TEST_CASE("Search - a file the regex engine gives up on is counted, not called a non-match", "[search][contents]")
+TEST_CASE("Search - a file the regex engine gives up on is counted and not called a non-match", "[search][contents]")
 {
 	TempTree tree;
 	const QString file = tree.makeFile(QSL("backtracking.txt"), QByteArray(4096, 'a'));
@@ -252,7 +252,7 @@ TEST_CASE("Search - a file the regex engine gives up on is counted, not called a
 #ifndef _WIN32
 // The Windows counterpart needs a deny-read DACL - the read-only attribute does not stop a file being opened for
 // reading - so it is tracked with the other Windows permission coverage rather than written here.
-TEST_CASE("Search - a file that cannot be read is counted, not called a non-match", "[search][contents]")
+TEST_CASE("Search - a file that cannot be read is counted and not called a non-match", "[search][contents]")
 {
 	if (::geteuid() == 0)
 	{

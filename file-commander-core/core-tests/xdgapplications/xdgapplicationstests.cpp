@@ -112,7 +112,7 @@ TEST_CASE("An application is listed for the MIME types its entry declares", "[xd
 	CHECK(folders.ids({}).isEmpty());
 }
 
-TEST_CASE("A desktop file ID includes its subfolders, and the most important folder's entry is used", "[xdgapplications]")
+TEST_CASE("A desktop file ID includes its subfolders; the most important folder's entry is used", "[xdgapplications]")
 {
 	const TestFolders folders;
 	folders.writeEntry(QStringLiteral("data/applications/kde/kate.desktop"), QStringLiteral("text/plain"), { { QStringLiteral("Name"), QStringLiteral("Home") } });
@@ -133,7 +133,7 @@ TEST_CASE("A hidden entry removes the entry it overrides", "[xdgapplications]")
 	CHECK(folders.ids({ textFile }).isEmpty());
 }
 
-TEST_CASE("An entry that is no application, has no command line, or names a missing program is left out", "[xdgapplications]")
+TEST_CASE("An entry that is no application / has no command line / names a missing program is left out", "[xdgapplications]")
 {
 	const TestFolders folders;
 	folders.writeEntry(QStringLiteral("share1/applications/link.desktop"), QStringLiteral("text/plain"), { { QStringLiteral("Type"), QStringLiteral("Link") } });
@@ -145,7 +145,7 @@ TEST_CASE("An entry that is no application, has no command line, or names a miss
 	CHECK(folders.ids({ textFile }).isEmpty());
 }
 
-TEST_CASE("The default application leads, the first installed one its list names", "[xdgapplications]")
+TEST_CASE("The default application leads; it is the first installed one its list names", "[xdgapplications]")
 {
 	TestFolders folders;
 	folders.writeEntry(QStringLiteral("share1/applications/a.desktop"), QStringLiteral("text/plain"));
@@ -180,7 +180,7 @@ TEST_CASE("The default application leads, the first installed one its list names
 	}
 }
 
-TEST_CASE("Added associations list an application, removed ones hide it from less important folders", "[xdgapplications]")
+TEST_CASE("Added associations list an application; removed ones hide it from less important folders", "[xdgapplications]")
 {
 	const TestFolders folders;
 	folders.writeEntry(QStringLiteral("share1/applications/added.desktop"), QStringLiteral("image/png"));
@@ -194,7 +194,7 @@ TEST_CASE("Added associations list an application, removed ones hide it from les
 	CHECK(folders.ids({ textFile }) == QStringList{ QStringLiteral("added.desktop"), QStringLiteral("kept.desktop") });
 }
 
-TEST_CASE("A file type's own applications come before its ancestors', and an ancestor's default leads", "[xdgapplications]")
+TEST_CASE("A file type's own applications come before its ancestors'; an ancestor's default leads", "[xdgapplications]")
 {
 	TestFolders folders;
 	folders.writeEntry(QStringLiteral("share1/applications/cpp.desktop"), QStringLiteral("text/x-c++src"));
@@ -231,7 +231,7 @@ TEST_CASE("The name is in the environment's language where the entry has it", "[
 	CHECK(folders.onlyApplication(QStringLiteral("text/plain")).name == QStringLiteral("editor"));
 }
 
-TEST_CASE("Values are unescaped, and a list's escaped semicolon belongs to its entry", "[xdgapplications]")
+TEST_CASE("Values are unescaped; a list's escaped semicolon belongs to its entry", "[xdgapplications]")
 {
 	const TestFolders folders;
 	folders.write(QStringLiteral("share1/applications/escapes.desktop"),
@@ -260,7 +260,7 @@ TEST_CASE("%F and %U pass every file to one command line", "[xdgapplications][ex
 		== std::vector<QStringList>{ { QStringLiteral("program"), QStringLiteral("/a b/one"), QStringLiteral("/two %f") } });
 }
 
-TEST_CASE("%f and %u start a command line per file, inside a word too", "[xdgapplications][exec]")
+TEST_CASE("%f and %u start a command line per file and also inside a word", "[xdgapplications][exec]")
 {
 	CHECK(commandLines(applicationWithExec(QStringLiteral("program --file=%u")), twoFiles)
 		== std::vector<QStringList>{ { QStringLiteral("program"), QStringLiteral("--file=/a b/one") }, { QStringLiteral("program"), QStringLiteral("--file=/two %f") } });
@@ -273,7 +273,7 @@ TEST_CASE("Without a file field code the files are not passed", "[xdgapplication
 		== std::vector<QStringList>{ { QStringLiteral("program"), QStringLiteral("--new-window") } });
 }
 
-TEST_CASE("The other field codes expand to the entry's values, and the deprecated ones to nothing", "[xdgapplications][exec]")
+TEST_CASE("The other field codes expand to the entry's values; the deprecated ones expand to nothing", "[xdgapplications][exec]")
 {
 	CHECK(commandLines(applicationWithExec(QStringLiteral("program %i --name=%c %k 100%% %d %m x%n")), {})
 		== std::vector<QStringList>{ { QStringLiteral("program"), QStringLiteral("--icon"), QStringLiteral("app-icon"), QStringLiteral("--name=App"),
@@ -284,7 +284,7 @@ TEST_CASE("The other field codes expand to the entry's values, and the deprecate
 	CHECK(commandLines(withoutIcon, {}) == std::vector<QStringList>{ { QStringLiteral("program"), QString{} } });
 }
 
-TEST_CASE("A command line that cannot be split, or has no program, is an error", "[xdgapplications][exec]")
+TEST_CASE("A command line that cannot be split or has no program is an error", "[xdgapplications][exec]")
 {
 	CHECK(!commandLines(applicationWithExec(QStringLiteral("program \"unfinished")), twoFiles));
 	CHECK(!commandLines(applicationWithExec(QStringLiteral("%f")), {}));

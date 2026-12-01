@@ -64,7 +64,7 @@ std::vector<std::pair<QString, QString>> runStep(Session& session, const Session
 
 } // namespace
 
-TEST_CASE("Batch rename session - the default rules change nothing, and there is nothing to apply", "[batchrename]")
+TEST_CASE("Batch rename session - the default rules change nothing and leave nothing to apply", "[batchrename]")
 {
 	TempTree tree;
 	const Session session{ itemsAt({ tree.makeFile(QSL("a.txt")), tree.makeDir(QSL("folder.v2")) }) };
@@ -80,7 +80,7 @@ TEST_CASE("Batch rename session - the default rules change nothing, and there is
 	CHECK_FALSE(session.canRun(Session::Step::Undo));
 }
 
-TEST_CASE("Batch rename session - new names follow the rules, the counter following the items' order", "[batchrename]")
+TEST_CASE("Batch rename session - new names follow the rules; the counter follows the items' order", "[batchrename]")
 {
 	TempTree tree;
 	const QString b = tree.makeFile(QSL("b.txt"));
@@ -147,7 +147,7 @@ TEST_CASE("Batch rename session - names differing only in case are the same name
 }
 #endif
 
-TEST_CASE("Batch rename session - applying renames the items, and undo restores their names", "[batchrename]")
+TEST_CASE("Batch rename session - applying renames the items and undo restores their names", "[batchrename]")
 {
 	TempTree tree;
 	const QString a = tree.makeFile(QSL("a.txt"));
@@ -238,7 +238,7 @@ TEST_CASE("Batch rename session - a folder renamed to a bundle's name becomes a 
 }
 #endif
 
-TEST_CASE("Batch rename session - a stopped batch marks the items it did not reach, and leaves nothing to undo", "[batchrename]")
+TEST_CASE("Batch rename session - a stopped batch marks the items it did not reach and leaves nothing to undo", "[batchrename]")
 {
 	TempTree tree;
 	const QString a = tree.makeFile(QSL("a.txt"));
@@ -268,7 +268,7 @@ TEST_CASE("Batch rename session - neither step can run while one is started", "[
 	CHECK(session.canRun(Session::Step::Undo));
 }
 
-TEST_CASE("Batch rename run - renames a step's items on its thread, and the session then shows the outcomes", "[batchrename]")
+TEST_CASE("Batch rename run - renames a step's items on its thread; the session then shows the outcomes", "[batchrename]")
 {
 	TempTree tree;
 	const QString a = tree.makeFile(QSL("a.txt"));
@@ -287,7 +287,7 @@ TEST_CASE("Batch rename run - renames a step's items on its thread, and the sess
 		CHECK(row.outcome == Session::Outcome::Renamed);
 }
 
-TEST_CASE("Batch rename run - a cancellation the user declines resumes the renaming, which finishes", "[batchrename]")
+TEST_CASE("Batch rename run - a cancellation the user declines resumes the renaming and it finishes", "[batchrename]")
 {
 	TempTree tree;
 	const QString a = tree.makeFile(QSL("a.txt"));
@@ -304,7 +304,7 @@ TEST_CASE("Batch rename run - a cancellation the user declines resumes the renam
 		CHECK(row.outcome == Session::Outcome::Renamed);
 }
 
-TEST_CASE("Batch rename run - a confirmed cancellation leaves it paused, cancelAndWait() then returns, and the items it did not reach stay as they were", "[batchrename]")
+TEST_CASE("Batch rename run - a confirmed cancellation leaves it paused; cancelAndWait() then returns and the items it did not reach stay as they were", "[batchrename]")
 {
 	TempTree tree;
 	const QString a = tree.makeFile(QSL("a.txt"));
@@ -343,7 +343,7 @@ TEST_CASE("Batch rename run - destroying a paused run returns", "[batchrename]")
 	SUCCEED("The destructor woke the paused renaming and joined it");
 }
 
-TEST_CASE("Batch rename session - an item whose new name is taken outside the batch fails, and says why", "[batchrename]")
+TEST_CASE("Batch rename session - an item whose new name is taken outside the batch fails and says why", "[batchrename]")
 {
 	TempTree tree;
 	const QString a = tree.makeFile(QSL("a.txt"));
@@ -360,7 +360,7 @@ TEST_CASE("Batch rename session - an item whose new name is taken outside the ba
 	CHECK_FALSE(session.canRun(Session::Step::Undo));
 }
 
-TEST_CASE("Batch rename session - the saved options come back, and the masks start at the defaults", "[batchrename]")
+TEST_CASE("Batch rename session - the saved options come back and the masks start at the defaults", "[batchrename]")
 {
 	BatchRenameRules rules = nameMask(QSL("[N]_x"));
 	rules.findIsRegex = true;

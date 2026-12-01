@@ -38,7 +38,7 @@ static QStringList sortedNames(std::vector<CFileSystemObject> items, FileListSor
 	return names;
 }
 
-TEST_CASE("File list - [..] sorts first, then folders, then files, in either direction", "[filelistrules][sort]")
+TEST_CASE("File list - '..' sorts first; then folders; then files; in either direction", "[filelistrules][sort]")
 {
 	const std::vector<CFileSystemObject> items{ makeItem(File, "z", "txt"), makeItem(Directory, "b"), makeCdUpItem(), makeItem(File, "a", "txt"), makeItem(Directory, "a"), makeItem(File, "m", "doc") };
 
@@ -143,7 +143,7 @@ TEST_CASE("File list - sorting by name takes the folder prefix first", "[filelis
 	CHECK(paths == QStringList{ "/folder/a/z.txt", "/folder/b/a.txt", "/folder/m.txt" });
 }
 
-TEST_CASE("File list - a file's short time shows the year only for other years, the long one always and to the second", "[filelistrules]")
+TEST_CASE("File list - a file's short time shows the year only for other years; the long one shows it always and to the second", "[filelistrules]")
 {
 	const int year = QDate::currentDate().year();
 	const time_t thisYear = QDateTime{ QDate{ year, 1, 2 }, QTime{ 3, 4, 5 } }.toSecsSinceEpoch();
@@ -164,7 +164,7 @@ TEST_CASE("File list - a file's short time shows the year only for other years, 
 	QLocale::setDefault(previousLocale);
 }
 
-TEST_CASE("File list - a size shows in the largest binary unit it reaches, rounded down, with one decimal below 10, the unit joined or spaced", "[filelistrules]")
+TEST_CASE("File list - a size shows in the largest binary unit it reaches; rounded down; with one decimal below 10; the unit joined or spaced", "[filelistrules]")
 {
 	const auto joined = [](uint64_t size) { return compactFileSizeText(size, FileSizeUnitSpacing::Joined); };
 	CHECK(joined(0) == QStringLiteral("0"));
@@ -245,7 +245,7 @@ TEST_CASE("File list - the name filter language", "[filelistrules][filter]")
 	}
 }
 
-TEST_CASE("File list - the contents summary counts files, folders and their size, but not [..]", "[filelistrules]")
+TEST_CASE("File list - the contents summary counts files / folders / their size but not '..'", "[filelistrules]")
 {
 	FolderContentsSummary summary;
 	for (const CFileSystemObject& item : { makeCdUpItem(), makeItem(File, "a", "txt", 3u), makeItem(File, "b", "", 4u), makeItem(Directory, "c") })

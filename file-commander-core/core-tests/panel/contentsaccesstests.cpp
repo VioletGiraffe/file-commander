@@ -16,7 +16,7 @@ TEST_CASE("CPanel - a panel with no committed listing exposes nothing", "[panel]
 	CHECK_FALSE(h.panel().contentsSummary());
 }
 
-TEST_CASE("CPanel - the contents summary counts the listed files and folders, [..] excluded, hidden by the name filter included", "[panel][contents]")
+TEST_CASE("CPanel - the contents summary counts the listed files and folders except '..'; those hidden by the name filter are included", "[panel][contents]")
 {
 	TempTree tree;
 	const QString folder = tree.makeDir(QStringLiteral("folder"));
@@ -125,7 +125,7 @@ TEST_CASE("CPanel - displayDirSize fills in the size of a listed folder", "[pane
 	CHECK(h.listener().count(PanelEvent::ContentsChanged) == 0);
 }
 
-TEST_CASE("CPanel - the changes committed before a drain reach the listeners together, and a listing after them replaces them", "[panel][contents]")
+TEST_CASE("CPanel - the changes committed before a drain reach the listeners together; a listing after them replaces them", "[panel][contents]")
 {
 	TempTree tree;
 	const QString first = tree.makeDir(QStringLiteral("first"));

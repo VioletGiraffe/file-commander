@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <vector>
 
-TEST_CASE("Results buffer - matches come out in batches, oldest first, and the completion with the last of them", "[search][buffer]")
+TEST_CASE("Results buffer - matches come out in batches with the oldest first; the completion comes with the last of them", "[search][buffer]")
 {
 	CFileSearchResultsBuffer buffer;
 
@@ -41,7 +41,7 @@ TEST_CASE("Results buffer - matches come out in batches, oldest first, and the c
 	CHECK_FALSE(buffer.take(2).completion.has_value());
 }
 
-TEST_CASE("Results buffer - only the last scanned item is kept, and handed out once", "[search][buffer]")
+TEST_CASE("Results buffer - only the last scanned item is kept and is handed out once", "[search][buffer]")
 {
 	TempTree tree;
 	const QString file = tree.makeFile(QSL("a"));

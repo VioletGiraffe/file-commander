@@ -402,7 +402,7 @@ TEST_CASE("The status rows show all of their keys in 80 columns", "[tui]")
 	CHECK(session->screen().row(keyRow).contains(QStringLiteral("F8 Delete")));
 }
 
-TEST_CASE("A click on a key bar item runs its command, and a click between items runs none", "[tui]")
+TEST_CASE("A click on a key bar item runs its command; a click between items runs none", "[tui]")
 {
 	const Sandbox sandbox;
 	sandbox.createFile(QStringLiteral("work/existing.txt"));
@@ -501,7 +501,7 @@ TEST_CASE("Shift+F7 creates a file and puts the cursor on it", "[tui]")
 	CHECK(QFileInfo{ sandbox.work(QStringLiteral("created.txt")) }.isFile());
 }
 
-TEST_CASE("F2 onto an existing name asks, then replaces it", "[tui]")
+TEST_CASE("F2 onto an existing name asks before replacing it", "[tui]")
 {
 	const Sandbox sandbox;
 	sandbox.createFile(QStringLiteral("work/a.txt"), "first");
@@ -524,7 +524,7 @@ TEST_CASE("F2 onto an existing name asks, then replaces it", "[tui]")
 	CHECK(replaced.readAll() == "first");
 }
 
-TEST_CASE("Shift+F2 renames the selected files by a mask, numbering them in the panel's order, and Undo restores their names", "[tui]")
+TEST_CASE("Shift+F2 renames the selected files by a mask numbering them in the panel's order; Undo restores their names", "[tui]")
 {
 	const Sandbox sandbox;
 	sandbox.createFile(QStringLiteral("work/a.txt"));
@@ -575,7 +575,7 @@ TEST_CASE("Shift+F8 deletes permanently after confirmation", "[tui]")
 	CHECK(QFile::exists(sandbox.work(QStringLiteral("keep.txt"))));
 }
 
-TEST_CASE("Enter does nothing in a question without a default action, and Space presses the focused Skip", "[tui]")
+TEST_CASE("Enter does nothing in a question without a default action; Space presses the focused Skip", "[tui]")
 {
 	const Sandbox sandbox;
 	sandbox.createFile(QStringLiteral("work/locked.txt"));
@@ -630,7 +630,7 @@ TEST_CASE("F5 copies into the other panel's folder", "[tui]")
 		QStringLiteral("the copy in the right panel"));
 }
 
-TEST_CASE("Alt+F7 finds files by name under the panel's folder, and Enter on a result goes to it", "[tui]")
+TEST_CASE("Alt+F7 finds files by name under the panel's folder; Enter on a result goes to it", "[tui]")
 {
 	const Sandbox sandbox;
 	REQUIRE(QDir{ sandbox.work({}) }.mkpath(QStringLiteral("sub")));
@@ -665,7 +665,7 @@ TEST_CASE("Alt+F7 finds files by name under the panel's folder, and Enter on a r
 	CHECK(showsResultRow(session->screen()));
 }
 
-TEST_CASE("A click on a column title takes the search results through ascending, descending and arrival order", "[tui]")
+TEST_CASE("A click on a column title takes the search results through ascending / descending / arrival order", "[tui]")
 {
 	const Sandbox sandbox;
 	sandbox.createFile(QStringLiteral("work/needle_a.txt"), "the larger file");
@@ -822,7 +822,7 @@ TEST_CASE("A sort keeps the cursor on its search result and lasts through the ne
 	CHECK((largestRow >= 0 && largestRow < rowWith(screen, QStringLiteral("needle_a"))));
 }
 
-TEST_CASE("F3 on a search result shows it in the viewer, and Esc returns to the results", "[tui]")
+TEST_CASE("F3 on a search result shows it in the viewer; Esc returns to the results", "[tui]")
 {
 	const Sandbox sandbox;
 	REQUIRE(QDir{ sandbox.work({}) }.mkpath(QStringLiteral("sub")));
@@ -839,7 +839,7 @@ TEST_CASE("F3 on a search result shows it in the viewer, and Esc returns to the 
 		QStringLiteral("the search results again"));
 }
 
-TEST_CASE("Alt+F7 starts with the name last searched, in the next session too", "[tui]")
+TEST_CASE("Alt+F7 starts with the name last searched; in the next session too", "[tui]")
 {
 	const Sandbox sandbox;
 	sandbox.createFile(QStringLiteral("work/needle.txt"));
@@ -858,7 +858,7 @@ TEST_CASE("Alt+F7 starts with the name last searched, in the next session too", 
 	CHECK(session->screen().row(nameRow).contains(QStringLiteral("needle")));
 }
 
-TEST_CASE("Alt+F7 skips the folders in the Exclude folders field, which starts with its last text in the next session", "[tui]")
+TEST_CASE("Alt+F7 skips the folders in the Exclude folders field; the field starts with its last text in the next session", "[tui]")
 {
 	const Sandbox sandbox;
 	REQUIRE(QDir{ sandbox.work({}) }.mkpath(QStringLiteral("kept")));
@@ -891,7 +891,7 @@ TEST_CASE("Alt+F7 skips the folders in the Exclude folders field, which starts w
 	CHECK(session->screen().row(rowWith(session->screen(), QStringLiteral("Exclude folders:"))).contains(QStringLiteral("skipped")));
 }
 
-TEST_CASE("Alt+F7 without partial match matches whole names, and says when the contents regex is invalid", "[tui]")
+TEST_CASE("Alt+F7 without partial match matches whole names; it says when the contents regex is invalid", "[tui]")
 {
 	const Sandbox sandbox;
 	sandbox.createFile(QStringLiteral("work/needle.txt"));
@@ -979,7 +979,7 @@ TEST_CASE("Alt+F7 copes with searches too long for Turbo Vision's field history"
 	CHECK(session->waitForExit() == 0);
 }
 
-TEST_CASE("Send to panel lists the search results in the panel, and Ctrl+G goes to a result's folder", "[tui]")
+TEST_CASE("Send to panel lists the search results in the panel; Ctrl+G goes to a result's folder", "[tui]")
 {
 	const Sandbox sandbox;
 	REQUIRE(QDir{ sandbox.work({}) }.mkpath(QStringLiteral("sub")));
@@ -1029,7 +1029,7 @@ TEST_CASE("Ctrl+S hides and shows hidden files", "[tui]")
 	requireScreen(*session, [&](const CTerminalScreen& screen) { return panelLists(screen, hiddenName); }, QStringLiteral("the hidden file back"));
 }
 
-TEST_CASE("Ctrl+L shows the occupied space of the current item, Esc closes it, and Enter on one of the largest files goes to it", "[tui]")
+TEST_CASE("Ctrl+L shows the occupied space of the current item; Esc closes it; Enter on one of the largest files goes to it", "[tui]")
 {
 	const Sandbox sandbox;
 	REQUIRE(QDir{ sandbox.work({}) }.mkpath(QStringLiteral("sub")));
@@ -1061,7 +1061,7 @@ TEST_CASE("Ctrl+L shows the occupied space of the current item, Esc closes it, a
 	CHECK(panelLists(session->screen(), QStringLiteral("small.txt")));
 }
 
-TEST_CASE("Alt+F12 lists the folders visited, with the cursor on the one before the current folder, and Enter goes there", "[tui]")
+TEST_CASE("Alt+F12 lists the folders visited with the cursor on the one before the current folder; Enter goes there", "[tui]")
 {
 	const Sandbox sandbox;
 	sandbox.createFile(QStringLiteral("work/in-work.txt"));
@@ -1077,7 +1077,7 @@ TEST_CASE("Alt+F12 lists the folders visited, with the cursor on the one before 
 		QStringLiteral("the panel back in the work folder"));
 }
 
-TEST_CASE("Ctrl+D adds the current folder to the favorites, and Enter on a favorite goes there", "[tui]")
+TEST_CASE("Ctrl+D adds the current folder to the favorites; Enter on a favorite goes there", "[tui]")
 {
 	const Sandbox sandbox;
 	sandbox.createFile(QStringLiteral("work/in-work.txt"));
@@ -1103,7 +1103,7 @@ TEST_CASE("Ctrl+D adds the current folder to the favorites, and Enter on a favor
 		QStringLiteral("the panel in the favorite folder"));
 }
 
-TEST_CASE("In the favorites, F7 creates a group, Enter opens it, Backspace leaves it, F2 renames it and Del removes it", "[tui]")
+TEST_CASE("In the favorites - F7 creates a group; Enter opens it; Backspace leaves it; F2 renames it; Del removes it", "[tui]")
 {
 	const Sandbox sandbox;
 	auto session = startFcterm(sandbox);
@@ -1141,7 +1141,7 @@ TEST_CASE("In the favorites, F7 creates a group, Enter opens it, Backspace leave
 		QStringLiteral("the group removed"));
 }
 
-TEST_CASE("In the favorites, F2 and Enter do nothing on a separator, and Del removes it", "[tui]")
+TEST_CASE("In the favorites - F2 and Enter do nothing on a separator; Del removes it", "[tui]")
 {
 	const Sandbox sandbox;
 	sandbox.createFile(QStringLiteral("work/in-work.txt"));
@@ -1175,7 +1175,7 @@ TEST_CASE("In the favorites, F2 and Enter do nothing on a separator, and Del rem
 		QStringLiteral("the panel in the favorite folder"));
 }
 
-TEST_CASE("Ctrl+B lists every file below the folder in one list, and Backspace returns to the folder", "[tui]")
+TEST_CASE("Ctrl+B lists every file below the folder in one list; Backspace returns to the folder", "[tui]")
 {
 	const Sandbox sandbox;
 	REQUIRE(QDir{ sandbox.work({}) }.mkpath(QStringLiteral("sub")));
@@ -1194,7 +1194,7 @@ TEST_CASE("Ctrl+B lists every file below the folder in one list, and Backspace r
 		QStringLiteral("the folder listed again"));
 }
 
-TEST_CASE("Ctrl+Home puts the cursor on the first file, after the folders", "[tui]")
+TEST_CASE("Ctrl+Home puts the cursor on the first file after the folders", "[tui]")
 {
 	const Sandbox sandbox;
 	REQUIRE(QDir{ sandbox.work({}) }.mkpath(QStringLiteral("a-folder")));
@@ -1228,7 +1228,7 @@ TEST_CASE("Calculate each folder's size shows every folder's size in the Size co
 	}
 }
 
-TEST_CASE("Compare files by contents compares the current file with the file of its name on the other side, and says whether they are identical", "[tui]")
+TEST_CASE("Compare files by contents compares the current file with the file of its name on the other side; it says whether they are identical", "[tui]")
 {
 	const Sandbox sandbox;
 	sandbox.createFile(QStringLiteral("work/a.txt"), QByteArray("same"));
@@ -1255,7 +1255,7 @@ TEST_CASE("Compare files by contents compares the current file with the file of 
 	compare(QStringLiteral("DIFFERENT"));
 }
 
-TEST_CASE("Compare folders lists the differences, goes to one in the panel holding it, lists them again from a folder below, and Refresh compares again", "[tui]")
+TEST_CASE("Compare folders lists the differences; goes to one in the panel holding it; lists them again from a folder below; Refresh compares again", "[tui]")
 {
 	const Sandbox sandbox;
 	for (const char* side : { "work", "other" })
@@ -1365,7 +1365,7 @@ TEST_CASE("= selects the files with the current file's extension", "[tui]")
 		QStringLiteral("the two .txt files selected"));
 }
 
-TEST_CASE("F10 and Alt+letter open the menus, whose commands act on the focused panel", "[tui]")
+TEST_CASE("F10 and Alt+letter open the menus; their commands act on the focused panel", "[tui]")
 {
 	const Sandbox sandbox;
 	for (const char* name : { "a.txt", "b.txt", "c.doc" })
@@ -1386,7 +1386,7 @@ TEST_CASE("F10 and Alt+letter open the menus, whose commands act on the focused 
 		QStringLiteral("every file selected"));
 }
 
-TEST_CASE("A colour theme chosen in View > Theme is marked there, in the next session too; Esc keeps the theme", "[tui]")
+TEST_CASE("A colour theme chosen in View > Theme is marked there; in the next session too; Esc keeps the theme", "[tui]")
 {
 	const Sandbox sandbox;
 	// The dialog's last text is its Cancel button
@@ -1432,7 +1432,7 @@ TEST_CASE("A colour theme chosen in View > Theme is marked there, in the next se
 	requireText(*session, QStringLiteral("☼   Two inks"));
 }
 
-TEST_CASE("Tabs open, switch with their own filter, and close", "[tui]")
+TEST_CASE("Tabs open / switch with their own filter / close", "[tui]")
 {
 	const Sandbox sandbox;
 	sandbox.createFile(QStringLiteral("work/a.txt"));
@@ -1469,7 +1469,7 @@ TEST_CASE("Tabs open, switch with their own filter, and close", "[tui]")
 		QStringLiteral("the other tab closed"));
 }
 
-TEST_CASE("The column header shows the sorting, and Ctrl+F6 or a click on a title changes it", "[tui]")
+TEST_CASE("The column header shows the sorting; Ctrl+F6 or a click on a title changes it", "[tui]")
 {
 	const Sandbox sandbox;
 	auto session = startFcterm(sandbox);
@@ -1493,7 +1493,7 @@ TEST_CASE("The column header shows the sorting, and Ctrl+F6 or a click on a titl
 	requireHeaderShows(QStringLiteral("Name ↑"));
 }
 
-TEST_CASE("A narrow panel drops columns, but never the sorted one", "[tui]")
+TEST_CASE("A narrow panel drops columns but never the sorted one", "[tui]")
 {
 	static constexpr int narrowScreenColumns = 60, narrowPanelWidth = narrowScreenColumns / 2;
 	const Sandbox sandbox;
@@ -1513,7 +1513,7 @@ TEST_CASE("A narrow panel drops columns, but never the sorted one", "[tui]")
 	CHECK(!header(session->screen()).contains(QStringLiteral("Size")));
 }
 
-TEST_CASE("The Size column shows bytes below 1K, else the largest binary unit reached", "[tui]")
+TEST_CASE("The Size column shows bytes below 1K; otherwise the largest binary unit reached", "[tui]")
 {
 	const Sandbox sandbox;
 	sandbox.createFile(QStringLiteral("work/bytes.txt"), QByteArray(1023, 'x'));
@@ -1551,7 +1551,7 @@ TEST_CASE("Space selects the item under the cursor and moves the cursor to the n
 		QStringLiteral("the folder and a.txt selected"));
 }
 
-TEST_CASE("Space on [..] shows the parent folder's size in its row and the status line", "[tui]")
+TEST_CASE("Space on '..' shows the parent folder's size in its row and the status line", "[tui]")
 {
 	const Sandbox sandbox;
 	REQUIRE(QDir{ sandbox.work({}) }.mkpath(QStringLiteral("sub")));
@@ -1603,7 +1603,7 @@ TEST_CASE("A refresh adds and removes rows where they sort and keeps the cursor 
 	}, QStringLiteral("bbb.txt gone, with the cursor still on ccc.txt"));
 }
 
-TEST_CASE("A double click on a row activates it, in the focused panel and in the other one", "[tui][double-click]")
+TEST_CASE("A double click on a row activates it; in the focused panel and in the other one", "[tui][double-click]")
 {
 	const Sandbox sandbox;
 	REQUIRE(QDir{ sandbox.work({}) }.mkpath(QStringLiteral("folder")));
@@ -1673,7 +1673,7 @@ TEST_CASE("A double click that closes a dialog does not activate the row under i
 	requireFolderNotEntered(*session, QStringLiteral("d00"));
 }
 
-TEST_CASE("A dashed line separates the columns in the header and the rows, unless the GUI's setting turns it off", "[tui]")
+TEST_CASE("A dashed line separates the columns in the header and the rows unless the GUI's setting turns it off", "[tui]")
 {
 	const bool separatorsShown = GENERATE(true, false);
 	const Sandbox sandbox;
@@ -1703,7 +1703,7 @@ TEST_CASE("A dashed line separates the columns in the header and the rows, unles
 	}
 }
 
-TEST_CASE("Tabs wrap onto up to three rows, which scroll to the active tab or by the wheel and mark the rows hidden, and a click on the second row activates its tab", "[tui]")
+TEST_CASE("Tabs wrap onto up to three rows; they scroll to the active tab or by the wheel and mark the rows hidden; a click on the second row activates its tab", "[tui]")
 {
 	const Sandbox sandbox;
 	const QString longName = QStringLiteral("long-folder-name-") + QString(27, u'x'); // With its spaces, too wide to share a row with "work"
@@ -1756,7 +1756,7 @@ TEST_CASE("Tabs wrap onto up to three rows, which scroll to the active tab or by
 		QStringLiteral("the rows scrolled back to the first tab"));
 }
 
-TEST_CASE("fcterm shows the working folder or its folder argument in the tab already showing it, else in the active tab", "[tui]")
+TEST_CASE("fcterm shows the working folder or its folder argument in the tab already showing it or else in the active tab", "[tui]")
 {
 	const Sandbox sandbox;
 	sandbox.createFile(QStringLiteral("work/a.txt"));
@@ -1787,7 +1787,7 @@ TEST_CASE("fcterm shows the working folder or its folder argument in the tab alr
 	quit(*session);
 }
 
-TEST_CASE("F3 shows the file in the viewer over the menu bar, with its encoding and the viewer's keys below it in 80 columns, and Esc returns to the panel", "[tui]")
+TEST_CASE("F3 shows the file in the viewer over the menu bar; its encoding and the viewer's keys are below it in 80 columns; Esc returns to the panel", "[tui]")
 {
 	const Sandbox sandbox;
 	sandbox.createFile(QStringLiteral("work/viewed.txt"), "first line\nsecond line\n");
@@ -1812,7 +1812,7 @@ TEST_CASE("F3 shows the file in the viewer over the menu bar, with its encoding 
 	CHECK(cursorIsOn(session->screen(), QStringLiteral("viewed.txt")));
 }
 
-TEST_CASE("A path too long for a title is elided in the middle, in the panel and in the viewer", "[tui]")
+TEST_CASE("A path too long for a title is elided in the middle; in the panel and in the viewer", "[tui]")
 {
 	const Sandbox sandbox;
 	// Too long for either title wherever the sandbox is
@@ -1857,7 +1857,7 @@ TEST_CASE("An elided search result keeps emoji and accented letters whole", "[tu
 	CHECK_FALSE(screenText.contains(QStringLiteral(".") + QChar{ 0x301 }));
 }
 
-TEST_CASE("The viewer wraps a long line after a space, and Shift+W turns wrapping off and on", "[tui]")
+TEST_CASE("The viewer wraps a long line after a space; Shift+W turns wrapping off and on", "[tui]")
 {
 	const Sandbox sandbox;
 	sandbox.createFile(QStringLiteral("work/long.txt"), "start " + QByteArray(120, 'x') + " finale\n");
@@ -1877,7 +1877,7 @@ TEST_CASE("The viewer wraps a long line after a space, and Shift+W turns wrappin
 	requireText(*session, QStringLiteral("x finale"));
 }
 
-TEST_CASE("The viewer shows binary content as Latin-1, 6 shows its bytes in hex, 4 refuses it as UTF-8, and 1 detects the encoding again", "[tui]")
+TEST_CASE("The viewer shows binary content as Latin-1; 6 shows its bytes in hex; 4 refuses it as UTF-8; 1 detects the encoding again", "[tui]")
 {
 	const Sandbox sandbox;
 	sandbox.createFile(QStringLiteral("work/binary.bin"), QByteArray("AB\0C", 4));
@@ -1908,7 +1908,7 @@ TEST_CASE("The viewer reads a UTF-16 file by its byte order mark", "[tui]")
 	CHECK(session->screen().row(viewerFirstRow).mid(1).startsWith(QStringLiteral("wide")));
 }
 
-TEST_CASE("In the viewer, Ctrl+F finds text below the screen, F3 the next match and Shift+F3 the previous one, restarting from the other end", "[tui]")
+TEST_CASE("In the viewer - Ctrl+F finds text below the screen; F3 the next match and Shift+F3 the previous one; restarting from the other end", "[tui]")
 {
 	const Sandbox sandbox;
 	QByteArray lines;
@@ -1934,7 +1934,7 @@ TEST_CASE("In the viewer, Ctrl+F finds text below the screen, F3 the next match 
 	requireViewerStatus(*session, QStringLiteral("Not found"));
 }
 
-TEST_CASE("Ctrl+Q shows the file under the cursor over the other panel, follows the cursor but not onto a folder, leaves the focus where it was, and Ctrl+Q ends it", "[tui]")
+TEST_CASE("Ctrl+Q shows the file under the cursor over the other panel; follows the cursor but not onto a folder; leaves the focus where it was; Ctrl+Q ends it", "[tui]")
 {
 	const Sandbox sandbox;
 	REQUIRE(QDir{ sandbox.work({}) }.mkpath(QStringLiteral("sub")));
@@ -1972,7 +1972,7 @@ TEST_CASE("Ctrl+Q shows the file under the cursor over the other panel, follows 
 	CHECK_FALSE(session->screen().contains(QStringLiteral("the second contents")));
 }
 
-TEST_CASE("Quick view reads at most 20 MiB of a file, and says so", "[tui]")
+TEST_CASE("Quick view reads at most 20 MiB of a file; it says so", "[tui]")
 {
 	const Sandbox sandbox;
 	sandbox.createFile(QStringLiteral("work/large.txt"), QByteArray(20 * 1024 * 1024 + 1, 'x'));
@@ -1985,7 +1985,7 @@ TEST_CASE("Quick view reads at most 20 MiB of a file, and says so", "[tui]")
 		QStringLiteral("the note in quick view's status row"));
 }
 
-TEST_CASE("F4 opens the editor on the file, in its folder", "[tui]")
+TEST_CASE("F4 opens the editor on the file in its folder", "[tui]")
 {
 	const Sandbox sandbox;
 	sandbox.createFile(QStringLiteral("work/edited.txt"));
@@ -1993,7 +1993,7 @@ TEST_CASE("F4 opens the editor on the file, in its folder", "[tui]")
 }
 
 #ifdef _WIN32
-TEST_CASE("F4 starts an editor named without its extension, a .com file in PATH included", "[tui]")
+TEST_CASE("F4 starts an editor named without its extension; a .com file in PATH included", "[tui]")
 {
 	const Sandbox sandbox;
 	sandbox.createFile(QStringLiteral("work/edited.txt"));

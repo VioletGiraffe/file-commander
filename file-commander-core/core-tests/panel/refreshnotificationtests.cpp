@@ -133,7 +133,7 @@ TEST_CASE("CPanel - refreshing the folder in view does not blank it", "[panel][n
 	CHECK(h.listener().count(PanelEvent::ContentsChanged) == 1);
 }
 
-TEST_CASE("CPanel - a change committed after a navigation's listing, before the drain, keeps the navigation's cause", "[panel][notifications]")
+TEST_CASE("CPanel - a change committed after a navigation's listing and before the drain keeps the navigation's cause", "[panel][notifications]")
 {
 	TempTree tree;
 	const QString folder = tree.makeDir(QStringLiteral("folder"));
@@ -194,7 +194,7 @@ TEST_CASE("CPanel - a refresh started before a navigation's notification is deli
 	CHECK(h.listener().only(PanelEvent::ContentsChanged).cause == refreshCauseCdUp);
 }
 
-TEST_CASE("CPanel - every navigation gets a new navigationId, a refresh keeps it", "[panel][notifications]")
+TEST_CASE("CPanel - every navigation gets a new navigationId; a refresh keeps it", "[panel][notifications]")
 {
 	TempTree tree;
 	tree.makeFile(QStringLiteral("a.txt"));
