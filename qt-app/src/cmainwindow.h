@@ -3,7 +3,6 @@
 #include "panel/filelistwidget/cfilelistview.h"
 #include "panel/cpaneldisplaycontroller.h"
 
-#include "cfilesystemobject.h"
 #include "ccontroller.h"
 #include "cpanel.h"
 #include "plugininterface/cpluginproxy.h"
@@ -55,9 +54,9 @@ public:
 	void initActions();
 
 	// The transfer launch path (F5/F6, menu/toolbar, and drag-and-drop) over the operation engine: it converts
-	// the panel selection and edited destination into a typed request and drives one CFileOperationDialog.
+	// the source paths and edited destination into a typed request and drives one CFileOperationDialog.
 	// onCompletion: called once the operation ends, if it started
-	bool launchFileTransfer(TransferKind kind, std::vector<CFileSystemObject>&& sources, const QString& destinationDirectory,
+	bool launchFileTransfer(TransferKind kind, const QStringList& sourcePaths, const QString& destinationDirectory,
 		std::function<void(const OperationSummary&)> onCompletion = {});
 	// Must precede deleting, moving or renaming these paths: a viewer may hold one of them open.
 	void closeViewedFilesWithin(const QStringList& paths);

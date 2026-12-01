@@ -27,6 +27,7 @@
 
 #include "version.h"
 
+#include "cfilesystemobject.h"
 #include "settings.h"
 #include "fileoperationlaunch.h"
 #include "filecomparator/cfilecomparator.h"
@@ -432,25 +433,20 @@ bool CMainWindow::fileListTabNavigation()
 	return true;
 }
 
-bool CMainWindow::launchFileTransfer(TransferKind kind, std::vector<CFileSystemObject>&& sources, const QString& destinationDirectory,
+bool CMainWindow::launchFileTransfer(TransferKind kind, const QStringList& sourcePaths, const QString& destinationDirectory,
 	std::function<void(const OperationSummary&)> onCompletion)
 {
-	if (sources.empty() || destinationDirectory.isEmpty())
+	if (sourcePaths.empty() || destinationDirectory.isEmpty())
 		return false;
 
 	// Raised before the prompt: a drop from another application leaves this window in the background (#91)
 	raise();
 	activateWindow();
 
-	QStringList sourcePaths;
-	sourcePaths.reserve(static_cast<qsizetype>(sources.size()));
-	for (const CFileSystemObject& source : sources)
-		sourcePaths.push_back(source.fullAbsolutePath());
-
 	const QString prefill = prefillTransferDestination(kind, sourcePaths, destinationDirectory);
 	const QString caption = kind == TransferKind::Copy ? tr("Copy files") : tr("Move files");
 	const QString label = (kind == TransferKind::Copy ? tr("Copy %1 %2 to") : tr("Move %1 %2 to"))
-		.arg(sources.size()).arg(sources.size() > 1 ? tr("files") : tr("file"));
+		.arg(sourcePaths.size()).arg(sourcePaths.size() > 1 ? tr("files") : tr("file"));
 
 	CFileOperationConfirmationPrompt prompt(caption, label, toNativeSeparators(prefill), kind == TransferKind::Copy, this);
 	if (QSettings().value(KEY_OPERATIONS_ASK_FOR_COPY_MOVE_CONFIRMATION, true).toBool())
@@ -483,9 +479,13 @@ bool CMainWindow::launchFileTransfer(TransferKind kind, std::vector<CFileSystemO
 void CMainWindow::closeViewedFilesWithin(const QStringList& paths)
 {
 	const auto affected = [&paths](const QString& filePath) {
-		// A folder's path ends with a separator
+		// A folder's path may lack the trailing separator.
+		// The path of an item no longer listed is empty.
 		return std::any_of(paths.cbegin(), paths.cend(), [&filePath](const QString& path) {
-			return filePath == path || (path.endsWith('/') && filePath.startsWith(path));
+			if (path.isEmpty() || !filePath.startsWith(path))
+				return false;
+
+			return filePath.size() == path.size() || path.endsWith('/') || filePath[path.size()] == '/';
 		});
 	};
 
@@ -809,20 +809,29 @@ void CMainWindow::splitterContextMenuRequested(QPoint pos)
 	}
 }
 
+[[nodiscard]] static QStringList absolutePathsOf(const std::vector<CFileSystemObject>& items)
+{
+	QStringList paths;
+	paths.reserve(static_cast<qsizetype>(items.size()));
+	for (const CFileSystemObject& item : items)
+		paths.push_back(item.fullAbsolutePath());
+	return paths;
+}
+
 void CMainWindow::copySelectedFiles()
 {
 	if (!_currentFileList || !_otherFileList)
 		return;
 
 	const Panel p = _currentFileList->panelPosition();
-	std::vector<CFileSystemObject> sources = _controller->panel(p).selectedItemsOrCurrentItem();
+	const std::vector<CFileSystemObject> sources = _controller->panel(p).selectedItemsOrCurrentItem();
 	std::vector<qulonglong> sourceHashes;
 	sourceHashes.reserve(sources.size());
 	for (const CFileSystemObject& source : sources)
 		sourceHashes.push_back(source.hash());
 
 	// Only a copy deselects explicitly: a move or a deletion removes its sources, which deselects them
-	launchFileTransfer(TransferKind::Copy, std::move(sources), _otherFileList->currentDirPathNative(),
+	launchFileTransfer(TransferKind::Copy, absolutePathsOf(sources), _otherFileList->currentDirPathNative(),
 		[this, p, tabId = _controller->activeTabId(p), sourceHashes = std::move(sourceHashes)](const OperationSummary& summary) {
 			_controller->deselectCopiedItems(p, tabId, sourceHashes, summary);
 			(p == Panel::LeftPanel ? ui->leftPanel : ui->rightPanel)->applyCoreSelection();
@@ -832,7 +841,7 @@ void CMainWindow::copySelectedFiles()
 void CMainWindow::moveSelectedFiles()
 {
 	if (_currentFileList && _otherFileList)
-		launchFileTransfer(TransferKind::Move, _controller->panel(_currentFileList->panelPosition()).selectedItemsOrCurrentItem(), _otherFileList->currentDirPathNative());
+		launchFileTransfer(TransferKind::Move, absolutePathsOf(_controller->panel(_currentFileList->panelPosition()).selectedItemsOrCurrentItem()), _otherFileList->currentDirPathNative());
 }
 
 void CMainWindow::deleteFiles()
@@ -850,14 +859,9 @@ void CMainWindow::performDeletion(const bool toTrash)
 	if (!_currentFileList)
 		return;
 
-	const auto items = _controller->panel(_currentFileList->panelPosition()).selectedItemsOrCurrentItem();
-	if (items.empty())
+	QStringList sourcePaths = absolutePathsOf(_controller->panel(_currentFileList->panelPosition()).selectedItemsOrCurrentItem());
+	if (sourcePaths.empty())
 		return;
-
-	QStringList sourcePaths;
-	sourcePaths.reserve(static_cast<qsizetype>(items.size()));
-	for (const auto& item : items)
-		sourcePaths.push_back(item.fullAbsolutePath());
 
 	const DeletionBackend backend = deletionBackendFor(toTrash, DesktopShellUse::Allowed);
 	if (backend == DeletionBackend::InternalJob)
@@ -872,7 +876,7 @@ void CMainWindow::performDeletion(const bool toTrash)
 
 #ifdef _WIN32
 	std::vector<std::wstring> paths;
-	paths.reserve(items.size());
+	paths.reserve(static_cast<size_t>(sourcePaths.size()));
 	for (const QString& path : sourcePaths)
 		paths.emplace_back(toNativeSeparators(path).toStdWString());
 

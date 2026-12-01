@@ -1277,14 +1277,14 @@ bool CPanelWidget::dropUrls(const QList<QUrl>& urls, Qt::DropAction action, cons
 	if (action != Qt::CopyAction && action != Qt::MoveAction)
 		return false;
 
-	std::vector<CFileSystemObject> objects;
+	QStringList sourcePaths;
 	for (const QUrl& url : urls)
 	{
 		if (url.isLocalFile())
-			objects.emplace_back(url.toLocalFile());
+			sourcePaths.push_back(normalizedAbsolutePath(url.toLocalFile()));
 	}
 
-	if (objects.empty())
+	if (sourcePaths.empty())
 		return false;
 
 	CFileSystemObject destination{ destinationPath.isEmpty() ? currentDirPathNative() : destinationPath };
@@ -1295,7 +1295,7 @@ bool CPanelWidget::dropUrls(const QList<QUrl>& urls, Qt::DropAction action, cons
 	auto* mainWindow = CMainWindow::get();
 	assert_and_return_r(mainWindow, false);
 
-	return mainWindow->launchFileTransfer(action == Qt::MoveAction ? TransferKind::Move : TransferKind::Copy, std::move(objects), destination.fullAbsolutePath());
+	return mainWindow->launchFileTransfer(action == Qt::MoveAction ? TransferKind::Move : TransferKind::Copy, sourcePaths, destination.fullAbsolutePath());
 }
 
 bool CPanelWidget::eventFilter(QObject * object, QEvent * e)
