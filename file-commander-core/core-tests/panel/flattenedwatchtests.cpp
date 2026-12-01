@@ -203,6 +203,123 @@ TEST_CASE("CPanel - a flattened view follows the folder links that appear in it"
 	CHECK(h.panel().watchKeepsViewCurrent());
 }
 
+TEST_CASE("CPanel - a flattened view can be left or refreshed or destroyed while its watch waits to be read", "[panel][watcher]")
+{
+	TempTree tree;
+	tree.makeDir(QStringLiteral("a"));
+	tree.makeFile(QStringLiteral("a/one.txt"));
+
+	PanelHarness h;
+	showFlattened(h, tree.path());
+
+	// The worker is parked, so the read of these changes stays queued
+	h.worker().close();
+	const QString before = tree.makeFile(QStringLiteral("a/before.txt"));
+	CHECK_FALSE(h.pumpUntil([&] { return h.panel().itemHashExists(hashOf(before)); }, std::chrono::milliseconds{ 500 }));
+	CHECK(h.panel().watchKeepsViewCurrent());
+
+	SECTION("The same flattened view is entered again")
+	{
+		h.panel().showAllFilesFromCurrentFolderAndBelow();
+		CHECK_FALSE(h.panel().watchKeepsViewCurrent());
+		h.worker().open();
+		h.settle();
+		CHECK(h.panel().watchKeepsViewCurrent());
+		CHECK(h.panel().itemHashExists(hashOf(before)));
+
+		h.listener().clear();
+		const QString after = tree.makeFile(QStringLiteral("a/after.txt"));
+		CHECK(h.pumpUntil([&] { return h.panel().itemHashExists(hashOf(after)); }));
+		CHECK(everyContentsChangeWasInPlace(h.listener()));
+	}
+
+	SECTION("The same flattened view is entered again after the read and before its result is handed over")
+	{
+		h.worker().open();
+		h.worker().waitUntilWorkComplete();
+		h.worker().close();
+		h.panel().showAllFilesFromCurrentFolderAndBelow();
+		h.tick();
+		CHECK_FALSE(h.panel().watchKeepsViewCurrent()); // The new view's watch is not armed yet
+		h.worker().open();
+		h.settle();
+		CHECK(h.panel().watchKeepsViewCurrent());
+		CHECK(h.panel().itemHashExists(hashOf(before)));
+	}
+
+	SECTION("The tab is deactivated and activated again")
+	{
+		h.panel().setActive(false);
+		h.panel().setActive(true);
+		h.worker().open();
+		h.settle();
+		CHECK(h.panel().watchKeepsViewCurrent());
+
+		h.listener().clear();
+		const QString after = tree.makeFile(QStringLiteral("a/after.txt"));
+		CHECK(h.pumpUntil([&] { return h.panel().itemHashExists(hashOf(after)); }));
+		CHECK(everyContentsChangeWasInPlace(h.listener()));
+	}
+
+	SECTION("The folder is shown normally")
+	{
+		REQUIRE(h.panel().setPath(tree.path(), refreshCauseOther) == FileOperationResultCode::Ok);
+		h.worker().open();
+		h.settle();
+
+		CHECK(h.panel().displayMode() == CPanel::NormalMode);
+		CHECK_FALSE(h.panel().itemHashExists(hashOf(before)));
+		const QString after = tree.makeFile(QStringLiteral("after.txt"));
+		CHECK(h.pumpUntil([&] { return h.panel().itemHashExists(hashOf(after)); }));
+	}
+
+	SECTION("The view is refreshed")
+	{
+		h.panel().refreshFileList();
+		h.worker().open();
+		CHECK(h.pumpUntil([&] { return h.panel().itemHashExists(hashOf(before)); }));
+
+		const QString after = tree.makeFile(QStringLiteral("a/after.txt"));
+		CHECK(h.pumpUntil([&] { return h.panel().itemHashExists(hashOf(after)); }));
+		CHECK(committedListingMatchesDisk(h, tree.path()));
+	}
+
+	SECTION("The tab is destroyed") {}
+}
+
+TEST_CASE("CPanel - a flattened folder replaced under the same name is listed again and stays watched", "[panel][watcher]")
+{
+	TempTree tree;
+#ifdef _WIN32
+	// The panel's watch holds the folder open, so the folder could not be recreated.
+	if (volumeLacksPosixDelete(tree.path()))
+	{
+		WARN("This filesystem keeps a deleted folder while a handle is open: test skipped");
+		return;
+	}
+#endif
+
+	const QString sub = tree.makeDir(QStringLiteral("sub"));
+	tree.makeDir(QStringLiteral("sub/a"));
+	tree.makeFile(QStringLiteral("sub/a/old.txt"));
+
+	PanelHarness h;
+	showFlattened(h, sub);
+
+	// Replaced before the next tick, so the panel never sees the folder missing
+	REQUIRE(QDir{ sub }.removeRecursively());
+	tree.makeDir(QStringLiteral("sub/a"));
+	const QString replacementFile = tree.makeFile(QStringLiteral("sub/a/new.txt"));
+	CHECK(h.pumpUntil([&] { return h.panel().itemHashExists(hashOf(replacementFile)); }));
+	CHECK(h.panel().displayMode() == CPanel::AllObjectsMode);
+
+	// Proves the watch moved to the replacement
+	const QString added = tree.makeFile(QStringLiteral("sub/a/added.txt"));
+	CHECK(h.pumpUntil([&] { return h.panel().itemHashExists(hashOf(added)); }));
+	CHECK(h.panel().watchKeepsViewCurrent());
+	CHECK(committedListingMatchesDisk(h, sub));
+}
+
 TEST_CASE("CPanel - the watch keeps a folder and a flattened tree current but not search results", "[panel][watcher]")
 {
 	TempTree tree;

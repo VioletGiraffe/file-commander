@@ -15,6 +15,7 @@ DISABLE_COMPILER_WARNINGS
 #include <QDebug>
 RESTORE_COMPILER_WARNINGS
 
+#include <chrono>
 #include <functional>
 #include <utility>
 
@@ -30,29 +31,14 @@ void CFileSystemWatcher::setPathToWatch(const QString& path)
 		watchCurrentPath();
 }
 
-CFileSystemWatcher::PreparedTreeWatch CFileSystemWatcher::prepareTreeWatch(const QString& path)
+void CFileSystemWatcher::setTreeToWatch(const QString& path)
 {
-	PreparedTreeWatch watch{ .path = path, .notifications = openNotifications(path, true) };
-	if (isPolledWith(watch.notifications))
-		watch.pollBaseline = CDirectorySnapshotPoller::snapshotDirectory(path);
-	return watch;
-}
-
-void CFileSystemWatcher::setPreparedTreeWatch(PreparedTreeWatch&& watch)
-{
-	_watchedPath = std::move(watch.path);
+	_watchedPath = path;
 	_recursive = true;
 	_notifications.reset();
 	_rewatchPending = false;
-	const bool polled = isPolledWith(watch.notifications);
-	useNotificationsOrPoll(std::move(watch.notifications));
-	if (polled)
-		_poller.setBaselineState(std::move(watch.pollBaseline));
-}
-
-bool CFileSystemWatcher::isPolledWith(const thin_io::filesystem_result<thin_io::directory_watcher>& notifications)
-{
-	return !notifications || notifications->coverage() == thin_io::watch_coverage::partial;
+	watchCurrentPath();
+	captureBaselineState();
 }
 
 void CFileSystemWatcher::captureBaselineState()
@@ -98,9 +84,17 @@ CFileSystemWatcher::Changes CFileSystemWatcher::takeChanges()
 			return {};
 	}
 
+	// For a poll this call started: the baseline must precede the listing the caller then makes
+	captureBaselineState();
 	if (changes.rescan)
 		changes.paths.clear();
 	return changes;
+}
+
+bool CFileSystemWatcher::hasChangesToTake()
+{
+	using namespace std::chrono_literals;
+	return _rewatchPending || _poller.hasDetectedChanges() || (_notifications && _notifications->wait_for_events(0ms).value_or(true));
 }
 
 bool CFileSystemWatcher::notificationsReportEveryChange() const
@@ -205,11 +199,7 @@ void CFileSystemWatcher::useNotifications(thin_io::directory_watcher&& notificat
 
 void CFileSystemWatcher::watchCurrentPath()
 {
-	useNotificationsOrPoll(openNotifications(_watchedPath, _recursive));
-}
-
-void CFileSystemWatcher::useNotificationsOrPoll(thin_io::filesystem_result<thin_io::directory_watcher>&& notifications)
-{
+	auto notifications = openNotifications(_watchedPath, _recursive);
 	if (notifications)
 		useNotifications(std::move(*notifications));
 	else

@@ -94,7 +94,9 @@ void CPanel::setActive(bool active)
 			_active = false;
 		}
 
-		_watcher.setPathToWatch({}); // Release the OS watch handle while inactive
+		// Release the OS watch handles while inactive
+		_watcher.setPathToWatch({});
+		dropTreeWatch();
 	}
 }
 
@@ -322,7 +324,7 @@ void CPanel::showAllFilesFromCurrentFolderAndBelow()
 	}
 
 	watchView(request.path, AllObjectsMode);
-	request.armsTreeWatch = true;
+	request.treeWatchIdToArm = _treeWatchId.load();
 	enqueueFileListUpdate(request);
 }
 
@@ -396,7 +398,7 @@ bool CPanel::watchKeepsViewCurrent() const
 	case NormalMode:
 		return true; // The poll covers the folder where notifications may miss a change
 	case AllObjectsMode:
-		return _watcher.notificationsReportEveryChange();
+		return _treeWatchReportsEveryChange;
 	case SearchResultsMode:
 		return false;
 	}
@@ -722,7 +724,8 @@ void CPanel::listCurrentView(const bool armsTreeWatch)
 		request = beginFileListUpdateLocked(_currentDisplayMode);
 	}
 
-	request.armsTreeWatch = armsTreeWatch;
+	if (armsTreeWatch)
+		request.treeWatchIdToArm = _treeWatchId.load();
 	enqueueFileListUpdate(request);
 }
 
@@ -734,10 +737,14 @@ void CPanel::enqueueFileListUpdate(FileListUpdateRequest request)
 		bool listed = true;
 		const bool showHiddenFiles = QSettings().value(KEY_INTERFACE_SHOW_HIDDEN_FILES, true).toBool();
 		// Before the enumeration below: a change made before the watch exists may go unreported
-		if (request.armsTreeWatch)
-			armTreeWatch(request.path);
+		if (request.treeWatchIdToArm && *request.treeWatchIdToArm == _treeWatchId)
+		{
+			auto watch = std::make_unique<CFileSystemWatcher>();
+			watch->setTreeToWatch(request.path);
+			handOverTreeWatch(*request.treeWatchIdToArm, std::move(watch), {});
+		}
 		// Baseline the folder before the enumeration below, so the watcher's snapshot matches this listing
-		// (why: see captureBaselineState). Does nothing for search results, which have no watch.
+		// (why: see captureBaselineState). Only does something in NormalMode.
 		_watcher.captureBaselineState();
 
 		if (request.displayMode == AllObjectsMode)
@@ -775,17 +782,37 @@ void CPanel::enqueueFileListUpdate(FileListUpdateRequest request)
 	}, _taskTag);
 }
 
-void CPanel::armTreeWatch(const QString& path)
+void CPanel::handOverTreeWatch(const uint64_t treeWatchId, std::unique_ptr<CFileSystemWatcher> watch, CFileSystemWatcher::Changes changes)
 {
-	auto watch = std::make_unique<CFileSystemWatcher::PreparedTreeWatch>(CFileSystemWatcher::prepareTreeWatch(path));
-	execOnUiThread([this, watch = std::move(watch)]() mutable {
+	// A stale watch is destroyed here, not on the UI thread: the destruction waits for a running poll
+	if (treeWatchId != _treeWatchId)
+		return;
+
+	execOnUiThread([this, treeWatchId, watch = std::move(watch), changes = std::move(changes)]() mutable {
+		if (treeWatchId != _treeWatchId || !_active)
 		{
-			std::lock_guard locker(_fileListAndCurrentDirMutex);
-			if (!_active || _currentDisplayMode != AllObjectsMode || _currentDirObject.fullAbsolutePath() != watch->path)
-				return;
+			discardTreeWatch(std::move(watch));
+			return;
 		}
 
-		_watcher.setPreparedTreeWatch(std::move(*watch));
+		_treeWatch = std::move(watch);
+		_treeWatchReportsEveryChange = _treeWatch->notificationsReportEveryChange();
+		if (changes.rescan)
+		{
+			refreshFileList();
+			return;
+		}
+
+		std::lock_guard locker(_fileListAndCurrentDirMutex);
+		for (CFileSystemWatcher::ChangedPath& change : changes.paths)
+		{
+			const auto [pending, inserted] = _pendingWatchedChanges.try_emplace(change.path, change);
+			if (!inserted)
+			{
+				pending->second.contentsMayBeNew |= change.contentsMayBeNew;
+				pending->second.contentsMayBeGone |= change.contentsMayBeGone;
+			}
+		}
 	});
 }
 
@@ -1084,8 +1111,22 @@ void CPanel::addCurrentPathChangedListener(CurrentPathChangedListener * listener
 
 void CPanel::watchView(const QString& path, const CurrentDisplayMode displayMode)
 {
-	// A flattened view's listing arms its watch (FileListUpdateRequest::armsTreeWatch); search results have none
 	_watcher.setPathToWatch(displayMode == NormalMode ? path : QString{});
+	dropTreeWatch();
+}
+
+void CPanel::dropTreeWatch()
+{
+	++_treeWatchId;
+	_treeWatchReportsEveryChange = false;
+	if (_treeWatch)
+		discardTreeWatch(std::move(_treeWatch));
+}
+
+void CPanel::discardTreeWatch(std::unique_ptr<CFileSystemWatcher> watch)
+{
+	watch->setPathToWatch({});
+	_listingThreadPool.enqueue([watch = std::move(watch)]() mutable { watch.reset(); }, _taskTag);
 }
 
 void CPanel::applyWatchedChanges()
@@ -1097,26 +1138,23 @@ void CPanel::applyWatchedChanges()
 		return;
 	}
 
-	CFileSystemWatcher::Changes changes = _watcher.takeChanges();
-	if (changes.rescan)
-	{
-		refreshFileList();
-		return;
-	}
+	if (_treeWatch && _treeWatch->hasChangesToTake())
+		startReadingTreeWatch();
 
 	std::lock_guard locker(_fileListAndCurrentDirMutex);
-	for (CFileSystemWatcher::ChangedPath& change : changes.paths)
-	{
-		const auto [pending, inserted] = _pendingWatchedChanges.try_emplace(change.path, change);
-		if (!inserted)
-		{
-			pending->second.contentsMayBeNew |= change.contentsMayBeNew;
-			pending->second.contentsMayBeGone |= change.contentsMayBeGone;
-		}
-	}
-
 	if (watchedChangesUpdateCanStartLocked())
 		startWatchedChangesUpdateLocked();
+}
+
+void CPanel::startReadingTreeWatch()
+{
+	_listingThreadPool.enqueue([this, treeWatchId = _treeWatchId.load(), watch = std::move(_treeWatch)]() mutable {
+		if (treeWatchId != _treeWatchId)
+			return;
+
+		CFileSystemWatcher::Changes changes = watch->takeChanges();
+		handOverTreeWatch(treeWatchId, std::move(watch), std::move(changes));
+	}, _taskTag);
 }
 
 bool CPanel::watchedChangesUpdateCanStartLocked() const

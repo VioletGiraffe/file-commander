@@ -19,8 +19,9 @@ invalidates the reason given.
 - Navigating to a polled folder lists it twice, for the poller's baseline (`captureBaselineState()`) and for the
   panel: sharing one listing needs a new thin_io API and a second way to set the baseline, and a polled folder is
   listed every 2 s anyway.
-- A tab keeps its parked `CDirectorySnapshotPoller` thread from its first poll until the tab closes: only folders
-  without dependable notifications are polled, so few tabs ever start one.
+- A tab keeps its parked `CDirectorySnapshotPoller` thread from its first poll until the tab closes, and a polled
+  flattened view has one more while shown: only folders without dependable notifications are polled, so few tabs ever
+  start one.
 - A folder link's target that moves while a flattened view follows the link goes unnoticed on Windows, and on Linux
   when it moves with one of its ancestors: the view keeps showing the moved folder's changes under the dangling link
   until it is listed again. Noticing it would take a watch on each target's parent on Windows and on its ancestors on

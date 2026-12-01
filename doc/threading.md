@@ -8,7 +8,7 @@ through execution queues, queued Qt invocations, listener callbacks, or typed op
 
 | Owner | Mechanism | Work |
 |-------|-----------|------|
-| `CController` | shared listing pool, fixed size | `CPanel` file list updates and flattened views' in-place updates, across sides and tabs, and nothing else |
+| `CController` | shared listing pool, fixed size | `CPanel` file list updates and flattened views' watches and in-place updates, across sides and tabs, and nothing else |
 | `CController` | shared statistics pool, 4 workers | `calculateStatsFor`: the Statistics command's scans and `CPanel` folder size calculations, and nothing else |
 | `CController` | shared application worker pool | Plugin background work and moving to the trash |
 | `CController` | UI execution queue | Plugin UI dispatch and work deferred past panel locks |
@@ -18,7 +18,7 @@ through execution queues, queued Qt invocations, listener callbacks, or typed op
 | `CFileSearchEngine` | interruptible thread plus bounded pool | Traversal and content matching |
 | volume enumerator and snapshot poller | periodic threads | Device polling; directory polling where notifications may miss changes |
 | `CIconProvider` | one COM apartment thread plus UI execution queue | Shell icon retrieval for the file list |
-| `CFileSystemWatcher` | `thin_io::directory_watcher`, read on the UI tick; a tree watch is armed on the listing pool | Directory change notification; thin_io's own threads are in its README |
+| `CFileSystemWatcher` | `thin_io::directory_watcher`, read on the UI tick; a tree watch is armed and read on the listing pool | Directory change notification; thin_io's own threads are in its README |
 | `CFileComparator` | `CBackgroundTask` per comparison | One two-file content comparison; the UI polls it from a modal progress dialog |
 | `CFolderComparison` | `CBackgroundTask` per comparison | Tree scan and compare; the UI polls it from a modal progress dialog |
 | `CBatchRenameRun` | `CBackgroundTask` per step | One batch rename step's renames, on the items the session hands out; the UI polls it from a modal progress dialog |
@@ -57,14 +57,17 @@ tab ID. See [core-engine.md](core-engine.md) for the complete publication bounda
 
 A flattened view applies the changed paths its watch reports in place, through one update task at a time on the
 listing pool. The task rereads the paths outside the list mutex and commits under it:
-- A listing that starts drops the changes read before it: it reads the disk after them.
+- A listing that starts drops the changes handed over before it: it reads the disk after them. Those handed over later are
+  rechecked after it commits.
 - An update starts only while the view's listing is committed and no listing is pending.
 - An update commits only if no listing began after it started: that listing may have read the disk after the update did.
 - Changes read while an update runs wait for the next update.
 - An update that finds a new folder link starts a listing instead of committing, from its pool thread.
 
-The listing that enters a flattened view arms its watch on the pool thread and queues it to the UI thread, which
-takes it over only while the tab is active and still shows the flattened view of that folder.
+A flattened view's watch has one owner at a time. The listing that enters the view arms it on the pool thread and hands
+it to the UI thread through the panel's queue. A tick that finds it signalled moves it into a pool task, which reads it
+and hands it back with the changes: a read can walk much of the tree. `CPanel::_treeWatchId` identifies what the tab
+watches now: a watch armed for another id is discarded with its changes, on the pool thread if that finds it stale first.
 
 ## Lock and teardown boundaries
 

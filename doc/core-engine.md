@@ -150,8 +150,8 @@ Panels watch their folder with `thin_io::directory_watcher` (`src/filesystemwatc
   again. The poll covers only the top folder. In-place updates start at most every 250 ms: the GUI's relayout after
   inserting or removing rows takes about 43 ms at 500k rows.
 - Arming the tree's watch walks the whole tree to find its folder links, and on Linux to place an inotify watch on
-  each folder. The flattened listing arms it on the listing pool before it scans, and the UI thread takes it over.
-  A re-arm after the folder is lost or replaced, and the re-walk after an inotify queue overflow, run on the UI thread.
+  each folder. Reading it walks the folders that appeared, and the whole tree after lost events or when the folder is
+  watched again. The listing pool does both: the flattened listing arms the watch before it scans.
 - The watch follows folder links as the listing does. A link that appears lists the tree again: an in-place scan of
   it would have no folders above it to break a cycle with.
 - Removing the items under a path a folder may have left compares every row's path, under the list mutex. It is skipped

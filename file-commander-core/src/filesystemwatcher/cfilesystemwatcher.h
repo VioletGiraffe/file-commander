@@ -20,7 +20,7 @@ RESTORE_COMPILER_WARNINGS
 // A tree's watch follows its folder links, as the flattened listing does.
 // Polls the folder instead, or as well, where notifications cannot be set up or may miss changes (thin_io::watch_coverage::partial);
 // the poll never covers subfolders.
-// Every call but captureBaselineState() and prepareTreeWatch() comes from one thread at a time; those two from any.
+// Every call but captureBaselineState() comes from one thread at a time, not always the same one.
 class CFileSystemWatcher
 {
 public:
@@ -37,26 +37,19 @@ public:
 		std::vector<ChangedPath> paths; // Each path once
 	};
 
-	// A tree's watch armed on any thread, for setPreparedTreeWatch(): arming walks the whole tree
-	struct PreparedTreeWatch
-	{
-		QString path;
-		thin_io::filesystem_result<thin_io::directory_watcher> notifications;
-		// Where the folder is polled: the poll's baseline, taken with the watch, before the listing
-		std::optional<thin_io::directory_snapshot> pollBaseline;
-	};
-
 	// Watches the folder's own entries. An empty path releases the watch.
 	void setPathToWatch(const QString& path);
-	[[nodiscard]] static PreparedTreeWatch prepareTreeWatch(const QString& path);
-	// Watches the tree. A re-arm after the folder is lost or replaced walks it on the calling thread.
-	void setPreparedTreeWatch(PreparedTreeWatch&& watch);
+	// Watches the tree. Walks all of it; where the folder is polled, takes the poll's baseline.
+	void setTreeToWatch(const QString& path);
 	// See CDirectorySnapshotPoller::captureBaselineState(); does nothing while the folder isn't polled.
 	void captureBaselineState();
 	// Whether anything changed since the last call. A watch released for an eject ends silently.
 	[[nodiscard]] bool changesDetected();
-	// The changes since the last call, path by path. A watch released for an eject ends silently.
+	// A tree's changes since the last call, path by path. A watch released for an eject ends silently.
+	// Walks what appeared in the tree, and the whole tree after lost events or when the folder is watched again.
 	[[nodiscard]] Changes takeChanges();
+	// Whether takeChanges() has anything to do. Reads no disk.
+	[[nodiscard]] bool hasChangesToTake();
 	// False while a change may go unreported: no notifications, or notifications with partial coverage
 	[[nodiscard]] bool notificationsReportEveryChange() const;
 
@@ -64,9 +57,6 @@ private:
 	[[nodiscard]] static thin_io::filesystem_result<thin_io::directory_watcher> openNotifications(const QString& path, bool recursive);
 	void useNotifications(thin_io::directory_watcher&& notifications);
 	void watchCurrentPath();
-	void useNotificationsOrPoll(thin_io::filesystem_result<thin_io::directory_watcher>&& notifications);
-	// Whether useNotificationsOrPoll() polls the folder as well
-	[[nodiscard]] static bool isPolledWith(const thin_io::filesystem_result<thin_io::directory_watcher>& notifications);
 	void pollInsteadOfNotifications(const thin_io::filesystem_error& error);
 	// True when the watch is armed again: nothing reported the changes made while the folder was unwatched
 	[[nodiscard]] bool rewatchIfFolderIsBack();

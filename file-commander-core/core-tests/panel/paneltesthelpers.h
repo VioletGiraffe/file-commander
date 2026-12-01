@@ -73,6 +73,22 @@ inline void waitUntilChangesAreReported()
 	REQUIRE(reported);
 }
 
+#ifdef _WIN32
+// FAT and exFAT, for one: there a deleted directory lingers until its last handle closes.
+[[nodiscard]] inline bool volumeLacksPosixDelete(const QString& directory)
+{
+	const QString nativeDirectory = QDir::toNativeSeparators(directory);
+	const HANDLE handle = ::CreateFileW(reinterpret_cast<const wchar_t*>(nativeDirectory.utf16()), 0, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+		nullptr, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr);
+	REQUIRE(handle != INVALID_HANDLE_VALUE);
+	DWORD flags = 0;
+	const bool queried = ::GetVolumeInformationByHandleW(handle, nullptr, 0, nullptr, nullptr, &flags, nullptr, 0) != 0;
+	::CloseHandle(handle);
+	REQUIRE(queried);
+	return (flags & FILE_SUPPORTS_POSIX_UNLINK_RENAME) == 0;
+}
+#endif
+
 [[nodiscard]] inline bool hasCommittedContents(const CPanel& panel)
 {
 	bool offered = false;
