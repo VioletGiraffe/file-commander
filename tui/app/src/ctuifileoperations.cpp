@@ -157,8 +157,8 @@ constexpr ushort cmPauseOperation = 1900;
 	std::vector<PlanWideAnswer> answers;
 	if (anyReplacement)
 	{
-		prompt.buttons = { QStringLiteral("Replace all"), QStringLiteral("Replace older"), QStringLiteral("Skip all") };
-		answers = { PlanWideAnswer::ReplaceAll, PlanWideAnswer::ReplaceOlder, PlanWideAnswer::SkipAll };
+		prompt.buttons = { QStringLiteral("Replace all"), QStringLiteral("Replace older"), QStringLiteral("Replace different"), QStringLiteral("Skip all") };
+		answers = { PlanWideAnswer::ReplaceAll, PlanWideAnswer::ReplaceOlder, PlanWideAnswer::ReplaceDifferent, PlanWideAnswer::SkipAll };
 	}
 	else
 	{
