@@ -505,7 +505,7 @@ void transferSelectedItems(CController& controller, const Panel sourcePanel, con
 
 void deleteSelectedItems(CController& controller, const Panel sourcePanel, const bool toTrash)
 {
-	const std::vector<CFileSystemObject> items = controller.panel(sourcePanel).selectedItemsOrCurrentItem();
+	const std::vector<CFileSystemObject> items = withoutItemsCoveredByOthers(controller.panel(sourcePanel).selectedItemsOrCurrentItem(), FolderLinks::NotFollowed);
 	if (items.empty())
 		return;
 

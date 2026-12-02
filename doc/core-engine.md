@@ -34,7 +34,8 @@ Each `CPanel` holds its tab's sorting, name filter and selection. A front end sh
 through a `SortedFileList` with those criteria. The selection holds only
 items of the committed listing, never `[..]` and never an item the filter hides: a committed listing keeps the
 selected items it still has at the same path, and a filter change deselects what it hides. Commands take their
-targets from `selectedItems()` or `selectedItemsOrCurrentItem()`, in display order.
+targets from `selectedItems()` or `selectedItemsOrCurrentItem()`, in display order. Search results can hold a folder
+with items inside it: commands that act on a folder's contents drop those items (`withoutItemsCoveredByOthers()`).
 
 Panels share two of the controller's pools: file list updates run in the listing pool, which runs nothing else, so
 other work cannot delay them; folder size calculations run in the statistics pool. Every task that captures a

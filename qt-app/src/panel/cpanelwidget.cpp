@@ -17,6 +17,7 @@
 #include "favoritelocationseditor/cfavoritelocationspopup.h"
 
 #include "cfilesystemobject.h"
+#include "fileoperationlaunch.h"
 #include "settings.h"
 #include "shell/cshell.h"
 #include "filesystemhelperfunctions.h"
@@ -1092,7 +1093,7 @@ void CPanelWidget::cutSelectionToClipboard()
 
 void CPanelWidget::putSelectionOnClipboard(bool cut)
 {
-	const std::vector<CFileSystemObject> items = _controller->panel(_panelPosition).selectedItemsOrCurrentItem();
+	const std::vector<CFileSystemObject> items = withoutItemsCoveredByOthers(_controller->panel(_panelPosition).selectedItemsOrCurrentItem(), FolderLinks::NotFollowed);
 	if (items.empty())
 		return; // Leaves the clipboard as it was
 

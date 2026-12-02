@@ -13,6 +13,7 @@
 #include "ccontroller.h"
 #include "filecomparator/cfilecomparator.h"
 #include "filelist/filetimetext.h"
+#include "fileoperationlaunch.h"
 #include "filesystemhelperfunctions.h"
 #include "filesystemhelpers/filestatistics.h"
 
@@ -891,7 +892,7 @@ void CTuiPanel::showFavorites()
 void CTuiPanel::showOccupiedSpace()
 {
 	std::vector<QString> paths;
-	for (const CFileSystemObject& item : _controller.panel(_side).selectedItemsOrCurrentItem())
+	for (const CFileSystemObject& item : withoutItemsCoveredByOthers(_controller.panel(_side).selectedItemsOrCurrentItem(), FolderLinks::Followed))
 		paths.push_back(item.fullAbsolutePath());
 	if (paths.empty())
 		return;

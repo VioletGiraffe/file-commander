@@ -2,6 +2,7 @@
 // prefill, request construction and validation, and the platform deletion-backend selection.
 
 #include "fileoperationlaunch.h"
+#include "link_helpers.hpp" // test-utils
 
 
 // Submodule includes
@@ -27,6 +28,26 @@ void makeFile(const QString& path)
 	QFile file{ path };
 	REQUIRE(file.open(QFile::WriteOnly));
 	REQUIRE(file.write("x") == 1);
+}
+
+std::vector<CEntryPath> entryPaths(const QStringList& paths)
+{
+	std::vector<CEntryPath> entries;
+	for (const QString& path : paths)
+	{
+		auto entry = parseOperationPath(path);
+		REQUIRE(entry);
+		entries.push_back(std::move(*entry));
+	}
+	return entries;
+}
+
+QStringList valuesOf(const std::vector<CEntryPath>& paths)
+{
+	QStringList values;
+	for (const CEntryPath& path : paths)
+		values.push_back(path.value());
+	return values;
 }
 
 } // namespace
@@ -290,6 +311,69 @@ TEST_CASE("launch: the destination is typed path text", "[fileoperationlaunch]")
 		const auto request = makeUiTransferRequest(TransferKind::Copy, { base % "/a.txt" }, QString{}, destinationFolder);
 		REQUIRE_FALSE(request.has_value());
 		CHECK(request.error() == RequestValidationError::InvalidPath);
+	}
+}
+
+TEST_CASE("launch: an item a selected folder includes leaves the selection", "[fileoperationlaunch]")
+{
+	QTemporaryDir tempDir;
+	REQUIRE(tempDir.isValid());
+	const QString base = tempDir.path();
+
+	REQUIRE(QDir{}.mkpath(base % "/a/b"));
+	REQUIRE(QDir{}.mkpath(base % "/target"));
+	REQUIRE(QDir{}.mkpath(base % "/dest"));
+	makeFile(base % "/a/x.txt");
+	makeFile(base % "/a/b/c.txt");
+	makeFile(base % "/other.txt");
+	makeFile(base % "/target/t.txt");
+	REQUIRE(createDirectoryLink(base % "/target", base % "/a/lnk"));
+
+	using enum FolderLinks;
+
+	SECTION("items below a selected folder leave and the rest keep their order")
+	{
+		const auto kept = withoutItemsCoveredByOthers(entryPaths({ base % "/a/x.txt", base % "/a", base % "/other.txt", base % "/a/b/c.txt", base % "/a/b" }), NotFollowed);
+		CHECK(valuesOf(kept) == QStringList{ base % "/a", base % "/other.txt" });
+	}
+
+	SECTION("an item reached through a folder link stays unless links are followed")
+	{
+		const auto selection = entryPaths({ base % "/a", base % "/a/lnk/t.txt" });
+		CHECK(withoutItemsCoveredByOthers(selection, NotFollowed).size() == 2);
+		CHECK(valuesOf(withoutItemsCoveredByOthers(selection, Followed)) == QStringList{ base % "/a" });
+	}
+
+	SECTION("a selected folder link includes its items only when links are followed")
+	{
+		const auto selection = entryPaths({ base % "/a/lnk", base % "/a/lnk/t.txt" });
+		CHECK(withoutItemsCoveredByOthers(selection, NotFollowed).size() == 2);
+		CHECK(valuesOf(withoutItemsCoveredByOthers(selection, Followed)) == QStringList{ base % "/a/lnk" });
+	}
+
+	SECTION("an item below an unreadable folder stays")
+	{
+		CHECK(withoutItemsCoveredByOthers(entryPaths({ base % "/a", base % "/a/missing/f.txt" }), NotFollowed).size() == 2);
+	}
+
+	SECTION("panel items")
+	{
+		const auto kept = withoutItemsCoveredByOthers({ CFileSystemObject{ base % "/a/b/c.txt" }, CFileSystemObject{ base % "/a" } }, NotFollowed);
+		REQUIRE(kept.size() == 1);
+		CHECK(kept.front().fullName() == QStringLiteral("a"));
+	}
+
+	SECTION("a transfer request follows links only when it copies their targets")
+	{
+		const QStringList selection{ base % "/a", base % "/a/lnk/t.txt", base % "/a/x.txt" };
+
+		const auto move = makeUiTransferRequest(TransferKind::Move, selection, base % "/dest", base);
+		REQUIRE(move.has_value());
+		CHECK(valuesOf(move->sources) == QStringList{ base % "/a", base % "/a/lnk/t.txt" });
+
+		const auto copy = makeUiTransferRequest(TransferKind::Copy, selection, base % "/dest", base, LinkTransferMode::CopyTargets);
+		REQUIRE(copy.has_value());
+		CHECK(valuesOf(copy->sources) == QStringList{ base % "/a" });
 	}
 }
 

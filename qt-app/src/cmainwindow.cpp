@@ -868,7 +868,7 @@ void CMainWindow::performDeletion(const bool toTrash)
 	if (!_currentFileList)
 		return;
 
-	QStringList sourcePaths = absolutePathsOf(_controller->panel(_currentFileList->panelPosition()).selectedItemsOrCurrentItem());
+	QStringList sourcePaths = absolutePathsOf(withoutItemsCoveredByOthers(_controller->panel(_currentFileList->panelPosition()).selectedItemsOrCurrentItem(), FolderLinks::NotFollowed));
 	if (sourcePaths.empty())
 		return;
 
@@ -1351,7 +1351,7 @@ void CMainWindow::calculateStatistics()
 	if (!_currentFileList)
 		return;
 
-	const auto items = _controller->panel(_currentFileList->panelPosition()).selectedItemsOrCurrentItem();
+	const auto items = withoutItemsCoveredByOthers(_controller->panel(_currentFileList->panelPosition()).selectedItemsOrCurrentItem(), FolderLinks::Followed);
 	std::vector<QString> paths;
 	paths.reserve(items.size());
 	for (const CFileSystemObject& item : items)

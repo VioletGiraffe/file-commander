@@ -2,6 +2,7 @@
 
 #include "filelist/filesizetext.h"
 #include "filelist/filetimetext.h"
+#include "fileoperationlaunch.h"
 #include "iconprovider/ciconprovider.h"
 #include "iconprovider/fileglyph.h"
 
@@ -384,22 +385,26 @@ bool CFileListModel::dropMimeData(const QMimeData* data, Qt::DropAction action, 
 
 QMimeData *CFileListModel::mimeData(const QModelIndexList & indexes) const
 {
-	auto* mime = new QMimeData();
-	QList<QUrl> urls;
+	std::vector<CFileSystemObject> items;
 	ankerl::unordered_dense::set<int> rows;
 	for(const auto& idx: indexes)
 	{
 		if (idx.isValid() && !rows.contains(idx.row()))
 		{
-			const QString& path = rowAt(idx.row()).fullAbsolutePath();
-			if (!path.isEmpty())
+			const CFileSystemObject& item = rowAt(idx.row());
+			if (!item.fullAbsolutePath().isEmpty())
 			{
 				rows.insert(idx.row());
-				urls.push_back(QUrl::fromLocalFile(path));
+				items.push_back(item);
 			}
 		}
 	}
 
+	QList<QUrl> urls;
+	for (const CFileSystemObject& item : withoutItemsCoveredByOthers(std::move(items), FolderLinks::NotFollowed))
+		urls.push_back(QUrl::fromLocalFile(item.fullAbsolutePath()));
+
+	auto* mime = new QMimeData();
 	mime->setUrls(urls);
 	return mime;
 }
