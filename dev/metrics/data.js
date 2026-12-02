@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796163660357,
+  "lastUpdate": 1796222576142,
   "repoUrl": "https://github.com/VioletGiraffe/file-commander",
   "entries": {
     "File Commander metrics": [
@@ -42764,6 +42764,95 @@ window.BENCHMARK_DATA = {
           {
             "name": "Section .pdata",
             "value": 61,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .data",
+            "value": 40,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .reloc",
+            "value": 14.5,
+            "unit": "KB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "committer": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "distinct": true,
+          "id": "6df4684c7a2346d7dc40e740f1477be3d9d9b034",
+          "message": "A folder on a drive whose eject another program blocked keeps refreshing. thin_io updated",
+          "timestamp": "2026-12-02T16:29:41+02:00",
+          "tree_id": "8a5929e38e775be30f2a8344c816683e7f1b74f4",
+          "url": "https://github.com/VioletGiraffe/file-commander/commit/6df4684c7a2346d7dc40e740f1477be3d9d9b034"
+        },
+        "date": 1796222572616,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Lines of code (app)",
+            "value": 28702,
+            "unit": "LOC"
+          },
+          {
+            "name": "Lines of code (libs)",
+            "value": 39375,
+            "unit": "LOC"
+          },
+          {
+            "name": "FileCommander.exe size",
+            "value": 1989,
+            "unit": "KB"
+          },
+          {
+            "name": "fcterm.exe size",
+            "value": 1261,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_imageviewer.dll size",
+            "value": 3491,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_textviewer.dll size",
+            "value": 2183.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_csvviewer.dll size",
+            "value": 361,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .text",
+            "value": 1285.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rdata",
+            "value": 512.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rsrc",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .pdata",
+            "value": 61.5,
             "unit": "KB"
           },
           {
