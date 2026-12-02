@@ -1,0 +1,1 @@
+git -c submodule.recurse=false pull && git submodule update --init --recursive --merge
