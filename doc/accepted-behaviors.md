@@ -40,6 +40,8 @@ invalidates the reason given.
   view does not cut that short (`interpret()` in thin_io's `directory_watcher_fsevents.cpp`).
 - On Windows, a folder link replaced in place while a walk is cut short by the eject of another link's volume keeps its
   watch on the old target. Coverage is partial from then on.
+- On Windows, an eject blocked on another volume of the same disk ends the watch of a volume it had already locked, which
+  then stays unwatched until the panel enters it again: the locked volume gets the lock and unlock of a completed eject.
 
 ## Content search
 
