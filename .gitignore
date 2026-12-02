@@ -12,13 +12,9 @@ scripts/local-env.*
 *.exe
 
 # User-specific files
-*.suo
 *.user
-*.sln.docstates
-*.VC.db
 .vs/
 .qtc_clangd/
-ClassDiagram.cd
 Makefile
 Makefile.*
 .qmake.stash
@@ -32,10 +28,8 @@ Makefile.*
 # Build results
 [Dd]ebug/
 [Rr]elease/
-x64/
 build/
 [Bb]in/
-[Oo]bj/
 qt-app/Info.plist
 
 /.claude/
