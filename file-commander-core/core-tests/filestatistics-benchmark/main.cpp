@@ -180,7 +180,7 @@ struct MirrorOptions
 	return !options.objectPerEntry;
 }
 
-// mirror:current is scanParallel as it is
+// mirror:current is scanParallel as it is, without its handling of a scanning thread's throw
 static const std::vector<std::pair<const char*, MirrorOptions>> MirrorVariants{
 	{ "mirror:own-threads", { .ownThreads = true } },
 	{ "mirror:current", {} },

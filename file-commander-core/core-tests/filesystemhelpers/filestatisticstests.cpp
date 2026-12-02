@@ -18,6 +18,7 @@ RESTORE_COMPILER_WARNINGS
 #include <atomic>
 #include <chrono>
 #include <future>
+#include <stdexcept>
 #include <stdint.h>
 #include <thread>
 #include <vector>
@@ -138,6 +139,23 @@ TEST_CASE("calculateStatsFor completes when called from a task of its own pool w
 	REQUIRE(scanned.wait_for(10s) == std::future_status::ready);
 	CHECK(stats.files == 3);
 	CHECK(stats.occupiedSpace == 410);
+}
+
+TEST_CASE("calculateStatsFor rethrows a throw from a scanning thread", "[filestatistics]")
+{
+	const QTemporaryDir dir;
+	REQUIRE(dir.isValid());
+	createTree(dir.path());
+
+	CThreadPool pool{ 2, "Statistics test pool" };
+	// The thread that takes sub throws: the other threads have no folder left and wait for sub to complete
+	const auto throwInSub = [](const QString& folder) {
+		if (folder.contains(QStringLiteral("/sub")))
+			throw std::runtime_error{ "Test failure" };
+	};
+	auto scanned = std::async(std::launch::async, [&] { return calculateStatsFor({ dir.path() }, pool, 0, false, throwInSub); });
+	REQUIRE(scanned.wait_for(10s) == std::future_status::ready);
+	CHECK_THROWS_AS(scanned.get(), std::runtime_error);
 }
 
 TEST_CASE("CFileStatisticsScan finds what calculateStatsFor finds", "[filestatistics]")

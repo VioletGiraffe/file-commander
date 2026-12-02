@@ -38,6 +38,7 @@ constexpr uint32_t StatisticsThreadPoolWorkers = 4;
 // largestFiles holds up to largestFilesCount of the files found, the paths included, largest first.
 // onScanningFolder is called with each folder as its scan starts, from the scanning threads concurrently.
 // occupiedSpaceSoFar, if set, grows by each folder's files once that folder is listed, for a UI to show while the scan runs.
+// A throw on any scanning thread ends the scan and is rethrown on the calling thread.
 [[nodiscard]] FileStatistics calculateStatsFor(const std::vector<QString>& paths, CThreadPool& pool, size_t largestFilesCount, const std::atomic_bool& abort = false,
 	const std::function<void(const QString& folder)>& onScanningFolder = {}, std::atomic<uint64_t>* occupiedSpaceSoFar = nullptr);
 

@@ -15,6 +15,7 @@ RESTORE_COMPILER_WARNINGS
 
 #include <algorithm>
 #include <condition_variable>
+#include <exception>
 #include <functional>
 #include <mutex>
 
@@ -94,17 +95,18 @@ std::vector<FileStatistics> scanParallel(const std::vector<QString>& rootPaths, 
 	// A thread only waits while another one lists a folder, so the calling thread can complete the scan alone when the pool's workers are busy
 	const size_t threadCount = pool.maxWorkersCount() + 1;
 	std::vector<FileStatistics> threadResults(threadCount);
-	pool.parallelFor(threadCount, [&](const size_t threadIndex) {
-		FileStatistics& stats = threadResults[threadIndex];
+	// The first throw on any thread: it ends the scan, since the folder that thread held never completes. Guarded by queueMutex.
+	std::exception_ptr failure;
+	const auto scanQueuedFolders = [&](FileStatistics& stats) {
 		stats.largestFiles.reserve(largestFilesCount);
 		for (;;)
 		{
 			QString dir;
 			{
 				std::unique_lock locker(queueMutex);
-				queueCondition.wait(locker, [&] { return abort || outstandingItems == 0 || !dirsToScan.empty(); });
+				queueCondition.wait(locker, [&] { return abort || failure || outstandingItems == 0 || !dirsToScan.empty(); });
 
-				if (abort || outstandingItems == 0)
+				if (abort || failure || outstandingItems == 0)
 					return;
 
 				dir = std::move(dirsToScan.back());
@@ -151,7 +153,25 @@ std::vector<FileStatistics> scanParallel(const std::vector<QString>& rootPaths, 
 			}
 			queueCondition.notify_all();
 		}
+	};
+
+	pool.parallelFor(threadCount, [&](const size_t threadIndex) {
+		try
+		{
+			scanQueuedFolders(threadResults[threadIndex]);
+		}
+		catch (...)
+		{
+			{
+				std::lock_guard locker(queueMutex);
+				if (!failure)
+					failure = std::current_exception();
+			}
+			queueCondition.notify_all();
+		}
 	});
+	if (failure)
+		std::rethrow_exception(failure);
 
 	threadResults.push_back(std::move(rootStats));
 	return threadResults;
