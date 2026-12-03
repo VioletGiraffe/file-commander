@@ -18,13 +18,13 @@ RCC_DIR     = ../../../build/$${OUTPUT_DIR}/$${TARGET}
 
 DEFINES += PLUGIN_MODULE
 
-LIBS += -L$${DESTDIR} -lcode_editor -lqutepart -lqtutils -ltext_encoding_detector -lcpputils
+LIBS += -L$${DESTDIR} -lcode_editor -lksyntaxhighlighting -lqtutils -ltext_encoding_detector -lcpputils
 include(../../../file-commander-core/pluginapi.pri)
 
 QMAKE_RESOURCE_FLAGS += -threshold 10 -compress-algo best -compress 19
 
 mac*|linux*|freebsd{
-	PRE_TARGETDEPS += $${DESTDIR}/libcode_editor.a $${DESTDIR}/libqutepart.a $${DESTDIR}/libtext_encoding_detector.a $${DESTDIR}/libcpputils.a $${DESTDIR}/libqtutils.a
+	PRE_TARGETDEPS += $${DESTDIR}/libcode_editor.a $${DESTDIR}/libksyntaxhighlighting.a $${DESTDIR}/libtext_encoding_detector.a $${DESTDIR}/libcpputils.a $${DESTDIR}/libqtutils.a
 }
 
 INCLUDEPATH += \

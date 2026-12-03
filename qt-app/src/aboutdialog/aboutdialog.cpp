@@ -27,7 +27,7 @@ constexpr struct {
 	const char* project;
 	const char* url;
 } ACKNOWLEDGEMENTS[] = {
-	{ "Syntax highlighter",           "Qutepart by diegoiast",       "https://github.com/diegoiast/qutepart-cpp" },
+	{ "Syntax highlighter",           "syntax-highlighting by KDE",  "https://invent.kde.org/frameworks/syntax-highlighting" },
 	{ "Hash map",                     "unordered_dense by martinus", "https://github.com/martinus/unordered_dense" },
 	{ "Hash map",                     "Boost.Unordered by boostorg", "https://github.com/boostorg/unordered" },
 	{ "Move-only function wrapper",   "function2 by Naios",          "https://github.com/Naios/function2" },
