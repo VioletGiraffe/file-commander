@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796294241670,
+  "lastUpdate": 1796295803237,
   "repoUrl": "https://github.com/VioletGiraffe/file-commander",
   "entries": {
     "File Commander metrics": [
@@ -42887,6 +42887,95 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/VioletGiraffe/file-commander/commit/18b24a999fdc7ae97a34ec752d4b04e3dbd262e7"
         },
         "date": 1796294238531,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Lines of code (app)",
+            "value": 28702,
+            "unit": "LOC"
+          },
+          {
+            "name": "Lines of code (libs)",
+            "value": 39380,
+            "unit": "LOC"
+          },
+          {
+            "name": "FileCommander.exe size",
+            "value": 1989,
+            "unit": "KB"
+          },
+          {
+            "name": "fcterm.exe size",
+            "value": 1261,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_imageviewer.dll size",
+            "value": 3491,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_textviewer.dll size",
+            "value": 2183.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_csvviewer.dll size",
+            "value": 361,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .text",
+            "value": 1285.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rdata",
+            "value": 512.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rsrc",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .pdata",
+            "value": 61.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .data",
+            "value": 40,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .reloc",
+            "value": 14.5,
+            "unit": "KB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "committer": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "distinct": true,
+          "id": "3d17b13c6a7447b58a04f2a565b7a001ba3e4c38",
+          "message": "The launch test of items a selected folder includes passes on FAT32 and exFAT: its folder-link sections move to a test that skips itself where links cannot be made",
+          "timestamp": "2026-12-03T12:51:05+02:00",
+          "tree_id": "570bb9f3137118b99dd62b79926717057ef5ed45",
+          "url": "https://github.com/VioletGiraffe/file-commander/commit/3d17b13c6a7447b58a04f2a565b7a001ba3e4c38"
+        },
+        "date": 1796295800363,
         "tool": "customSmallerIsBetter",
         "benches": [
           {
