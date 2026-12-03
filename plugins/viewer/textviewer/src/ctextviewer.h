@@ -4,29 +4,20 @@
 
 
 // Submodule includes
-#include "compiler/compiler_warnings_control.h"
 #include "ctextencodingdetector.h"
-#include "widgets/findresult.h"
 
 
-DISABLE_COMPILER_WARNINGS
-#include <QDeadlineTimer>
-#include <QTextDocument>
-RESTORE_COMPILER_WARNINGS
-
-#include <functional>
 #include <memory>
 #include <optional>
 
 class CodeEditorWidget;
-class CLightningFastViewerWidget;
 class CFindBar;
+class CLightningFastViewerWidget;
 
 class QAbstractScrollArea;
 class QAction;
 class QActionGroup;
 class QLabel;
-class QRegularExpression;
 class QTextEdit;
 class QVBoxLayout;
 
@@ -68,29 +59,8 @@ private:
 	enum class Mode {Lightning, Source, Rich};
 	void setMode(Mode mode);
 
-	// What the window needs of whichever viewer is live. The three share no base below QAbstractScrollArea,
-	// so the calls are bound per viewer rather than dispatched.
-	struct ViewerOps
-	{
-		QAbstractScrollArea* widget = nullptr; // Null until the first load, and then the only member worth testing
-
-		// Both wrap around at either end
-		std::function<FindResult (const QString&, QTextDocument::FindFlags)> findText;
-		std::function<FindResult (const QRegularExpression&, QTextDocument::FindFlags)> findRegex;
-		// Both count the matches a forward find steps through, until the deadline; 'highlight' paints them until clearHighlights
-		std::function<MatchCount (const QString&, QTextDocument::FindFlags, QDeadlineTimer, bool highlight)> countText;
-		std::function<MatchCount (const QRegularExpression&, QTextDocument::FindFlags, QDeadlineTimer, bool highlight)> countRegex;
-		std::function<void ()> clearHighlights;
-		std::function<void (bool)> setWordWrap;
-		// Both list the matches a forward find steps through, until the deadline
-		std::function<MatchList (const QString&, QTextDocument::FindFlags, QDeadlineTimer)> listText;
-		std::function<MatchList (const QRegularExpression&, QTextDocument::FindFlags, QDeadlineTimer)> listRegex;
-		// The match's line number and an excerpt of its line, up to contextLength characters on either side
-		std::function<MatchDescription (MatchRange, int64_t contextLength)> describeMatch;
-		std::function<void (MatchRange)> selectMatch;
-	};
-
-	[[nodiscard]] ViewerOps viewer() const;
+	// Null until the first load
+	[[nodiscard]] QAbstractScrollArea* liveView() const;
 
 	void setTextAndApplyHighlighter(const QString& text);
 

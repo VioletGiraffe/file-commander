@@ -5,10 +5,11 @@
 
 // Submodule includes
 #include "codeeditorwidget.h"
+#include "compiler/compiler_warnings_control.h"
 #include "qtcore_helpers/qt_helpers.hpp"
-#include "theme/colorutils.h"
 #include "widgets/cfindbar.h"
 #include "widgets/clightningfastviewer.h"
+#include "widgets/searchinterfaces.h"
 
 
 DISABLE_COMPILER_WARNINGS
@@ -16,8 +17,6 @@ DISABLE_COMPILER_WARNINGS
 #include <QAction>
 #include <QActionGroup>
 #include <QApplication>
-#include <QColor>
-#include <QDeadlineTimer>
 #include <QFile>
 #include <QFontMetrics>
 #include <QFontMetricsF>
@@ -26,22 +25,19 @@ DISABLE_COMPILER_WARNINGS
 #include <QLabel>
 #include <QMenu>
 #include <QMimeDatabase>
-#include <QPalette>
-#include <QRegularExpression>
+#include <QPlainTextEdit>
 #include <QScrollBar>
 #include <QStatusBar>
 #include <QStringBuilder>
 #include <QStringDecoder>
-#include <QTextBlock>
-#include <QTextCharFormat>
 #include <QTextCodec>
-#include <QTextCursor>
+#include <QTextDocument>
 #include <QTextEdit>
+#include <QTextOption>
 #include <QUrl>
 #include <QVBoxLayout>
 RESTORE_COMPILER_WARNINGS
 
-#include <algorithm>
 #include <new>
 #include <optional>
 #include <string_view>
@@ -68,29 +64,6 @@ CTextViewer::CTextViewer() noexcept
 	_layout->setSpacing(0);
 
 	_findBar = new CFindBar{
-		CFindBar::HostFunctions{
-			.findText = [this](const QString& pattern, QTextDocument::FindFlags flags) { const ViewerOps v = viewer(); return v.widget ? v.findText(pattern, flags) : FindResult::NotFound; },
-			.findRegex = [this](const QRegularExpression& pattern, QTextDocument::FindFlags flags) { const ViewerOps v = viewer(); return v.widget ? v.findRegex(pattern, flags) : FindResult::NotFound; },
-			.countText = [this](const QString& pattern, QTextDocument::FindFlags flags, QDeadlineTimer deadline, bool highlight) {
-				const ViewerOps v = viewer();
-				return v.widget ? v.countText(pattern, flags, deadline, highlight) : MatchCount{};
-			},
-			.countRegex = [this](const QRegularExpression& pattern, QTextDocument::FindFlags flags, QDeadlineTimer deadline, bool highlight) {
-				const ViewerOps v = viewer();
-				return v.widget ? v.countRegex(pattern, flags, deadline, highlight) : MatchCount{};
-			},
-			.clearHighlights = [this] {
-				if (const ViewerOps v = viewer(); v.widget)
-					v.clearHighlights();
-			},
-			.listText = [this](const QString& pattern, QTextDocument::FindFlags flags, QDeadlineTimer deadline) { const ViewerOps v = viewer(); return v.widget ? v.listText(pattern, flags, deadline) : MatchList{}; },
-			.listRegex = [this](const QRegularExpression& pattern, QTextDocument::FindFlags flags, QDeadlineTimer deadline) { const ViewerOps v = viewer(); return v.widget ? v.listRegex(pattern, flags, deadline) : MatchList{}; },
-			.describeMatch = [this](MatchRange match, int64_t contextLength) { const ViewerOps v = viewer(); return v.widget ? v.describeMatch(match, contextLength) : MatchDescription{}; },
-			.selectMatch = [this](MatchRange match) {
-				if (const ViewerOps v = viewer(); v.widget)
-					v.selectMatch(match);
-			},
-		},
 		CFindBar::Keys{ .find = QStringLiteral("Ctrl+F"), .findNext = QStringLiteral("F3"), .findPrevious = QStringLiteral("Shift+F3") },
 		KEY_TEXT_VIEWER_FIND_ROOT
 	};
@@ -391,7 +364,7 @@ void CTextViewer::redecodeCurrentFile(bool (CTextViewer::*decoder)(const QByteAr
 	}
 
 	// Null when the initial load failed: _sourceFilePath is set before the file is read, so an action can arrive with no viewer built
-	QAbstractScrollArea* const scrollArea = viewer().widget;
+	QAbstractScrollArea* const scrollArea = liveView();
 	const int scrollPosition = scrollArea ? scrollArea->verticalScrollBar()->value() : 0;
 
 	const Mode modeBefore = _currentMode;
@@ -461,152 +434,22 @@ void CTextViewer::encodingChanged(const QString& encoding, const QString& langua
 
 void CTextViewer::setLineWrap(bool wrap)
 {
-	if (const ViewerOps v = viewer(); v.widget)
-		v.setWordWrap(wrap);
+	const QTextOption::WrapMode wrapMode = wrap ? QTextOption::WrapAtWordBoundaryOrAnywhere : QTextOption::NoWrap;
+	if (_sourceView)
+		_sourceView->setWordWrapMode(wrapMode);
+	else if (_richView)
+		_richView->setWordWrapMode(wrapMode);
+	else if (_lightningViewer)
+		_lightningViewer->setWordWrap(wrap);
 }
 
-CTextViewer::ViewerOps CTextViewer::viewer() const
+QAbstractScrollArea* CTextViewer::liveView() const
 {
-	// One binding serves both document views: same calls, no base class that declares them
-	const auto documentViewOps = [](auto* view) -> ViewerOps {
-		// A miss on both passes leaves the cursor and the scroll as they were
-		const auto findWrappingAround = [view](const auto& expression, QTextDocument::FindFlags flags) {
-			if (view->find(expression, flags))
-				return FindResult::Found;
-
-			const QTextCursor cursor = view->textCursor();
-			const int horizontalScroll = view->horizontalScrollBar()->value();
-			const int verticalScroll = view->verticalScrollBar()->value();
-
-			view->moveCursor(flags.testFlag(QTextDocument::FindBackward) ? QTextCursor::End : QTextCursor::Start);
-			if (view->find(expression, flags))
-				return FindResult::FoundAfterWrapAround;
-
-			view->setTextCursor(cursor);
-			view->horizontalScrollBar()->setValue(horizontalScroll);
-			view->verticalScrollBar()->setValue(verticalScroll);
-			return FindResult::NotFound;
-		};
-
-		// Calls onMatch for every non-empty match a forward find steps through, until the deadline; true when it reached the end.
-		// Searches the document, not the view: the view's cursor and scroll stay as they are.
-		const auto forEachMatch = [view](const auto& expression, QTextDocument::FindFlags flags, QDeadlineTimer deadline, const auto& onMatch) {
-			flags.setFlag(QTextDocument::FindBackward, false);
-			for (int from = 0;;)
-			{
-				const QTextCursor match = view->document()->find(expression, from, flags);
-				if (match.isNull())
-					return true;
-
-				if (match.hasSelection())
-					onMatch(match);
-
-				from = match.selectionEnd() + (match.hasSelection() ? 0 : 1); // An empty regex match is found again where it ends
-				if (deadline.hasExpired())
-					return false;
-			}
-		};
-
-		const auto countMatches = [view, forEachMatch](const auto& expression, QTextDocument::FindFlags flags, QDeadlineTimer deadline, bool highlight) {
-			static constexpr qsizetype maxHighlightedMatches = 10'000; // QPlainTextEdit walks every extra selection for each block it paints
-
-			const QTextCursor selection = view->textCursor();
-
-			const QColor highlightFill = ColorUtils::searchMatchFill(view->palette(), ColorUtils::SearchMatch::Other);
-			const QColor paletteText = view->palette().color(QPalette::Text);
-			QTextCharFormat highlightFormat;
-			highlightFormat.setBackground(highlightFill);
-			if (const QColor text = ColorUtils::readableTextOn(highlightFill, paletteText); text != paletteText)
-				highlightFormat.setForeground(text); // Otherwise the syntax colours stay
-			QList<QTextEdit::ExtraSelection> highlights;
-
-			MatchCount count;
-			count.complete = forEachMatch(expression, flags, deadline, [&](const QTextCursor& match) {
-				++count.total;
-				if (selection.hasSelection() && match.selectionStart() == selection.selectionStart())
-					count.number = count.total;
-				if (highlight && highlights.size() < maxHighlightedMatches)
-					highlights.push_back({ match, highlightFormat });
-			});
-
-			view->setExtraSelections(highlights);
-			return count;
-		};
-
-		const auto listMatches = [forEachMatch](const auto& expression, QTextDocument::FindFlags flags, QDeadlineTimer deadline) {
-			MatchList list;
-			list.complete = forEachMatch(expression, flags, deadline, [&list](const QTextCursor& match) {
-				list.matches.push_back({ match.selectionStart(), match.selectionEnd() - match.selectionStart() });
-			});
-			return list;
-		};
-
-		// A match lies within one block: QTextDocument::find() does not match across blocks
-		const auto describeMatch = [view](MatchRange match, int64_t contextLength) {
-			const QTextBlock block = view->document()->findBlock(static_cast<int>(match.start));
-			const int64_t from = std::max<int64_t>(match.start - contextLength, block.position());
-			const int64_t to = std::min<int64_t>(match.start + match.length + contextLength, block.position() + block.length() - 1); // Without the block separator
-
-			QTextCursor excerpt{ view->document() };
-			excerpt.setPosition(static_cast<int>(from));
-			excerpt.setPosition(static_cast<int>(to), QTextCursor::KeepAnchor);
-			return MatchDescription{ tr("line %1").arg(block.blockNumber() + 1), excerpt.selectedText(), match.start - from, match.length };
-		};
-
-		const auto selectMatch = [view](MatchRange match) {
-			QTextCursor cursor{ view->document() };
-			cursor.setPosition(static_cast<int>(match.start));
-			cursor.setPosition(static_cast<int>(match.start + match.length), QTextCursor::KeepAnchor);
-			view->setTextCursor(cursor);
-			view->ensureCursorVisible();
-		};
-
-		return {
-			view,
-			findWrappingAround,
-			findWrappingAround,
-			countMatches,
-			countMatches,
-			[view] { view->setExtraSelections({}); },
-			[view](bool wrap) { view->setWordWrapMode(wrap ? QTextOption::WrapAtWordBoundaryOrAnywhere : QTextOption::NoWrap); },
-			listMatches,
-			listMatches,
-			describeMatch,
-			selectMatch
-		};
-	};
-
 	if (_sourceView)
-		return documentViewOps(_sourceView.get());
-
+		return _sourceView.get();
 	if (_richView)
-		return documentViewOps(_richView.get());
-
-	if (auto* const view = _lightningViewer.get())
-	{
-		const auto findWrappingAround = [view](const auto& expression, QTextDocument::FindFlags flags) { return view->find(expression, flags, /*wrapAround=*/true); };
-		const auto countMatches = [view](const auto& expression, QTextDocument::FindFlags flags, QDeadlineTimer deadline, bool highlight) {
-			view->setCountedMatchesHighlighted(highlight);
-			return view->countMatches(expression, flags, deadline);
-		};
-		const auto listMatches = [view](const auto& expression, QTextDocument::FindFlags flags, QDeadlineTimer deadline) { return view->listMatches(expression, flags, deadline); };
-
-		return {
-			view,
-			findWrappingAround,
-			findWrappingAround,
-			countMatches,
-			countMatches,
-			[view] { view->setCountedMatchesHighlighted(false); },
-			[view](bool wrap) { view->setWordWrap(wrap); },
-			listMatches,
-			listMatches,
-			[view](MatchRange match, int64_t contextLength) { return view->describeMatch(match, contextLength); },
-			[view](MatchRange match) { view->selectMatch(match); }
-		};
-	}
-
-	return {};
+		return _richView.get();
+	return _lightningViewer.get();
 }
 
 // Scales the widget's own font so a line of it stands as tall as a line of the UI font. The family is the widget's to choose.
@@ -639,7 +482,8 @@ void CTextViewer::setMode(Mode mode)
 	_currentMode = mode;
 
 	// Every content change passes through here
-	_findBar->clearStatus();
+	// Must precede the view resets below: see setSearchInterface()
+	_findBar->setSearchInterface(nullptr);
 
 	if (mode != Mode::Source)
 	{
@@ -662,6 +506,7 @@ void CTextViewer::setMode(Mode mode)
 			initDocumentView(*_sourceView);
 			_layout->insertWidget(0, _sourceView.get(), 1);
 		}
+		_findBar->setSearchInterface(std::make_unique<CTextEditSearchInterface<QPlainTextEdit>>(*_sourceView));
 		break;
 
 	case Mode::Rich:
@@ -672,6 +517,7 @@ void CTextViewer::setMode(Mode mode)
 			_richView->setAcceptRichText(true);
 			_layout->insertWidget(0, _richView.get(), 1);
 		}
+		_findBar->setSearchInterface(std::make_unique<CTextEditSearchInterface<QTextEdit>>(*_richView));
 		break;
 
 	case Mode::Lightning:
@@ -681,6 +527,7 @@ void CTextViewer::setMode(Mode mode)
 			setFontSize(*_lightningViewer);
 			_layout->insertWidget(0, _lightningViewer.get(), 1);
 		}
+		_findBar->setSearchInterface(std::make_unique<CLightningFastViewerSearchInterface>(*_lightningViewer));
 
 		_infoLabel->setText(tr("FAST MODE! Encoding detection didn't run, you can trigger it manually"));
 		break;
