@@ -35,6 +35,7 @@ INCLUDEPATH += \
 	../../../text-encoding-detector/text-encoding-detector/src \
 	$$PWD \
 	$$PWD/3rdparty/diegoiast/qutepart-cpp/src \
+	$$PWD/3rdparty/diegoiast/qutepart-cpp/include \
 	$$PWD/src/
 
 HEADERS += \

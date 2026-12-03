@@ -1,6 +1,6 @@
 # Local changes to qutepart-cpp
 
-Upstream: https://github.com/diegoiast/qutepart-cpp, commit `ce6c1b2`.
+Upstream: https://github.com/diegoiast/qutepart-cpp, commit `5dffbcf`.
 
 Only the syntax highlighter subset is vendored, in upstream's layout. `syntaxhighlighter.pri` is ours.
 

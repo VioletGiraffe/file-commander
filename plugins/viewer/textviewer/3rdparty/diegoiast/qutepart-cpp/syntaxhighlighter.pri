@@ -1,4 +1,5 @@
 HEADERS += \
+	$$PWD/include/qutepart/diagnostic.h \
 	$$PWD/include/qutepart/theme.h \
 	$$PWD/src/context_stack.h \
 	$$PWD/src/hl/context.h \
@@ -32,7 +33,7 @@ SOURCES += \
 	$$PWD/src/hl_factory.cpp \
 	$$PWD/src/theme.cpp
 
-INCLUDEPATH += $$PWD/src $$PWD/include/qutepart
+INCLUDEPATH += $$PWD/src $$PWD/include $$PWD/include/qutepart
 
 RESOURCES += \
 	$$PWD/qutepart-syntax-files.qrc \
