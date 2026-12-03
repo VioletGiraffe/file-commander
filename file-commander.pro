@@ -1,6 +1,6 @@
 TEMPLATE = subdirs
 
-SUBDIRS = textviewerplugin qutepart imageviewerplugin csvviewerplugin qt_app qtutils text_encoding_detector file_commander_core pluginapi fileoperations fileoperationsui autoupdater cpputils image-processing cpp-template-utils thin_io tvision fcterm
+SUBDIRS = textviewerplugin qutepart code_editor imageviewerplugin csvviewerplugin qt_app qtutils text_encoding_detector file_commander_core pluginapi fileoperations fileoperationsui autoupdater cpputils image-processing cpp-template-utils thin_io tvision fcterm
 
 autoupdater.subdir = github-releases-autoupdater
 
@@ -13,10 +13,11 @@ fileoperationsui.subdir = file-operations/libraries/fileoperationsui
 imageviewerplugin.subdir = plugins/viewer/imageviewer
 imageviewerplugin.depends = pluginapi file_commander_core fileoperations image-processing qtutils thin_io cpputils
 
-qutepart.subdir = plugins/viewer/textviewer/qutepart
+qutepart.subdir = code-editor/qutepart
+code_editor.subdir = code-editor
 
 textviewerplugin.subdir = plugins/viewer/textviewer
-textviewerplugin.depends = qutepart pluginapi file_commander_core fileoperations text_encoding_detector qtutils thin_io cpputils
+textviewerplugin.depends = code_editor qutepart pluginapi file_commander_core fileoperations text_encoding_detector qtutils thin_io cpputils
 
 csvviewerplugin.subdir = plugins/viewer/csvviewer
 csvviewerplugin.depends = pluginapi file_commander_core fileoperations text_encoding_detector qtutils thin_io cpputils

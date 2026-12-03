@@ -18,7 +18,7 @@ RESTORE_COMPILER_WARNINGS
 #include <memory>
 #include <optional>
 
-class CPlainTextEditWithLineNumbers;
+class CodeEditorWidget;
 class CLightningFastViewerWidget;
 class CFindBar;
 
@@ -29,12 +29,6 @@ class QLabel;
 class QRegularExpression;
 class QTextEdit;
 class QVBoxLayout;
-
-namespace Qutepart {
-	class Theme;
-	class SyntaxHighlighter;
-	QString chooseLanguageXmlFileName(const QString& mimeType, const QString& languageName, const QString& sourceFilePath, const QString& firstLine);
-}
 
 class CTextViewer final : public CFileViewer
 {
@@ -99,7 +93,6 @@ private:
 	[[nodiscard]] ViewerOps viewer() const;
 
 	void setTextAndApplyHighlighter(const QString& text);
-	void resetHighlighter();
 
 	void updateContentTypeLabel();
 
@@ -111,7 +104,7 @@ private:
 	QString _sourceFilePath;
 	QString _mimeType;
 
-	std::unique_ptr<CPlainTextEditWithLineNumbers> _sourceView;
+	std::unique_ptr<CodeEditorWidget> _sourceView;
 	std::unique_ptr<QTextEdit> _richView;
 	QVBoxLayout* _layout = nullptr; // The live viewer above _findBar and the status bar
 	CFindBar* _findBar = nullptr;
@@ -129,9 +122,6 @@ private:
 	QAction* _htmlAction = nullptr;
 	QAction* _markdownAction = nullptr;
 	QAction* _lineWrapAction = nullptr;
-
-	Qutepart::SyntaxHighlighter* _highlighter = nullptr;
-	std::unique_ptr<Qutepart::Theme> _theme;
 
 	std::unique_ptr<CLightningFastViewerWidget> _lightningViewer;
 

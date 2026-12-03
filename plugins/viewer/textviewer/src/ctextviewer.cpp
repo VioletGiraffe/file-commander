@@ -4,24 +4,19 @@
 
 
 // Submodule includes
+#include "codeeditorwidget.h"
 #include "qtcore_helpers/qt_helpers.hpp"
 #include "theme/colorutils.h"
 #include "widgets/cfindbar.h"
 #include "widgets/clightningfastviewer.h"
-#include "widgets/cplaintexteditwithlinenumbers.h"
 
 
 DISABLE_COMPILER_WARNINGS
-#include <3rdparty/diegoiast/qutepart-cpp/include/qutepart/theme.h>
-#include <3rdparty/diegoiast/qutepart-cpp/src/hl/syntax_highlighter.h>
-#include <3rdparty/diegoiast/qutepart-cpp/src/hl_factory.h>
-
 #include <QAbstractScrollArea>
 #include <QAction>
 #include <QActionGroup>
 #include <QApplication>
 #include <QColor>
-#include <QDebug>
 #include <QDeadlineTimer>
 #include <QFile>
 #include <QFontMetrics>
@@ -37,7 +32,6 @@ DISABLE_COMPILER_WARNINGS
 #include <QStatusBar>
 #include <QStringBuilder>
 #include <QStringDecoder>
-#include <QStyleHints>
 #include <QTextBlock>
 #include <QTextCharFormat>
 #include <QTextCodec>
@@ -157,8 +151,8 @@ CTextViewer::CTextViewer() noexcept
 
 CTextViewer::~CTextViewer() = default;
 
-// The syntax highlighter is what this limits: past it the Lightning viewer shows plain text instead
-constexpr qsizetype maxSizeForSyntaxHighlighting = 3'000'000; // 3 MB of .c code = 800 ms on Core i5-12500
+// Past the highlighter's limit the Lightning viewer shows plain text instead
+constexpr qsizetype maxSizeForSyntaxHighlighting = CodeEditorWidget::maxHighlightedTextLength;
 // detect() samples 256 KB whatever the input size, but the winning codec still decodes the whole file
 constexpr qsizetype maxSizeForEncodingDetection = 25'000'000;
 
@@ -649,7 +643,6 @@ void CTextViewer::setMode(Mode mode)
 
 	if (mode != Mode::Source)
 	{
-		resetHighlighter(); // Holds the source view's document, so it goes before that view is destroyed
 		_sourceView.reset();
 		updateContentTypeLabel(); // Names the highlighter's language while there is one, the MIME type otherwise
 	}
@@ -665,7 +658,7 @@ void CTextViewer::setMode(Mode mode)
 	case Mode::Source:
 		if (!_sourceView)
 		{
-			_sourceView = std::make_unique<CPlainTextEditWithLineNumbers>(this);
+			_sourceView = std::make_unique<CodeEditorWidget>(this);
 			initDocumentView(*_sourceView);
 			_layout->insertWidget(0, _sourceView.get(), 1);
 		}
@@ -701,41 +694,13 @@ void CTextViewer::setMode(Mode mode)
 
 void CTextViewer::setTextAndApplyHighlighter(const QString& text)
 {
-	if (text.size() <= maxSizeForSyntaxHighlighting)
-	{
-		const QString langId = Qutepart::chooseLanguageXmlFileName(_mimeType, QString(), _sourceFilePath, text.left(100));
-		qInfo() << "Language detected:" << langId;
-
-		resetHighlighter();
-		_highlighter = static_cast<Qutepart::SyntaxHighlighter*>(Qutepart::makeHighlighter(_sourceView->document(), langId));
-		if (_highlighter)
-		{
-			_theme = std::make_unique<Qutepart::Theme>();
-			QStyleHints* styleHints = QApplication::styleHints();
-			_theme->loadTheme(styleHints && styleHints->colorScheme() == Qt::ColorScheme::Dark ? ":/qutepart/themes/monokai.theme" : ":/qutepart/themes/homunculus.theme");
-			_highlighter->setTheme(_theme.get());
-		}
-	}
-
+	_sourceView->setSourceText(text, _mimeType, _sourceFilePath);
 	updateContentTypeLabel();
-
-	_sourceView->setPlainText(text);
-}
-
-void CTextViewer::resetHighlighter()
-{
-	if (!_highlighter)
-		return;
-
-	_highlighter->setDocument(nullptr);
-	delete _highlighter;
-	_highlighter = nullptr;
-	_theme.reset();
 }
 
 void CTextViewer::updateContentTypeLabel()
 {
-	QString format = _highlighter ? _highlighter->languageName() : QString{};
+	QString format = _sourceView ? _sourceView->languageName() : QString{};
 	if (format.isEmpty())
 		format = _mimeType;
 
