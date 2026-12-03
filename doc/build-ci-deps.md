@@ -54,6 +54,7 @@ See [testing.md](testing.md): suite layout, kinds of tests, coverage by componen
 | **cpputils** | Assertions, threading/execution queues, compiler helpers, and general C++ utilities. |
 | **cpp-template-utils** | Header-only template/metaprogramming + container algorithms + preprocessor helpers. |
 | **thin_io** | Cross-platform native file I/O and metadata used by core filesystem and operation code. |
+| **file-operations** | Copy, move and permanent-delete engine, directory scanning, folder comparison and shell operations (`fileoperations` library), plus their progress and decision dialogs (`fileoperationsui`). Core and everything linking it link `fileoperations`. |
 | **text-encoding-detector** | Detects text encoding of bytes -> QString. Backs the text-viewer plugin. |
 | **code-editor** | `CodeEditorWidget`: a plain-text editor with line numbers and syntax highlighting, built on a vendored subset of Qutepart. The text-viewer plugin's source view. |
 | **image-processing** | Image processing library used by the image-viewer plugin. Qt-free itself; Qt consumers include its header-only `resize/qimage_resize.h` bridge. |
