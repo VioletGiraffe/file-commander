@@ -79,6 +79,5 @@ File names coloured by extension group.
 
 - Potential, low priority: the window title bar in the theme's colours. On Windows 11 `DwmSetWindowAttribute` sets the
   caption, text and border colours of one window; every top-level window needs the call. Windows 10 offers dark or light only.
-- The text viewer plugin picks its syntax theme by polarity only; it should follow the active theme.
 - Compare with the theme integration of the other apps built on `qtutils`, and move the shared parts into `qtutils`.
   Deliberately after v1, so that their existing choices do not shape the v1 design.
