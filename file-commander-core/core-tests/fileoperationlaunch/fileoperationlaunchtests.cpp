@@ -321,13 +321,9 @@ TEST_CASE("launch: an item a selected folder includes leaves the selection", "[f
 	const QString base = tempDir.path();
 
 	REQUIRE(QDir{}.mkpath(base % "/a/b"));
-	REQUIRE(QDir{}.mkpath(base % "/target"));
-	REQUIRE(QDir{}.mkpath(base % "/dest"));
 	makeFile(base % "/a/x.txt");
 	makeFile(base % "/a/b/c.txt");
 	makeFile(base % "/other.txt");
-	makeFile(base % "/target/t.txt");
-	REQUIRE(createDirectoryLink(base % "/target", base % "/a/lnk"));
 
 	using enum FolderLinks;
 
@@ -336,6 +332,39 @@ TEST_CASE("launch: an item a selected folder includes leaves the selection", "[f
 		const auto kept = withoutItemsCoveredByOthers(entryPaths({ base % "/a/x.txt", base % "/a", base % "/other.txt", base % "/a/b/c.txt", base % "/a/b" }), NotFollowed);
 		CHECK(valuesOf(kept) == QStringList{ base % "/a", base % "/other.txt" });
 	}
+
+	SECTION("an item below an unreadable folder stays")
+	{
+		CHECK(withoutItemsCoveredByOthers(entryPaths({ base % "/a", base % "/a/missing/f.txt" }), NotFollowed).size() == 2);
+	}
+
+	SECTION("panel items")
+	{
+		const auto kept = withoutItemsCoveredByOthers({ CFileSystemObject{ base % "/a/b/c.txt" }, CFileSystemObject{ base % "/a" } }, NotFollowed);
+		REQUIRE(kept.size() == 1);
+		CHECK(kept.front().fullName() == QStringLiteral("a"));
+	}
+}
+
+TEST_CASE("launch: an item reached through a folder link leaves the selection only when links are followed", "[fileoperationlaunch]")
+{
+	QTemporaryDir tempDir;
+	REQUIRE(tempDir.isValid());
+	const QString base = tempDir.path();
+	if (filesystemHasNoLinks(base))
+	{
+		WARN("This filesystem has no links: test skipped");
+		return;
+	}
+
+	REQUIRE(QDir{}.mkpath(base % "/a"));
+	REQUIRE(QDir{}.mkpath(base % "/target"));
+	REQUIRE(QDir{}.mkpath(base % "/dest"));
+	makeFile(base % "/a/x.txt");
+	makeFile(base % "/target/t.txt");
+	REQUIRE(createDirectoryLink(base % "/target", base % "/a/lnk"));
+
+	using enum FolderLinks;
 
 	SECTION("an item reached through a folder link stays unless links are followed")
 	{
@@ -349,18 +378,6 @@ TEST_CASE("launch: an item a selected folder includes leaves the selection", "[f
 		const auto selection = entryPaths({ base % "/a/lnk", base % "/a/lnk/t.txt" });
 		CHECK(withoutItemsCoveredByOthers(selection, NotFollowed).size() == 2);
 		CHECK(valuesOf(withoutItemsCoveredByOthers(selection, Followed)) == QStringList{ base % "/a/lnk" });
-	}
-
-	SECTION("an item below an unreadable folder stays")
-	{
-		CHECK(withoutItemsCoveredByOthers(entryPaths({ base % "/a", base % "/a/missing/f.txt" }), NotFollowed).size() == 2);
-	}
-
-	SECTION("panel items")
-	{
-		const auto kept = withoutItemsCoveredByOthers({ CFileSystemObject{ base % "/a/b/c.txt" }, CFileSystemObject{ base % "/a" } }, NotFollowed);
-		REQUIRE(kept.size() == 1);
-		CHECK(kept.front().fullName() == QStringLiteral("a"));
 	}
 
 	SECTION("a transfer request follows links only when it copies their targets")
