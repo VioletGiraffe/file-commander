@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796311378964,
+  "lastUpdate": 1796313634469,
   "repoUrl": "https://github.com/VioletGiraffe/file-commander",
   "entries": {
     "File Commander metrics": [
@@ -43110,6 +43110,95 @@ window.BENCHMARK_DATA = {
           {
             "name": "Section .rdata",
             "value": 512.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rsrc",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .pdata",
+            "value": 61.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .data",
+            "value": 40,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .reloc",
+            "value": 14.5,
+            "unit": "KB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "committer": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "distinct": true,
+          "id": "e0e4b6eb9e2e85602b643aa10c28ceaff351d3dd",
+          "message": "Text viewer: syntax highlighting follows the active theme's palette",
+          "timestamp": "2026-12-03T17:52:54+02:00",
+          "tree_id": "f435e457739d7961814af1a3cbff213da0b44e35",
+          "url": "https://github.com/VioletGiraffe/file-commander/commit/e0e4b6eb9e2e85602b643aa10c28ceaff351d3dd"
+        },
+        "date": 1796313631793,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Lines of code (app)",
+            "value": 28513,
+            "unit": "LOC"
+          },
+          {
+            "name": "Lines of code (libs)",
+            "value": 39999,
+            "unit": "LOC"
+          },
+          {
+            "name": "FileCommander.exe size",
+            "value": 1989.5,
+            "unit": "KB"
+          },
+          {
+            "name": "fcterm.exe size",
+            "value": 1261,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_imageviewer.dll size",
+            "value": 3491,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_textviewer.dll size",
+            "value": 2184,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_csvviewer.dll size",
+            "value": 361,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .text",
+            "value": 1285.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rdata",
+            "value": 513,
             "unit": "KB"
           },
           {
