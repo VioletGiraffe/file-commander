@@ -11,9 +11,11 @@
 
 
 DISABLE_COMPILER_WARNINGS
+#include <QAction>
 #include <QCloseEvent>
 #include <QFileInfo>
 #include <QKeySequence>
+#include <QList>
 #include <QMenu>
 #include <QMenuBar>
 RESTORE_COMPILER_WARNINGS
@@ -23,12 +25,18 @@ CEditorWindow::CEditorWindow() :
 {
 	setAttribute(Qt::WA_DeleteOnClose);
 	setCentralWidget(_editor);
+	setWindowIcon(_editor->windowIcon());
 	_editor->setEditorFont(CLightningFastViewerWidget::preferredFixedFont(font()));
 
 	QMenu* fileMenu = menuBar()->addMenu(tr("&File"));
 	fileMenu->addActions(_editor->fileActions());
 	fileMenu->addSeparator();
-	fileMenu->addAction(tr("&Close"), QKeySequence::Close, this, &QWidget::close);
+	QAction* closeAction = fileMenu->addAction(tr("&Close"), this, &QWidget::close);
+	QList<QKeySequence> closeKeys = QKeySequence::keyBindings(QKeySequence::Close);
+#ifndef __APPLE__
+	closeKeys.push_back(QKeySequence{ Qt::CTRL | Qt::Key_Q }); // Only the main window's Ctrl+Q quits; macOS keeps Cmd+Q for the system's Quit
+#endif
+	closeAction->setShortcuts(closeKeys);
 
 	menuBar()->addMenu(tr("&Edit"))->addActions(_editor->editActions());
 	menuBar()->addMenu(tr("&View"))->addAction(_editor->lineWrapAction());

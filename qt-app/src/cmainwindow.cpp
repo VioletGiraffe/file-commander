@@ -359,7 +359,8 @@ void CMainWindow::initActions()
 			_currentFileList->copySelectedItemsPathsToClipboard();
 	});
 
-	ui->actionExit->setShortcut(QKeySequence::Quit);
+	const QList<QKeySequence> quitKeys = QKeySequence::keyBindings(QKeySequence::Quit);
+	ui->actionExit->setShortcuts(quitKeys.isEmpty() ? QList<QKeySequence>{ QKeySequence{ Qt::CTRL | Qt::Key_Q } } : quitKeys); // Windows binds no Quit key
 	connect(ui->actionExit, &QAction::triggered, this, &QWidget::close); // closeEvent() closes the other windows once the exit is confirmed
 
 	connect(ui->actionGo_back, &QAction::triggered, this, [this]{ if (_currentFileList) _controller->navigateBack(_currentFileList->panelPosition()); });
@@ -1077,6 +1078,7 @@ void CMainWindow::editFileInBuiltInEditor()
 	if (!window->open(path, this))
 		return;
 
+	WidgetUtils::placeCascaded<CEditorWindow>(window.get());
 	trackToolWindow(window.get());
 	WidgetUtils::bringWindowToFront(window.release());
 }
@@ -1679,6 +1681,7 @@ void CMainWindow::openViewerWindow(const QString& requiredCategory)
 	trackToolWindow(window);
 
 	window->loadFile(path);
+	WidgetUtils::placeCascaded<CViewerWindow>(window);
 	window->showNormal();
 	window->activateWindow();
 	window->raise();
