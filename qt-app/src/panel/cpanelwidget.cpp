@@ -1001,7 +1001,7 @@ void CPanelWidget::renameItem(const qulonglong hash, const QString& newName)
 
 	auto* mainWindow = CMainWindow::get();
 	assert_and_return_r(mainWindow, );
-	mainWindow->closeViewedFilesWithin({ item.fullAbsolutePath() });
+	mainWindow->releaseFilesWithin({ item.fullAbsolutePath() });
 
 	auto result = _controller->renameItem(_panelPosition, hash, newName, InlineRenameReplacement::Ask);
 	if (result.status == InlineRenameStatus::ReplacementRequired)

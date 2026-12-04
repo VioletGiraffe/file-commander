@@ -477,7 +477,7 @@ bool CMainWindow::launchFileTransfer(TransferKind kind, const QStringList& sourc
 	}
 
 	if (kind == TransferKind::Move)
-		closeViewedFilesWithin(absolutePathsOf(request->sources));
+		releaseFilesWithin(absolutePathsOf(request->sources));
 
 	auto* dialog = new CFileOperationDialog(std::move(*request), [this](QSize dialogFrameSize) { return nextBackgroundDialogPosition(dialogFrameSize); }, this);
 	dialog->setCompletionHandler([this, onCompletion = std::move(onCompletion)](const OperationSummary& summary) {
@@ -490,7 +490,7 @@ bool CMainWindow::launchFileTransfer(TransferKind kind, const QStringList& sourc
 	return true;
 }
 
-void CMainWindow::closeViewedFilesWithin(const QStringList& paths)
+void CMainWindow::releaseFilesWithin(const QStringList& paths)
 {
 	const auto affected = [&paths](const QString& filePath) {
 		// A folder's path may lack the trailing separator
@@ -909,7 +909,7 @@ void CMainWindow::performDeletion(const bool toTrash)
 	}
 
 	// Precedes the shell's confirmation, where there is one: that runs on a worker thread
-	closeViewedFilesWithin(sourcePaths);
+	releaseFilesWithin(sourcePaths);
 
 #ifdef _WIN32
 	std::vector<std::wstring> paths;
@@ -938,7 +938,7 @@ void CMainWindow::startPermanentDeletion(const QStringList& paths)
 		return;
 	}
 
-	closeViewedFilesWithin(absolutePathsOf(request->sources));
+	releaseFilesWithin(absolutePathsOf(request->sources));
 
 	auto* dialog = new CFileOperationDialog(std::move(*request), [this](QSize dialogFrameSize) { return nextBackgroundDialogPosition(dialogFrameSize); }, this);
 	dialog->setCompletionHandler([this](const OperationSummary&) { _controller->refreshUnwatchedViews(); });

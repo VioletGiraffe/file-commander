@@ -125,7 +125,7 @@ The dialogs it opens are described in `file-operations/doc/architecture.md`.
 A viewer plugin supplies a `CFileViewer` widget; the app supplies the frame around it. `CViewerWindow` is the F3 frame.
 `CPanelDisplayController` is the quick-view frame: it swaps the viewer into the other panel's stack and, while the
 cursor stays on files of the same viewer plugin, loads each file into the viewer already there. `CMainWindow` tracks
-both kinds of frame so `closeViewedFilesWithin()` reaches every open viewer. See [plugins.md](plugins.md).
+both kinds of frame so `releaseFilesWithin()` reaches every open viewer. See [plugins.md](plugins.md).
 
 ## Editor
 
@@ -134,5 +134,5 @@ The built-in editor is app code, not a plugin: `CEditorWindow` is the frame arou
 - Closing the main window, which File → Exit does, first closes the editor windows and the visible file operation dialogs.
   Each asks first, about its unsaved changes or about cancelling its operation, and a refusal cancels the exit.
 - `TextFileEditor` reads its file whole, but its watcher holds the file's folder open on Windows. That blocks moving or
-  renaming any folder above it, not the folder itself. `closeViewedFilesWithin()` therefore stops the watch; the next save or
+  renaming any folder above it, not the folder itself. `releaseFilesWithin()` therefore stops the watch; the next save or
   reload starts it again.

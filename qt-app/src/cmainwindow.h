@@ -60,7 +60,7 @@ public:
 	bool launchFileTransfer(TransferKind kind, const QStringList& sourcePaths, const QString& destinationDirectory,
 		std::function<void(const OperationSummary&)> onCompletion = {});
 	// Must precede deleting, moving or renaming these paths: a viewer may hold one of them open, an editor a folder below them.
-	void closeViewedFilesWithin(const QStringList& paths);
+	void releaseFilesWithin(const QStringList& paths);
 
 	// Returns the position that a new dialog should move() to (top left)
 	[[nodiscard]] QPoint nextBackgroundDialogPosition(QSize dialogFrameSize) const;

@@ -246,7 +246,7 @@ void CBatchRenameDialog::runStep(const CBatchRenameSession::Step step)
 {
 	auto* mainWindow = CMainWindow::get();
 	assert_and_return_r(mainWindow, );
-	mainWindow->closeViewedFilesWithin(_session.pathsRenamedBy(step));
+	mainWindow->releaseFilesWithin(_session.pathsRenamedBy(step));
 
 	CBatchRenameRun renaming{ _session.startStep(step) };
 	const auto confirmCancel = [&renaming](QWidget* dialog) {
