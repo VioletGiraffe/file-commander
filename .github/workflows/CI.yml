@@ -55,6 +55,7 @@ jobs:
             - 'scripts/**'
             - '.github/workflows/CI.yml'
             - '.github/apt_install.sh'
+            - '.github/sys_info.ps1'
             - '.github/download.curlrc'
             - 'global.pri'
             - 'file-commander-core/config.pri'
@@ -81,16 +82,8 @@ jobs:
         submodules: recursive
 
     - name: Sys info
-      if: "startsWith(matrix.os, 'mac')"
-      run: |
-        sysctl -a | grep cpu | grep hw
-        sysctl -a | grep brand_string
-        sysctl -n hw.machine
-
-    - name: Sys info
-      if: "startsWith(matrix.os, 'ubuntu')"
-      run: |
-        lscpu
+      shell: pwsh
+      run: ./.github/sys_info.ps1
 
     - name: LOC count - app
       if: "startsWith(matrix.os, 'windows')"
@@ -480,6 +473,10 @@ jobs:
       uses: actions/checkout@v7
       with:
         submodules: recursive
+
+    - name: Sys info
+      shell: pwsh
+      run: ./.github/sys_info.ps1
 
     # The action's default arch per runner: linux_gcc_64 / linux_gcc_arm64, clang_64
     - name: Mac and Linux - install Qt
