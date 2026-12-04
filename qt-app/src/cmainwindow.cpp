@@ -1078,7 +1078,6 @@ void CMainWindow::editFileInBuiltInEditor()
 	if (!window->open(path, this))
 		return;
 
-	WidgetUtils::placeCascaded<CEditorWindow>(window.get());
 	trackToolWindow(window.get());
 	WidgetUtils::bringWindowToFront(window.release());
 }

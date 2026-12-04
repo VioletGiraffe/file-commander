@@ -44,7 +44,8 @@ CEditorWindow::CEditorWindow() :
 	connect(_editor, &TextFileEditor::modificationChanged, this, &QWidget::setWindowModified);
 	_editor->setFocus();
 
-	enablePersistence(this, QStringLiteral("UI/EditorWindow"), CPersistenceEnabler::Delayed{ false });
+	enablePersistence(this, QStringLiteral("UI/EditorWindow"), CPersistenceEnabler::Delayed{ false }, CPersistenceEnabler::SetDefaultSize{ true },
+		CPersistenceEnabler::PersistViewHeaders{ true }, CPersistenceEnabler::Cascade{ true });
 }
 
 bool CEditorWindow::open(const QString& path, QWidget* dialogParent)
