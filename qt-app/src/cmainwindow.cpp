@@ -360,7 +360,7 @@ void CMainWindow::initActions()
 	});
 
 	ui->actionExit->setShortcut(QKeySequence::Quit);
-	connect(ui->actionExit, &QAction::triggered, qApp, &QApplication::closeAllWindows);
+	connect(ui->actionExit, &QAction::triggered, this, &QWidget::close); // closeEvent() closes the other windows once the exit is confirmed
 
 	connect(ui->actionGo_back, &QAction::triggered, this, [this]{ if (_currentFileList) _controller->navigateBack(_currentFileList->panelPosition()); });
 	connect(ui->actionGo_forward, &QAction::triggered, this, [this]{ if (_currentFileList) _controller->navigateForward(_currentFileList->panelPosition()); });
@@ -550,11 +550,22 @@ QPoint CMainWindow::nextBackgroundDialogPosition(const QSize dialogFrameSize) co
 void CMainWindow::closeEvent(QCloseEvent *e)
 {
 	// Before the other top-level windows close: a cancelled exit must leave them open.
-	// Editors close one at a time, each asking about its unsaved changes: one closed before a cancel had them saved or discarded.
-	// Iterates a copy: close() deletes the window, and with it its _toolWindows entry, at a time Qt does not document.
+	// The windows that may refuse close first, one at a time, and those closed before a refusal stay closed:
+	//   editors - each asks about its unsaved changes;
+	//   a visible operation dialog - asks whether to cancel its running operation. A hidden one is not shown yet, or already cancelled.
+	// Iterates copies: close() deletes a window, and with it its entry in these lists, at a time Qt does not document.
 	for (QMainWindow* window : std::vector{ _toolWindows })
 	{
 		if (auto* editorWindow = dynamic_cast<CEditorWindow*>(window); editorWindow && !editorWindow->close())
+		{
+			e->ignore();
+			return;
+		}
+	}
+
+	for (CFileOperationDialog* dialog : std::vector{ _activeFileOperationDialogs })
+	{
+		if (dialog->isVisible() && !dialog->close())
 		{
 			e->ignore();
 			return;

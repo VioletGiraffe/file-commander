@@ -131,8 +131,8 @@ both kinds of frame so `closeViewedFilesWithin()` reaches every open viewer. See
 
 The built-in editor is app code, not a plugin: `CEditorWindow` is the frame around code-editor's `TextFileEditor`.
 - F4 opens it unless the Edit settings choose an external program; Shift+F4 always opens it. A file has one editor window.
-- Closing the main window closes the editor windows before the others, each asking about its unsaved changes; a cancel there
-  cancels the exit.
+- Closing the main window, which File → Exit does, first closes the editor windows and the visible file operation dialogs.
+  Each asks first, about its unsaved changes or about cancelling its operation, and a refusal cancels the exit.
 - `TextFileEditor` reads its file whole, but its watcher holds the file's folder open on Windows. That blocks moving or
   renaming any folder above it, not the folder itself. `closeViewedFilesWithin()` therefore stops the watch; the next save or
   reload starts it again.
