@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796404496014,
+  "lastUpdate": 1796416906510,
   "repoUrl": "https://github.com/VioletGiraffe/file-commander",
   "entries": {
     "File Commander metrics": [
@@ -43466,6 +43466,95 @@ window.BENCHMARK_DATA = {
           {
             "name": "Section .text",
             "value": 1554,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .pdata",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rsrc",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .data",
+            "value": 47.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .reloc",
+            "value": 16.5,
+            "unit": "KB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "committer": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "distinct": true,
+          "id": "9426708692db5a56dfe72d57521e6c37355d5b6e",
+          "message": "README updated",
+          "timestamp": "2026-12-04T22:34:07+02:00",
+          "tree_id": "aaa03ad1dd6400e1627c37376efaddd26417376c",
+          "url": "https://github.com/VioletGiraffe/file-commander/commit/9426708692db5a56dfe72d57521e6c37355d5b6e"
+        },
+        "date": 1796416903506,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Lines of code (app)",
+            "value": 28657,
+            "unit": "LOC"
+          },
+          {
+            "name": "Lines of code (libs)",
+            "value": 41412,
+            "unit": "LOC"
+          },
+          {
+            "name": "FileCommander.exe size",
+            "value": 3554.5,
+            "unit": "KB"
+          },
+          {
+            "name": "fcterm.exe size",
+            "value": 1261,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_imageviewer.dll size",
+            "value": 3491,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_textviewer.dll size",
+            "value": 1965,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_csvviewer.dll size",
+            "value": 361,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rdata",
+            "value": 1788,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .text",
+            "value": 1553.5,
             "unit": "KB"
           },
           {
