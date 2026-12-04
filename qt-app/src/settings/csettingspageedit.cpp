@@ -6,6 +6,7 @@
 DISABLE_COMPILER_WARNINGS
 #include "ui_csettingspageedit.h"
 
+#include <QCheckBox>
 #include <QFileDialog>
 #include <QSettings>
 RESTORE_COMPILER_WARNINGS
@@ -17,8 +18,11 @@ CSettingsPageEdit::CSettingsPageEdit(QWidget *parent) :
 {
 	ui->setupUi(this);
 	connect(ui->_btnEditorBrowse, &QPushButton::clicked, this, &CSettingsPageEdit::browseForEditor);
+	connect(ui->_cbUseExternalEditor, &QCheckBox::toggled, ui->_externalEditorRow, &QWidget::setEnabled);
 
-	ui->_editorNameLine->setText(QSettings().value(KEY_EDITOR_PATH).toString());
+	const QSettings s;
+	ui->_cbUseExternalEditor->setChecked(s.value(KEY_EDITOR_USE_EXTERNAL).toBool());
+	ui->_editorNameLine->setText(s.value(KEY_EDITOR_PATH).toString());
 }
 
 CSettingsPageEdit::~CSettingsPageEdit()
@@ -28,7 +32,9 @@ CSettingsPageEdit::~CSettingsPageEdit()
 
 void CSettingsPageEdit::acceptSettings()
 {
-	QSettings().setValue(KEY_EDITOR_PATH, ui->_editorNameLine->text());
+	QSettings s;
+	s.setValue(KEY_EDITOR_USE_EXTERNAL, ui->_cbUseExternalEditor->isChecked());
+	s.setValue(KEY_EDITOR_PATH, ui->_editorNameLine->text());
 }
 
 void CSettingsPageEdit::browseForEditor()

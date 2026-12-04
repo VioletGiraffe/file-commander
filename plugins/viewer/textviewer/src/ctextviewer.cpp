@@ -16,9 +16,7 @@ DISABLE_COMPILER_WARNINGS
 #include <QAbstractScrollArea>
 #include <QAction>
 #include <QActionGroup>
-#include <QApplication>
 #include <QFile>
-#include <QFontMetrics>
 #include <QFontMetricsF>
 #include <QIcon>
 #include <QKeySequence>
@@ -452,24 +450,12 @@ QAbstractScrollArea* CTextViewer::liveView() const
 	return _lightningViewer.get();
 }
 
-// Scales the widget's own font so a line of it stands as tall as a line of the UI font. The family is the widget's to choose.
-static void setFontSize(QWidget& w)
-{
-	QFont font = w.font();
-	const int appFontH = QFontMetrics{ qApp->font() }.boundingRect(QChar{ 'M' }).height();
-	const int newFontH = QFontMetrics{ font }        .boundingRect(QChar{ 'M' }).height();
-	const qreal sizeRatio = newFontH > 0 ? ((qreal)appFontH / (qreal)newFontH) : 1.0;
-	font.setPointSizeF(font.pointSizeF() * sizeRatio);
-	w.setFont(font);
-}
-
 // A template because the source and rich views answer these calls without sharing a base that declares them
 template <typename DocumentView>
 static void initDocumentView(DocumentView& view)
 {
 	// Both the tab stop distance below and the wrap width depend on the font, so it goes on first
-	view.setFont(CLightningFastViewerWidget::preferredFixedFont());
-	setFontSize(view);
+	view.setFont(CLightningFastViewerWidget::preferredFixedFont(view.font()));
 
 	view.setReadOnly(true);
 	view.setUndoRedoEnabled(false);
@@ -524,7 +510,6 @@ void CTextViewer::setMode(Mode mode)
 		if (!_lightningViewer)
 		{
 			_lightningViewer = std::make_unique<CLightningFastViewerWidget>(this);
-			setFontSize(*_lightningViewer);
 			_layout->insertWidget(0, _lightningViewer.get(), 1);
 		}
 		_findBar->setSearchInterface(std::make_unique<CLightningFastViewerSearchInterface>(*_lightningViewer));

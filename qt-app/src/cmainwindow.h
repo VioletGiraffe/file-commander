@@ -59,7 +59,7 @@ public:
 	// onCompletion: called once the operation ends, if it started
 	bool launchFileTransfer(TransferKind kind, const QStringList& sourcePaths, const QString& destinationDirectory,
 		std::function<void(const OperationSummary&)> onCompletion = {});
-	// Must precede deleting, moving or renaming these paths: a viewer may hold one of them open.
+	// Must precede deleting, moving or renaming these paths: a viewer may hold one of them open, an editor a folder below them.
 	void closeViewedFilesWithin(const QStringList& paths);
 
 	// Returns the position that a new dialog should move() to (top left)
@@ -104,7 +104,11 @@ private:
 // Other UI commands
 	void viewFile();
 	void viewFileInTextViewer();
+	// The built-in editor, or the external program when the settings choose it
 	void editFile();
+	// Brings up the file's editor window if it has one
+	void editFileInBuiltInEditor();
+	void editFileInExternalEditor();
 	void openTerminalInCurrentFolder(bool admin);
 	// Windows: the Recycle Bin's own menu. Linux and FreeBSD: Empty Trash.
 	void showTrashContextMenu();

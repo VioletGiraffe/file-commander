@@ -30,6 +30,7 @@ INCLUDEPATH += \
 	../qtutils \
 	../cpputils \
 	../cpp-template-utils \
+	../code-editor/src \
 	../github-releases-autoupdater/src
 
 SOURCES += \
@@ -39,6 +40,7 @@ SOURCES += \
 	src/iconprovider/ciconproviderimpl.cpp \
 	src/commandoutput/ccommandoutputarea.cpp \
 	src/commandoutput/ccommandoutputpane.cpp \
+	src/editorwindow/ceditorwindow.cpp \
 	src/functionkeybar/cfunctionkeybutton.cpp \
 	src/panel/cbreadcrumbbar.cpp \
 	src/panel/cdrivebar.cpp \
@@ -78,6 +80,7 @@ HEADERS += \
 	src/iconprovider/fileglyph.h \
 	src/commandoutput/ccommandoutputarea.h \
 	src/commandoutput/ccommandoutputpane.h \
+	src/editorwindow/ceditorwindow.h \
 	src/functionkeybar/cfunctionkeybutton.h \
 	src/functionkeybar/functionkeyform.h \
 	src/panel/cbreadcrumbbar.h \
@@ -126,7 +129,7 @@ FORMS += \
 	src/favoritelocationseditor/cfavoritelocationseditor.ui \
 	src/filessearchdialog/cfilessearchwindow.ui
 
-LIBS += -L$${DESTDIR} -lautoupdater -lqtutils -lcpputils
+LIBS += -L$${DESTDIR} -lautoupdater -lcode_editor -lksyntaxhighlighting -lqtutils -lcpputils
 include(../file-operations/libraries/fileoperationsui.pri)
 include(../file-commander-core/pluginapi.pri)
 
@@ -158,7 +161,7 @@ mac*{
 }
 
 mac*|linux*|freebsd{
-	PRE_TARGETDEPS += $${DESTDIR}/libautoupdater.a $${DESTDIR}/libcpputils.a $${DESTDIR}/libqtutils.a
+	PRE_TARGETDEPS += $${DESTDIR}/libautoupdater.a $${DESTDIR}/libcode_editor.a $${DESTDIR}/libksyntaxhighlighting.a $${DESTDIR}/libcpputils.a $${DESTDIR}/libqtutils.a
 }
 
 linux*|freebsd{

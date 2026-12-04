@@ -9,6 +9,7 @@
 #include "progressdialogs/waitwithprogressdialog.h"
 
 #include "commandoutput/ccommandoutputarea.h"
+#include "editorwindow/ceditorwindow.h"
 #include "functionkeybar/cfunctionkeybutton.h"
 #include "themes/theme.h"
 
@@ -58,6 +59,7 @@
 #include "qtcore_helpers/qdatetime_helpers.hpp"
 #include "qtcore_helpers/qstring_helpers.hpp"
 #include "shelloperations/cshelloperationrunner.h"
+#include "textfileeditor.h"
 #include "theme/cthemecontroller.h"
 #include "updaterUI/cupdaterdialog.h"
 #include "widgets/clineedit.h"
@@ -297,8 +299,9 @@ void CMainWindow::initButtons()
 	new QShortcut(QKeySequence(QSL("F3")), this, this, &CMainWindow::viewFile, Qt::WidgetWithChildrenShortcut);
 	new QShortcut(QKeySequence(QSL("Shift+F3")), this, this, &CMainWindow::viewFileInTextViewer, Qt::WidgetWithChildrenShortcut);
 
-	connect(ui->btnEdit, &QPushButton::clicked, this, &CMainWindow::editFile);
+	connect(ui->btnEdit, &QPushButton::clicked, this, [this] { shiftKeyHeld() ? editFileInBuiltInEditor() : editFile(); });
 	new QShortcut(QKeySequence(QSL("F4")), this, this, &CMainWindow::editFile, Qt::WidgetWithChildrenShortcut);
+	new QShortcut(QKeySequence(QSL("Shift+F4")), this, this, &CMainWindow::editFileInBuiltInEditor, Qt::WidgetWithChildrenShortcut);
 
 	connect(ui->btnCopy, &QPushButton::clicked, this, &CMainWindow::copySelectedFiles);
 	new QShortcut(QKeySequence(QSL("F5")), this, this, &CMainWindow::copySelectedFiles, Qt::WidgetWithChildrenShortcut);
@@ -326,6 +329,7 @@ void CMainWindow::initButtons()
 	// Buttons whose label reflects their Shift-modified action while Shift is held (mirrors the Shift+F* shortcuts above)
 	_shiftCaptions = {
 		{ ui->btnView,      ui->btnView->label(),      tr("View as text") },
+		{ ui->btnEdit,      ui->btnEdit->label(),      tr("Built-in editor") },
 		{ ui->btnNewFolder, ui->btnNewFolder->label(), tr("New File") },
 		{ ui->btnDelete,    ui->btnDelete->label(),    tr("Delete permanently") }
 	};
@@ -509,6 +513,8 @@ void CMainWindow::closeViewedFilesWithin(const QStringList& paths)
 	{
 		if (auto* viewerWindow = dynamic_cast<CViewerWindow*>(window); viewerWindow && affected(viewerWindow->filePath()))
 			viewerWindow->viewer().closeFile();
+		else if (auto* editorWindow = dynamic_cast<CEditorWindow*>(window); editorWindow && affected(editorWindow->filePath()))
+			editorWindow->editor().stopWatchingFile();
 	}
 }
 
@@ -543,7 +549,18 @@ QPoint CMainWindow::nextBackgroundDialogPosition(const QSize dialogFrameSize) co
 
 void CMainWindow::closeEvent(QCloseEvent *e)
 {
-	// Before the other top-level windows close: a cancelled exit must leave them open
+	// Before the other top-level windows close: a cancelled exit must leave them open.
+	// Editors close one at a time, each asking about its unsaved changes: one closed before a cancel had them saved or discarded.
+	// Iterates a copy: close() deletes the window, and with it its _toolWindows entry, at a time Qt does not document.
+	for (QMainWindow* window : std::vector{ _toolWindows })
+	{
+		if (auto* editorWindow = dynamic_cast<CEditorWindow*>(window); editorWindow && !editorWindow->close())
+		{
+			e->ignore();
+			return;
+		}
+	}
+
 	if (!terminateRunningCommandsForExit())
 	{
 		e->ignore();
@@ -1023,6 +1040,37 @@ void CMainWindow::viewFileInTextViewer()
 }
 
 void CMainWindow::editFile()
+{
+	if (QSettings{}.value(KEY_EDITOR_USE_EXTERNAL).toBool())
+		editFileInExternalEditor();
+	else
+		editFileInBuiltInEditor();
+}
+
+void CMainWindow::editFileInBuiltInEditor()
+{
+	const QString path = currentItemPath();
+	if (!CFileSystemObject{ path }.isFile())
+		return;
+
+	for (QMainWindow* window : _toolWindows)
+	{
+		if (auto* editorWindow = dynamic_cast<CEditorWindow*>(window); editorWindow && editorWindow->filePath() == path)
+		{
+			WidgetUtils::bringWindowToFront(editorWindow);
+			return;
+		}
+	}
+
+	auto window = std::make_unique<CEditorWindow>();
+	if (!window->open(path, this))
+		return;
+
+	trackToolWindow(window.get());
+	WidgetUtils::bringWindowToFront(window.release());
+}
+
+void CMainWindow::editFileInExternalEditor()
 {
 #ifdef _WIN32
 	const QString defaultEditor = "notepad.exe";

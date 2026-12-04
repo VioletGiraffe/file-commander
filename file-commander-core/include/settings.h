@@ -105,7 +105,9 @@
 #define KEY_OPERATIONS_ASK_FOR_COPY_MOVE_CONFIRMATION QSL("Operations/CopyMove/AskForConfirmation")
 
 // Editing
+#define KEY_EDITOR_USE_EXTERNAL QSL("Edit/UseExternalEditor") // F4 runs KEY_EDITOR_PATH instead of the built-in editor
 #define KEY_EDITOR_PATH QSL("Edit/EditorProgramPath")
+#define KEY_EDITOR_FIND_ROOT QSL("Edit/Find") // The built-in editor's CFindBar (qtutils)
 
 // Other
 #define KEY_OTHER_TERMINAL_COMMAND QSL("Other/Shell/TerminalCommand") // Empty: OsShell::defaultTerminalCommand

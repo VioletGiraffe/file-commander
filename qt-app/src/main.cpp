@@ -4,6 +4,7 @@
 
 #include "ccontroller.h"
 #include "pluginengine/cpluginengine.h"
+#include "settings.h"
 
 
 // Submodule includes
@@ -19,6 +20,7 @@
 DISABLE_COMPILER_WARNINGS
 #include <QApplication>
 #include <QDebug>
+#include <QFileInfo>
 #include <QImageReader>
 #include <QSettings>
 #include <QStringList>
@@ -148,6 +150,18 @@ void migrateLegacyAppearanceSettings()
 	settings.remove(colorSchemeKey);
 	settings.remove(styleGroup);
 }
+
+// Settings from before the built-in editor: an editor program other than Notepad stays F4's editor
+void migrateExternalEditorSetting()
+{
+	QSettings settings;
+	if (settings.contains(KEY_EDITOR_USE_EXTERNAL))
+		return;
+
+	const QString editorPath = settings.value(KEY_EDITOR_PATH).toString();
+	const bool isNotepad = QFileInfo{ editorPath }.completeBaseName().compare(QStringLiteral("notepad"), Qt::CaseInsensitive) == 0; // "notepad" alone runs it too
+	settings.setValue(KEY_EDITOR_USE_EXTERNAL, !editorPath.isEmpty() && !isNotepad);
+}
 }
 
 int main(int argc, char *argv[])
@@ -182,6 +196,7 @@ int main(int argc, char *argv[])
 	QApplication::setDesktopFileName(QStringLiteral("file_commander"));
 
 	migrateLegacyAppearanceSettings();
+	migrateExternalEditorSetting();
 	installTheme(app);
 
 	CShellOperationRunner shellOperations;

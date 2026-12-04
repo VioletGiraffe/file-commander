@@ -15,6 +15,7 @@ owners. Filesystem and panel access goes through `CController`.
 | Context menu of files, folders and volumes | `src/panel/filecontextmenu.{h,cpp}`: Explorer's on Windows; elsewhere the system's actions the app has no command for. Linux and FreeBSD reach the file manager and UDisks2 over D-Bus: `src/panel/freedesktopshell.{h,cpp}`. macOS: Finder, Share, Quick Look and Eject in `src/panel/macshell.{h,mm}` |
 | Quick view | `src/panel/cpaneldisplaycontroller.{h,cpp}` |
 | Viewer windows (F3) | `src/viewerwindow/` |
+| Editor windows (F4) | `src/editorwindow/` |
 | Blocking shell operations: native delete, clipboard paste, Eject | `file-operations/shelloperations/` |
 | Command-line output panes | `src/commandoutput/`; see [process-launching.md](process-launching.md) |
 | Programs menu editor | `src/programseditor/`; see [process-launching.md](process-launching.md) |
@@ -125,3 +126,13 @@ A viewer plugin supplies a `CFileViewer` widget; the app supplies the frame arou
 `CPanelDisplayController` is the quick-view frame: it swaps the viewer into the other panel's stack and, while the
 cursor stays on files of the same viewer plugin, loads each file into the viewer already there. `CMainWindow` tracks
 both kinds of frame so `closeViewedFilesWithin()` reaches every open viewer. See [plugins.md](plugins.md).
+
+## Editor
+
+The built-in editor is app code, not a plugin: `CEditorWindow` is the frame around code-editor's `TextFileEditor`.
+- F4 opens it unless the Edit settings choose an external program; Shift+F4 always opens it. A file has one editor window.
+- Closing the main window closes the editor windows before the others, each asking about its unsaved changes; a cancel there
+  cancels the exit.
+- `TextFileEditor` reads its file whole, but its watcher holds the file's folder open on Windows. That blocks moving or
+  renaming any folder above it, not the folder itself. `closeViewedFilesWithin()` therefore stops the watch; the next save or
+  reload starts it again.
