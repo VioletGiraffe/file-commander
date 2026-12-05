@@ -512,8 +512,6 @@ TMenuBar* CTuiApplication::initMenuBar(TRect r)
 			*new TMenuItem("Delete ~p~ermanently...", cmDeleteItemsPermanently, kbShiftF8, hcNoContext, "Shift-F8") +
 			newLine() +
 			*new TMenuItem("Fi~n~d files...", cmFindFiles, kbAltF7, hcNoContext, "Alt-F7") +
-			*new TMenuItem("Calculate ~o~ccupied space", cmCalculateOccupiedSpace, kbCtrlL, hcNoContext, "Ctrl-L") +
-			*new TMenuItem("Calculate each folder's si~z~e", cmCalculateEachFolderSize, TKey(kbCtrlL, kbShift), hcNoContext, "Ctrl-Shift-L") +
 			*new TMenuItem("Copy pat~h~s", cmCopyPaths, kbAltC, hcNoContext, "Alt-C") +
 			*new TMenuItem("Open ~s~hell here", cmOpenShell, kbCtrlO, hcNoContext, "Ctrl-O") +
 			newLine() +
@@ -563,6 +561,9 @@ TMenuBar* CTuiApplication::initMenuBar(TRect r)
 			*new TMenuItem("~L~eft panel volume...", cmChooseLeftPanelVolume, kbAltF1, hcNoContext, "Alt-F1") +
 			*new TMenuItem("~R~ight panel volume...", cmChooseRightPanelVolume, kbAltF2, hcNoContext, "Alt-F2") +
 		*new TSubMenu("T~o~ols", kbAltO) +
+			*new TMenuItem("Calculate occupied ~s~pace", cmCalculateOccupiedSpace, kbCtrlL, hcNoContext, "Ctrl-L") +
+			*new TMenuItem("Calculate each folder's si~z~e", cmCalculateEachFolderSize, TKey(kbCtrlL, kbShift), hcNoContext, "Ctrl-Shift-L") +
+			newLine() +
 			*new TMenuItem("Compare ~f~iles by contents", cmCompareFiles, kbNoKey) +
 			*new TMenuItem("Compare f~o~lders...", cmCompareFolders, kbNoKey)
 	);

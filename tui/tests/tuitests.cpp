@@ -1245,7 +1245,7 @@ TEST_CASE("Calculate each folder's size shows every folder's size in the Size co
 	auto session = startFcterm(sandbox);
 	goTo(*session, sandbox.work({}), QStringLiteral("second"));
 
-	session->send(Keys::AltF);
+	session->send(Keys::AltO);
 	requireText(*session, QStringLiteral("Calculate each folder"));
 	session->send("z"sv);
 	for (const auto& [name, sizeText] : { std::pair{ "first", "100" }, std::pair{ "second", "200" } })
