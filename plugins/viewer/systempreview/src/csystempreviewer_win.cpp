@@ -13,6 +13,7 @@ DISABLE_COMPILER_WARNINGS
 #include <QEvent>
 #include <QFileInfo>
 #include <QKeySequence>
+#include <QPointer>
 #include <QShortcut>
 #include <QVBoxLayout>
 RESTORE_COMPILER_WARNINGS
@@ -76,7 +77,11 @@ struct CSystemPreviewer::Impl final : public QObject, private QAbstractNativeEve
 
 	ComPtr<IPreviewHandler> _handler;
 	ComPtr<Frame> _frame;
-	std::vector<ACCEL> _hostAccelerators;
+	struct HostAccelerator {
+		ACCEL accelerator;
+		QPointer<QObject> owner; // The QAction or QShortcut: Qt fires the key only while the owner is enabled
+	};
+	std::vector<HostAccelerator> _hostAccelerators;
 	HACCEL _hostAcceleratorTable = nullptr;
 };
 
@@ -283,6 +288,18 @@ static bool canFireWithFocusIn(const QWidget& focusWidget, const Qt::ShortcutCon
 		const auto* widget = qobject_cast<const QWidget*>(owner);
 		return widget && (widget == &focusWidget || (context == Qt::WidgetWithChildrenShortcut && widget->isAncestorOf(&focusWidget)));
 	});
+}
+
+// False for a destroyed owner. A hidden action is disabled too.
+static bool isShortcutOwnerEnabled(const QObject* owner)
+{
+	if (const auto* action = qobject_cast<const QAction*>(owner))
+		return action->isEnabled();
+
+	if (const auto* shortcut = qobject_cast<const QShortcut*>(owner))
+		return shortcut->isEnabled();
+
+	return false;
 }
 
 CSystemPreviewer::Impl::ComApartment::ComApartment() noexcept :
@@ -494,35 +511,41 @@ void CSystemPreviewer::Impl::updatePreviewRect()
 void CSystemPreviewer::Impl::collectHostAccelerators()
 {
 	_hostAccelerators.clear();
-	const auto append = [this](const QList<QKeySequence>& sequences) {
+	const auto append = [this](QObject* owner, const QList<QKeySequence>& sequences) {
 		for (const QKeySequence& sequence : sequences)
 		{
 			if (sequence.count() != 1)
 				continue;
 
 			if (const auto accelerator = acceleratorOf(sequence[0]))
-				_hostAccelerators.push_back(*accelerator);
+				_hostAccelerators.push_back({ *accelerator, owner });
 		}
 	};
 
 	const QWidget* hostWindow = _previewer.window();
-	for (const QAction* action : hostWindow->findChildren<QAction*>())
+	for (QAction* action : hostWindow->findChildren<QAction*>())
 	{
 		if (canFireWithFocusIn(_previewer, action->shortcutContext(), action->associatedObjects()))
-			append(action->shortcuts());
+			append(action, action->shortcuts());
 	}
 
-	for (const QShortcut* shortcut : hostWindow->findChildren<QShortcut*>())
+	for (QShortcut* shortcut : hostWindow->findChildren<QShortcut*>())
 	{
 		if (canFireWithFocusIn(_previewer, shortcut->context(), { shortcut->parent() }))
-			append(shortcut->keys());
+			append(shortcut, shortcut->keys());
 	}
 
 	if (_hostAcceleratorTable)
 		::DestroyAcceleratorTable(_hostAcceleratorTable);
 
-	_hostAcceleratorTable = _hostAccelerators.empty() ? nullptr : ::CreateAcceleratorTableW(_hostAccelerators.data(), static_cast<int>(_hostAccelerators.size()));
-	_frame->setAccelerators(_hostAcceleratorTable, _hostAcceleratorTable ? static_cast<UINT>(_hostAccelerators.size()) : 0);
+	// The handler reads the table on its own, so it lists the keys whatever their owners' state
+	std::vector<ACCEL> table;
+	table.reserve(_hostAccelerators.size());
+	for (const HostAccelerator& hostAccelerator : _hostAccelerators)
+		table.push_back(hostAccelerator.accelerator);
+
+	_hostAcceleratorTable = table.empty() ? nullptr : ::CreateAcceleratorTableW(table.data(), static_cast<int>(table.size()));
+	_frame->setAccelerators(_hostAcceleratorTable, _hostAcceleratorTable ? static_cast<UINT>(table.size()) : 0);
 }
 
 bool CSystemPreviewer::Impl::isHostAccelerator(const MSG& message) const
@@ -536,8 +559,8 @@ bool CSystemPreviewer::Impl::isHostAccelerator(const MSG& message) const
 		flags |= FALT;
 
 	const auto key = static_cast<WORD>(message.wParam);
-	return std::any_of(_hostAccelerators.cbegin(), _hostAccelerators.cend(), [&](const ACCEL& accelerator) {
-		return accelerator.key == key && accelerator.fVirt == flags;
+	return std::any_of(_hostAccelerators.cbegin(), _hostAccelerators.cend(), [&](const HostAccelerator& hostAccelerator) {
+		return hostAccelerator.accelerator.key == key && hostAccelerator.accelerator.fVirt == flags && isShortcutOwnerEnabled(hostAccelerator.owner.data());
 	});
 }
 

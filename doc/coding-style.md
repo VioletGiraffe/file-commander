@@ -38,6 +38,10 @@ Keep comments terse, and challenge whether the code can carry the meaning instea
   or pixel-data instance, not the image: identical icons get different keys, and `QIcon::pixmap()` can return a new key
   per call. Hash the pixels instead; [qt-icon-quirks.md](../qtutils/docs/qt-icon-quirks.md) has the details.
 
+- **A focus proxy's own policy decides click and Tab focus.** A widget whose focus proxy is `Qt::NoFocus` cannot be
+  clicked or tabbed into, whatever its own policy. `setFocus()` ignores the policy, so focusing it from code still
+  works and hides the defect. Give the proxy the policy the widget needs.
+
 - **Reading files where thin_io is available:** prefer `thin_io::buffered_reader` for small reads that are scattered or
   step back (container metadata, headers, format probing): it serves them from bytes already read, where `QFile` refills
   its 16 KB buffer on any backward seek. The window size is a constructor argument: pick one that fits the reads.
