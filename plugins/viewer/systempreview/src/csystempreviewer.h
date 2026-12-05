@@ -22,10 +22,13 @@ public:
 	// Whether the system has a previewer for the file that this widget can show
 	[[nodiscard]] static bool canPreview(const QString& path);
 
-	// Empty on success, otherwise the message for the user. Requires that nothing is loaded.
+	// Empty on success, and when unload() cancels the load meanwhile; otherwise the message for the user.
+	// Requires that nothing is loaded. Fails while another load() runs.
+	// The previewer can be deleted during the call: the caller must check before touching it or its owner.
 	[[nodiscard]] QString load(const QString& path);
 	// Releases the file and clears the preview
 	void unload();
+	[[nodiscard]] bool isLoaded() const;
 
 protected:
 	void focusInEvent(QFocusEvent* event) override;

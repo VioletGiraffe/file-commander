@@ -87,6 +87,9 @@ invalidates the reason given.
 - The system preview viewer shows "The file was closed" after a delete or rename the user cancels: the app closes the
   viewed file before asking, and a preview handler releases its file only by unloading. The preview returns when the
   cursor moves or on F5.
+- The system preview viewer cannot release its file during a preview handler's own call: a handler that runs a message
+  loop inside a call lets a delete or rename start then, and that operation can find the file held. The file is
+  released when the call returns. None of the handlers measured does this (Edge's PDF, RTF, MHTML, fonts).
 
 ## Locking
 

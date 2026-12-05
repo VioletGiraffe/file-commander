@@ -3,6 +3,7 @@
 
 // Submodule includes
 #include "assert/advanced_assert.h"
+#include "utility/on_scope_exit.hpp"
 
 
 DISABLE_COMPILER_WARNINGS
@@ -34,6 +35,7 @@ using Microsoft::WRL::ComPtr;
 
 // Hosts the preview handler registered for the file's type, inside this process.
 // While a handler window has the focus, the keys of the hosting window's shortcuts go to the app, and every other key to the handler.
+// Every handler call holds its own reference to the handler and to what it passes: unload() and ~Impl can run during the call.
 struct CSystemPreviewer::Impl final : public QObject, private QAbstractNativeEventFilter
 {
 	class Frame;
@@ -77,6 +79,8 @@ struct CSystemPreviewer::Impl final : public QObject, private QAbstractNativeEve
 
 	ComPtr<IPreviewHandler> _handler;
 	ComPtr<Frame> _frame;
+	enum class LoadInterruption { None, Unloaded, Destroyed };
+	LoadInterruption* _loadInterruption = nullptr; // The running load()'s state; null while no load runs
 	struct HostAccelerator {
 		ACCEL accelerator;
 		QPointer<QObject> owner; // The QAction or QShortcut: Qt fires the key only while the owner is enabled
@@ -334,6 +338,9 @@ CSystemPreviewer::Impl::Impl(CSystemPreviewer& previewer) :
 CSystemPreviewer::Impl::~Impl()
 {
 	unload();
+	if (_loadInterruption) // A load() further up the stack, in a handler call
+		*_loadInterruption = LoadInterruption::Destroyed;
+
 	_previewHost->removeEventFilter(this);
 	_frame->detach();
 	if (_hostAcceleratorTable)
@@ -410,6 +417,7 @@ bool CSystemPreviewer::Impl::nativeEventFilter(const QByteArray& eventType, void
 		return false;
 	case WM_KEYDOWN:
 	case WM_SYSKEYDOWN:
+	{
 		if (!isInPreview(msg.hwnd))
 			return false;
 
@@ -420,18 +428,34 @@ bool CSystemPreviewer::Impl::nativeEventFilter(const QByteArray& eventType, void
 		}
 
 		// The handler's own accelerators; any other key goes on to its window
-		return _handler->TranslateAccelerator(&msg) == S_OK;
+		const ComPtr<IPreviewHandler> handler = _handler;
+		return handler->TranslateAccelerator(&msg) == S_OK;
+	}
 	default:
 		return false;
 	}
 }
 
+// A handler that dispatches messages during its calls runs app code mid-load; none of the handlers measured does (Edge's PDF, RTF, MHTML, fonts).
+//   unload() meanwhile - cancels this load, so the file does not stay held
+//   load() meanwhile - fails
+//   deleting the previewer meanwhile - abandons this load without touching the destroyed object
 QString CSystemPreviewer::Impl::load(const QString& path)
 {
 	const auto failure = [](const HRESULT result) {
 		return CSystemPreviewer::tr("The previewer could not show this file (error 0x%1)").arg(static_cast<quint32>(result), 8, 16, QLatin1Char('0'));
 	};
 	assert_and_return_r(!_handler, failure(E_UNEXPECTED));
+	if (_loadInterruption)
+		return failure(E_UNEXPECTED);
+
+	// After every handler call: on Destroyed, only locals may be touched
+	LoadInterruption interruption = LoadInterruption::None;
+	_loadInterruption = &interruption;
+	EXEC_ON_SCOPE_EXIT([this, &interruption] {
+		if (interruption != LoadInterruption::Destroyed)
+			_loadInterruption = nullptr;
+	});
 
 	const auto handlerId = previewHandlerFor(path);
 	if (!handlerId)
@@ -442,15 +466,32 @@ QString CSystemPreviewer::Impl::load(const QString& path)
 	if (SUCCEEDED(result))
 		result = initializeHandler(*handler.Get(), path);
 
+	if (interruption != LoadInterruption::None)
+		return {};
+
 	if (FAILED(result))
 		return failure(result);
 
-	collectHostAccelerators();
 	ComPtr<IObjectWithSite> site;
-	if (SUCCEEDED(handler.As(&site)))
-		site->SetSite(_frame.Get());
+	const auto abandon = [&] {
+		handler->Unload();
+		if (site)
+			site->SetSite(nullptr);
+	};
 
-	applyColors(*handler.Get(), _previewer.palette());
+	collectHostAccelerators();
+	const QPalette palette = _previewer.palette();
+	const ComPtr<Frame> frame = _frame; // ~Impl releases _frame
+	if (SUCCEEDED(handler.As(&site)))
+		site->SetSite(frame.Get());
+
+	applyColors(*handler.Get(), palette);
+	if (interruption != LoadInterruption::None)
+	{
+		abandon();
+		return {};
+	}
+
 	_previewHost->show();
 
 	const auto host = reinterpret_cast<HWND>(_previewHost->winId());
@@ -459,53 +500,66 @@ QString CSystemPreviewer::Impl::load(const QString& path)
 
 	const HWND focusBeforePreview = ::GetFocus();
 	result = handler->SetWindow(host, &rect);
-	if (SUCCEEDED(result))
+	if (SUCCEEDED(result) && interruption == LoadInterruption::None)
 		result = handler->DoPreview();
 
-	// Never takes the focus by itself: in quick view, the file list keeps it
-	if (focusBeforePreview && !isInPreview(focusBeforePreview) && isInPreview(::GetFocus()))
+	// Never takes the focus by itself: in quick view, the file list keeps it.
+	// Uses locals only: the previewer may have been deleted during the calls above.
+	if (focusBeforePreview && !::IsChild(host, focusBeforePreview) && ::IsChild(host, ::GetFocus()))
 		::SetFocus(focusBeforePreview);
 
-	if (FAILED(result))
+	if (SUCCEEDED(result) && interruption == LoadInterruption::None)
 	{
-		handler->Unload();
-		if (site)
-			site->SetSite(nullptr);
+		// A resize during the calls above reached no handler: _handler is not set yet
+		::GetClientRect(host, &rect);
+		handler->SetRect(&rect);
+		if (interruption == LoadInterruption::None && _previewer.hasFocus())
+			handler->SetFocus();
+	}
+
+	if (interruption != LoadInterruption::None || FAILED(result))
+	{
+		abandon();
+		if (interruption == LoadInterruption::Destroyed)
+			return {};
 
 		_previewHost->hide();
-		return failure(result);
+		return interruption == LoadInterruption::Unloaded ? QString{} : failure(result);
 	}
 
 	_handler = std::move(handler);
-	if (_previewer.hasFocus())
-		_handler->SetFocus();
-
 	return {};
 }
 
 void CSystemPreviewer::Impl::unload()
 {
-	if (!_handler)
+	if (_loadInterruption)
+		*_loadInterruption = LoadInterruption::Unloaded;
+
+	// Taken out first: an unload() re-entering from the calls below finds nothing to unload
+	const ComPtr<IPreviewHandler> handler = std::move(_handler);
+	if (!handler)
 		return;
 
 	// Destroying the focused handler window would leave the keyboard focus nowhere
 	moveFocusOutOfPreview();
-	_handler->Unload();
-	if (ComPtr<IObjectWithSite> site; SUCCEEDED(_handler.As(&site)))
-		site->SetSite(nullptr);
-
-	_handler.Reset();
 	_previewHost->hide();
+
+	// Locals only from here: deleting the previewer during these calls destroys this object
+	handler->Unload();
+	if (ComPtr<IObjectWithSite> site; SUCCEEDED(handler.As(&site)))
+		site->SetSite(nullptr);
 }
 
 void CSystemPreviewer::Impl::updatePreviewRect()
 {
-	if (!_handler)
+	const ComPtr<IPreviewHandler> handler = _handler;
+	if (!handler)
 		return;
 
 	RECT rect{};
 	::GetClientRect(reinterpret_cast<HWND>(_previewHost->winId()), &rect);
-	_handler->SetRect(&rect);
+	handler->SetRect(&rect);
 }
 
 void CSystemPreviewer::Impl::collectHostAccelerators()
@@ -606,11 +660,16 @@ void CSystemPreviewer::unload()
 	_impl->unload();
 }
 
+bool CSystemPreviewer::isLoaded() const
+{
+	return _impl->_handler.Get() != nullptr;
+}
+
 void CSystemPreviewer::focusInEvent(QFocusEvent* event)
 {
 	QWidget::focusInEvent(event);
-	if (_impl->_handler)
-		_impl->_handler->SetFocus();
+	if (const ComPtr<IPreviewHandler> handler = _impl->_handler)
+		handler->SetFocus();
 }
 
 void CSystemPreviewer::focusOutEvent(QFocusEvent* event)

@@ -9,6 +9,7 @@
 
 DISABLE_COMPILER_WARNINGS
 #include <QLabel>
+#include <QPointer>
 RESTORE_COMPILER_WARNINGS
 
 #include <chrono>
@@ -63,13 +64,15 @@ void CSystemPreviewViewer::loadPendingFile()
 {
 	assert_and_return_r(!_pendingPath.isEmpty(), );
 
-	if (const QString error = _previewer->load(std::exchange(_pendingPath, {})); !error.isEmpty())
-	{
-		showLoadError(error);
+	const QPointer guard(this);
+	const QString error = _previewer->load(std::exchange(_pendingPath, {}));
+	if (!guard) // Deleted during the load: see CSystemPreviewer::load()
 		return;
-	}
 
-	_placeholder->hide();
+	if (!error.isEmpty())
+		showLoadError(error);
+	else if (_previewer->isLoaded()) // Not when the load was cancelled
+		_placeholder->hide();
 }
 
 void CSystemPreviewViewer::unloadPreview()
