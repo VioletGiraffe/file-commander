@@ -27,6 +27,8 @@ target; macOS and Linux are supported; FreeBSD support is best-effort where the 
 - **[Terminal UI](#terminal-ui)**: the same file manager in a terminal, working both locally and over SSH.
 - **Plugins**: you can write your own. [doc/plugins.md](doc/plugins.md) describes the interface.
 
+[FEATURES.md](FEATURES.md) lists every feature, including the many small ones that are easy to miss.
+
 ## Download
 
 [Get the latest release](https://github.com/VioletGiraffe/file-commander/releases/latest): an installer for Windows
