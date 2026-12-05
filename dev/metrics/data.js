@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796416906510,
+  "lastUpdate": 1796494365862,
   "repoUrl": "https://github.com/VioletGiraffe/file-commander",
   "entries": {
     "File Commander metrics": [
@@ -43570,6 +43570,95 @@ window.BENCHMARK_DATA = {
           {
             "name": "Section .data",
             "value": 47.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .reloc",
+            "value": 16.5,
+            "unit": "KB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "committer": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "distinct": true,
+          "id": "eecf2fd63009a922b32945039540ff541eda9f46",
+          "message": "FEATURES.md added - list of features large and small, and a separate list of features not in other file managers",
+          "timestamp": "2026-12-05T19:59:40+02:00",
+          "tree_id": "c36310b299d7a24f97efc5ee9312f7725d55857b",
+          "url": "https://github.com/VioletGiraffe/file-commander/commit/eecf2fd63009a922b32945039540ff541eda9f46"
+        },
+        "date": 1796494363810,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Lines of code (app)",
+            "value": 28820,
+            "unit": "LOC"
+          },
+          {
+            "name": "Lines of code (libs)",
+            "value": 41428,
+            "unit": "LOC"
+          },
+          {
+            "name": "FileCommander.exe size",
+            "value": 3557,
+            "unit": "KB"
+          },
+          {
+            "name": "fcterm.exe size",
+            "value": 1267,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_imageviewer.dll size",
+            "value": 3491,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_textviewer.dll size",
+            "value": 1967.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_csvviewer.dll size",
+            "value": 361,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rdata",
+            "value": 1788.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .text",
+            "value": 1555,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .pdata",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rsrc",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .data",
+            "value": 48,
             "unit": "KB"
           },
           {
