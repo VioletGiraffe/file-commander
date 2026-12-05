@@ -20,6 +20,7 @@ Shortcuts are given for Windows and Linux; on macOS, use Cmd in place of Ctrl.
   position").
 - **Ctrl+/** or **Ctrl+\\** goes to the root of the current drive, and so does the button next to the path.
 - **Ctrl+Home** jumps to the first file, skipping over the folders.
+- **Typing** in the list jumps to the item whose name starts with the typed letters.
 - **Ctrl+G** (Go to file location) opens the folder of the item under the cursor, with the cursor on that item. Useful
   in search results and the flat "all files below" view.
 - **Path bar**:

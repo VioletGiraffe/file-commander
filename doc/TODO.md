@@ -16,6 +16,11 @@ removed.
   item, repeated at execution). One directory listing per merged folder would replace the per-item stats.
 - Automatic bulk renaming in the conflict plan (`name (2).ext`), also the natural answer for same-name roots
   selected from a flattened view, which planning leaves to a live prompt today.
+- Operation queue: add an operation to a queue instead of running it in parallel with the others.
+- Free space check before an operation starts. A full destination is reported only when a write fails.
+- Change attributes, timestamps, permissions and owner.
+- Create links: symlink, hard link, junction.
+- Windows: offer elevation when an operation is denied access.
 
 ## Folder synchronization
 
@@ -30,6 +35,29 @@ Open decisions, to settle before building:
 - Direction: mirror one side to the other, newer wins, or per row. A mirror deletes the entries only the destination
   has, which needs guarding.
 - UI: an aligned two-column view with a direction and a checkbox per row, or a flat list of differences.
+
+## Panels and file list
+
+- Thumbnail view, and a brief view with the names in several columns.
+- Colours by file type or name mask.
+- Mark the differences between the panels: select the items that are newer or missing on the other side.
+- Swap the panels. Open the folder under the cursor in the other panel.
+- Copy the listing with its details (name, size, date) to the clipboard as tab-separated text.
+- Phones and cameras (MTP).
+
+## File search and tools
+
+- Search criteria for size and modification date; search within the found results.
+- Duplicate finder.
+- Occupied space: the largest folders, not only the largest files.
+- Batch rename: edit the new names as text, one line per item.
+
+## Viewers and editor
+
+- Side-by-side text diff of two files.
+- Next / previous file of the folder from the viewer window.
+- Follow mode in the text viewer, for files that grow.
+- Replace in the editor.
 
 ## Terminal UI: colours after running a program, in Windows Terminal
 
