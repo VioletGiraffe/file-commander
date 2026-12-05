@@ -23,7 +23,7 @@
       <item>
        <widget class="QCheckBox" name="_cbRespectLastCursorPos">
         <property name="toolTip">
-         <string>When entering a floder, restore last known cursor position for this folder, if any (instead of always placing the cursor at the [..] item).</string>
+         <string>When entering a folder, restore last known cursor position for this folder, if any (instead of always placing the cursor at the [..] item).</string>
         </property>
         <property name="text">
          <string>Respect last known cursor position</string>

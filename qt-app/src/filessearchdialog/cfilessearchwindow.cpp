@@ -204,7 +204,7 @@ void CFilesSearchWindow::showSearchCompletion(const CFileSearchResultsBuffer::Co
 	qApp->removeEventFilter(this);
 	ui->btnLoadResults->setEnabled(true);
 	_resultsTimer->stop();
-	ui->btnSearch->setText(tr("Start"));
+	ui->btnSearch->setText(tr("Search"));
 
 	QString message = fileSearchCompletionText(completion, (uint64_t)_results->rowCount());
 	if (completion.msElapsed > 0)
