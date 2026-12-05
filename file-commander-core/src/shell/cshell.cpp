@@ -41,6 +41,7 @@ RESTORE_COMPILER_WARNINGS
 
 #ifdef _WIN32
 #include "system/shellcontextmenu.hpp" // cpputils
+#include "system/shellidlist.hpp" // cpputils
 #include "windows_path_win.hpp" // thin_io
 
 #include <Windows.h>
@@ -567,8 +568,10 @@ ComPtr<IShellItemArray> createShellItemArray(const std::vector<std::wstring>& na
 	{
 		PIDLIST_ABSOLUTE idl = ILCreateFromPathW(path.c_str());
 		if (!idl)
+			idl = simpleParsedIdList(path.c_str());
+		if (!idl)
 		{
-			qInfo() << "ILCreateFromPathW" << "failed for path" << QString::fromStdWString(path);
+			qInfo() << "No shell ID list for path" << QString::fromStdWString(path);
 			if (unresolvedPaths == UnresolvedPaths::Fail)
 				return nullptr;
 			continue;
@@ -677,14 +680,15 @@ std::wstring OsShell::toolTip(std::wstring itemPath)
 	std::replace(itemPath.begin(), itemPath.end(), '/', '\\');
 	std::wstring tipString;
 	PIDLIST_ABSOLUTE id = nullptr;
-	HRESULT result = SHParseDisplayName(itemPath.c_str(), nullptr, &id, 0, nullptr);
-	if (!SUCCEEDED(result) || !id)
+	if (FAILED(SHParseDisplayName(itemPath.c_str(), nullptr, &id, 0, nullptr)))
+		id = simpleParsedIdList(itemPath.c_str());
+	if (!id)
 		return tipString;
 	CItemIdListReleaser idReleaser (id);
 
 	PCIDLIST_ABSOLUTE child = nullptr;
 	ComPtr<IShellFolder> ifolder;
-	result = SHBindToParent(id, IID_IShellFolder, reinterpret_cast<void**>(ifolder.GetAddressOf()), &child);
+	HRESULT result = SHBindToParent(id, IID_IShellFolder, reinterpret_cast<void**>(ifolder.GetAddressOf()), &child);
 	if (!SUCCEEDED(result) || !child)
 		return tipString;
 
