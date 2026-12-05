@@ -108,19 +108,21 @@ CTextViewer::CTextViewer() noexcept
 
 	_encodingLabel = new QLabel(this);
 	_contentTypeLabel = new QLabel(this);
-	_infoLabel = new QLabel(this);
-	_encodingLabel->setContentsMargins(4, 0, 4, 0);
-	_contentTypeLabel->setContentsMargins(4, 0, 4, 0);
-	_infoLabel->setContentsMargins(4, 0, 4, 0);
+	_fastModeLabel = new QLabel(tr("Fast mode: no syntax highlighting"), this);
+	_detectionSkippedLabel = new QLabel(tr("Encoding detection skipped: View > Auto detect encoding to run it"), this);
+	for (QLabel* label : { _encodingLabel, _contentTypeLabel, _fastModeLabel, _detectionSkippedLabel })
+		label->setContentsMargins(4, 0, 4, 0);
 
 	auto* status = new QStatusBar{ this };
 	status->setSizeGripEnabled(false);
 	status->addWidget(_encodingLabel);
 	status->addWidget(_contentTypeLabel);
-	status->addWidget(_infoLabel);
+	status->addWidget(_fastModeLabel);
+	status->addWidget(_detectionSkippedLabel);
 	_layout->addWidget(status);
 
-	_infoLabel->setVisible(false);
+	_fastModeLabel->hide();
+	_detectionSkippedLabel->hide();
 }
 
 CTextViewer::~CTextViewer() = default;
@@ -134,6 +136,7 @@ QString CTextViewer::tryLoadFile(const QString& path)
 {
 	_sourceFilePath = path;
 	_mimeType = QMimeDatabase().mimeTypeForFile(_sourceFilePath, QMimeDatabase::MatchContent).name();
+	_detectionSkippedLabel->hide();
 
 	try
 	{
@@ -147,7 +150,10 @@ QString CTextViewer::tryLoadFile(const QString& path)
 			// Binary content, and anything too large to decode, go to the fast viewer as Latin-1: every byte maps to a
 			// character. Size first: isBinaryContent() decodes, so it must not see a file this branch already rejects.
 			if (dataSize > maxSizeForEncodingDetection || isBinaryContent(textData))
+			{
+				_detectionSkippedLabel->show();
 				return asAscii(textData, true);
+			}
 
 			const bool useFastMode = dataSize > maxSizeForSyntaxHighlighting;
 
@@ -349,6 +355,7 @@ bool CTextViewer::asMarkdown(const QByteArray& fileData)
 bool CTextViewer::asHexFast(const QByteArray& fileData)
 {
 	setMode(Mode::Lightning);
+	_fastModeLabel->hide();
 	_lightningViewer->setData(fileData);
 	encodingChanged(tr("none - viewing raw data"));
 	setViewAsAction(_hexAction);
@@ -376,6 +383,7 @@ void CTextViewer::redecodeCurrentFile(bool (CTextViewer::*decoder)(const QByteAr
 	}
 
 	hideLoadError();
+	_detectionSkippedLabel->hide(); // The user chose how to read the content
 	// A decoder can move Rich to Source, which destroys scrollArea; and each viewer scrolls in units of its own
 	if (scrollArea && _currentMode == modeBefore)
 		scrollArea->verticalScrollBar()->setValue(scrollPosition);
@@ -387,7 +395,10 @@ void CTextViewer::renderCurrentFile(bool (CTextViewer::*renderer)(const QByteArr
 	if (!textData || !(this->*renderer)(*textData))
 		updateViewAsCheck();
 	else
+	{
 		hideLoadError();
+		_detectionSkippedLabel->hide();
+	}
 }
 
 std::optional<QByteArray> CTextViewer::readSourceOrShowError()
@@ -546,12 +557,10 @@ void CTextViewer::setMode(Mode mode)
 			_layout->insertWidget(0, _lightningViewer.get(), 1);
 		}
 		_findBar->setSearchInterface(std::make_unique<CLightningFastViewerSearchInterface>(*_lightningViewer));
-
-		_infoLabel->setText(tr("FAST MODE! Encoding detection didn't run, you can trigger it manually"));
 		break;
 	}
 
-	_infoLabel->setVisible(mode == Mode::Lightning);
+	_fastModeLabel->setVisible(mode == Mode::Lightning); // asHexFast() hides it: hex has no highlighted counterpart
 
 	// Context menu requests go to eventFilter(): right-clicks arrive at the viewport, keyboard requests at the view, and the line number column passes its right-clicks up to the view.
 	// The filter installed last runs first, so this one precedes the view's own filter on its viewport; reinstalling keeps it last.

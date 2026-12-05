@@ -82,7 +82,8 @@ private:
 	CFindBar* _findBar = nullptr;
 	QLabel* _encodingLabel = nullptr;
 	QLabel* _contentTypeLabel = nullptr;
-	QLabel* _infoLabel = nullptr;
+	QLabel* _fastModeLabel = nullptr; // While the fast viewer shows text
+	QLabel* _detectionSkippedLabel = nullptr; // While the content loaded without encoding detection is shown
 
 	QActionGroup* _viewAsGroup = nullptr;
 	QAction* _viewAsAction = nullptr; // The _viewAsGroup entry matching the displayed content
