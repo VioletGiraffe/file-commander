@@ -57,6 +57,10 @@ protected:
 	void showLoadError(const QString& message);
 	void hideLoadError();
 
+	// Lists the file actions and the menus below the menu's own items, as this widget's context menu does.
+	// For the menu of a child widget that takes the right-click: it must offer the viewer's commands too.
+	void appendViewerMenus(QMenu& menu) const;
+
 	void contextMenuEvent(QContextMenuEvent* event) override;
 	void resizeEvent(QResizeEvent* event) override;
 

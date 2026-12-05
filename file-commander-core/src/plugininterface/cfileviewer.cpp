@@ -71,12 +71,18 @@ void CFileViewer::contextMenuEvent(QContextMenuEvent* event)
 		return;
 
 	QMenu contextMenu;
-	contextMenu.addActions(_fileActions);
-	contextMenu.addSeparator(); // QMenu hides a leading or trailing separator
-	for (QMenu* menu : _menus)
-		contextMenu.addMenu(menu);
-
+	appendViewerMenus(contextMenu);
 	contextMenu.exec(event->globalPos());
+}
+
+void CFileViewer::appendViewerMenus(QMenu& menu) const
+{
+	// QMenu collapses adjacent separators and hides a leading or trailing one
+	menu.addSeparator();
+	menu.addActions(_fileActions);
+	menu.addSeparator();
+	for (QMenu* viewerMenu : _menus)
+		menu.addMenu(viewerMenu);
 }
 
 void CFileViewer::resizeEvent(QResizeEvent* event)

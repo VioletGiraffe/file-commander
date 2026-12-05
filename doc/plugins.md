@@ -43,7 +43,8 @@ window (F3) or in a file panel (quick view). The widget never learns which, so:
   A failed load shows the error inside the widget; no viewer puts up a dialog for it.
 - Menus come from `addMenu()`, actions for the File menu from `addFileAction()`; both scope every shortcut to the
   widget. The hosting window shows the menus in its menu bar and the file actions in its File menu; the base class
-  offers both as the context menu in both frames.
+  offers both as the context menu in both frames. A viewer whose child widget has a context menu of its own lists them
+  below that menu's items: `appendViewerMenus()`.
 - Dialogs are parented to the widget, and window decoration goes on it too: the F3 frame follows `windowIconChanged`.
 - `closeFile()` precedes deleting, moving or renaming the viewed file or a folder holding it; a viewer that keeps its
   file open releases it there.

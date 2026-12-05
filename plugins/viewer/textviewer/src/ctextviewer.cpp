@@ -4,6 +4,7 @@
 
 
 // Submodule includes
+#include "assert/advanced_assert.h"
 #include "codeeditorwidget.h"
 #include "compiler/compiler_warnings_control.h"
 #include "qtcore_helpers/qt_helpers.hpp"
@@ -16,6 +17,7 @@ DISABLE_COMPILER_WARNINGS
 #include <QAbstractScrollArea>
 #include <QAction>
 #include <QActionGroup>
+#include <QContextMenuEvent>
 #include <QFile>
 #include <QFontMetricsF>
 #include <QIcon>
@@ -24,6 +26,7 @@ DISABLE_COMPILER_WARNINGS
 #include <QMenu>
 #include <QMimeDatabase>
 #include <QPlainTextEdit>
+#include <QPoint>
 #include <QScrollBar>
 #include <QStatusBar>
 #include <QStringBuilder>
@@ -450,6 +453,36 @@ QAbstractScrollArea* CTextViewer::liveView() const
 	return _lightningViewer.get();
 }
 
+bool CTextViewer::eventFilter(QObject* watched, QEvent* event)
+{
+	if (event->type() != QEvent::ContextMenu)
+		return CFileViewer::eventFilter(watched, event);
+
+	// The event's local position is relative to the watched widget, the viewport or the view
+	const QPoint globalPos = static_cast<QContextMenuEvent*>(event)->globalPos();
+	QMenu* menu = nullptr;
+	if (_sourceView)
+		menu = _sourceView->createStandardContextMenu();
+	else if (_richView)
+	{
+		// In document coordinates: a click on a link adds the link's items
+		const QPoint viewportPos = _richView->viewport()->mapFromGlobal(globalPos);
+		menu = _richView->createStandardContextMenu(viewportPos + QPoint{ _richView->horizontalScrollBar()->value(), _richView->verticalScrollBar()->value() });
+	}
+	else
+		menu = _lightningViewer->createStandardContextMenu();
+
+	assert_and_return_r(menu, true); // Null only for a text view that is not selectable
+
+	// Owned by this widget, not the view, and shown without a nested event loop: a View menu command can replace the view while the menu is open
+	menu->setParent(this, menu->windowFlags());
+	CR() = connect(menu, &QMenu::aboutToHide, menu, &QObject::deleteLater);
+	appendViewerMenus(*menu);
+	menu->popup(globalPos);
+	event->accept();
+	return true;
+}
+
 // A template because the source and rich views answer these calls without sharing a base that declares them
 template <typename DocumentView>
 static void initDocumentView(DocumentView& view)
@@ -519,6 +552,12 @@ void CTextViewer::setMode(Mode mode)
 	}
 
 	_infoLabel->setVisible(mode == Mode::Lightning);
+
+	// Context menu requests go to eventFilter(): right-clicks arrive at the viewport, keyboard requests at the view, and the line number column passes its right-clicks up to the view.
+	// The filter installed last runs first, so this one precedes the view's own filter on its viewport; reinstalling keeps it last.
+	QAbstractScrollArea* const view = liveView();
+	view->installEventFilter(this);
+	view->viewport()->installEventFilter(this);
 
 	// Apply line wrap setting
 	setLineWrap(_lineWrapAction->isChecked());

@@ -29,6 +29,8 @@ public:
 
 protected:
 	QString tryLoadFile(const QString& path) override;
+	// Shows the live view's context menu: the view's own items, then the viewer's menus
+	bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
 	bool asDetectedAutomatically(const QByteArray& fileData, bool useFastMode);
