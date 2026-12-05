@@ -27,6 +27,11 @@ RESTORE_COMPILER_WARNINGS
 // The confirmation field's prefill: the exact target path for a one-file copy, the directory itself otherwise.
 [[nodiscard]] QString prefillTransferDestination(TransferKind kind, const QStringList& rawSourcePaths, const QString& destinationDirectory);
 
+// Always: the confirmation prompt shows even when the settings turn it off
+enum class TransferPrompt { AsConfigured, Always };
+// Without the prompt, a transfer goes to the prefilled destination and copies links as links
+[[nodiscard]] bool transferPromptShown(TransferPrompt policy);
+
 // Whether a command acting on a folder also acts on what the links inside it point to
 enum class FolderLinks
 {

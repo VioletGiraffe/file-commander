@@ -70,6 +70,8 @@ private:
 	void chooseColourTheme();
 	// Recolours the screen
 	void setColourTheme(const ColourTheme& theme);
+	// Draws every view again, the ones drawn into buffers included
+	void redrawAllViews();
 
 private:
 	CController& _controller;

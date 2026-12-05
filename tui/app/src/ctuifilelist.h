@@ -40,8 +40,10 @@ struct FileListColumn
 	FileTimeTextLength dateTextLength);
 // Size is right-aligned, the others left-aligned
 void drawFileListCell(TDrawBuffer& line, const FileListColumn& column, const QString& text, TColorAttr color);
-// In the cell before each column but the first, if the GUI's setting shows them
+// In the cell before each column but the first, if the setting shows them
 void drawFileListColumnSeparators(TDrawBuffer& line, const std::vector<FileListColumn>& columns, TColorAttr color);
+// Replaces the setting's value read at the first draw. The lists show it when they are next drawn.
+void setFileListColumnSeparatorsShown(bool shown);
 
 // The titles of a file list's columns, with an arrow for the order on the sorted one
 class CTuiColumnHeader final : public TView

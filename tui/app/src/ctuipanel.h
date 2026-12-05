@@ -29,7 +29,7 @@ inline constexpr ushort cmCopyItems = 1001, cmMoveItems = 1002, cmDeleteItems = 
 // cmActivateTab1 + n activates the tab at position n, for n up to 8
 inline constexpr ushort cmActivateTab1 = 1040, tabPositionCommandCount = 9;
 inline constexpr ushort cmShowFolderHistory = 1049, cmShowFavorites = 1050, cmShowAllFilesBelow = 1051, cmJumpToFirstFile = 1052, cmCalculateEachFolderSize = 1053,
-	cmCompareFiles = 1054;
+	cmCompareFiles = 1054, cmCopyItemsAskingFirst = 1055, cmMoveItemsAskingFirst = 1056;
 
 // The side's half of the desktop: the left panel gets the narrower half of an odd width
 [[nodiscard]] TRect panelBounds(TPoint desktopSize, Panel side);

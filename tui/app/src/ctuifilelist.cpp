@@ -47,14 +47,21 @@ constexpr int minNameColumnWidth = 20;
 	return {};
 }
 
-// The GUI's setting, read at the first draw: a change applies from the next start
+std::optional<bool> g_columnSeparatorsShown; // Empty until the first draw reads the setting
+
 [[nodiscard]] bool columnSeparatorsShown()
 {
-	static const bool shown = QSettings{}.value(KEY_INTERFACE_SHOW_COLUMN_SEPARATORS, INTERFACE_SHOW_COLUMN_SEPARATORS_DEFAULT).toBool();
-	return shown;
+	if (!g_columnSeparatorsShown)
+		g_columnSeparatorsShown = QSettings{}.value(KEY_INTERFACE_SHOW_COLUMN_SEPARATORS, INTERFACE_SHOW_COLUMN_SEPARATORS_DEFAULT).toBool();
+	return *g_columnSeparatorsShown;
 }
 
 } // namespace
+
+void setFileListColumnSeparatorsShown(const bool shown)
+{
+	g_columnSeparatorsShown = shown;
+}
 
 std::vector<FileListColumn> fileListColumns(const int width, const FileListSortField sortField, const FileTimeTextLength dateTextLength)
 {

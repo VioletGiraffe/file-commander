@@ -303,11 +303,13 @@ void CMainWindow::initButtons()
 	new QShortcut(QKeySequence(QSL("F4")), this, this, &CMainWindow::editFile, Qt::WidgetWithChildrenShortcut);
 	new QShortcut(QKeySequence(QSL("Shift+F4")), this, this, &CMainWindow::editFileInBuiltInEditor, Qt::WidgetWithChildrenShortcut);
 
-	connect(ui->btnCopy, &QPushButton::clicked, this, &CMainWindow::copySelectedFiles);
-	new QShortcut(QKeySequence(QSL("F5")), this, this, &CMainWindow::copySelectedFiles, Qt::WidgetWithChildrenShortcut);
+	connect(ui->btnCopy, &QPushButton::clicked, this, [this] { copySelectedFiles(shiftKeyHeld() ? TransferPrompt::Always : TransferPrompt::AsConfigured); });
+	new QShortcut(QKeySequence(QSL("F5")), this, this, [this] { copySelectedFiles(TransferPrompt::AsConfigured); }, Qt::WidgetWithChildrenShortcut);
+	new QShortcut(QKeySequence(QSL("Shift+F5")), this, this, [this] { copySelectedFiles(TransferPrompt::Always); }, Qt::WidgetWithChildrenShortcut);
 
-	connect(ui->btnMove, &QPushButton::clicked, this, &CMainWindow::moveSelectedFiles);
-	new QShortcut(QKeySequence(QSL("F6")), this, this, &CMainWindow::moveSelectedFiles, Qt::WidgetWithChildrenShortcut);
+	connect(ui->btnMove, &QPushButton::clicked, this, [this] { moveSelectedFiles(shiftKeyHeld() ? TransferPrompt::Always : TransferPrompt::AsConfigured); });
+	new QShortcut(QKeySequence(QSL("F6")), this, this, [this] { moveSelectedFiles(TransferPrompt::AsConfigured); }, Qt::WidgetWithChildrenShortcut);
+	new QShortcut(QKeySequence(QSL("Shift+F6")), this, this, [this] { moveSelectedFiles(TransferPrompt::Always); }, Qt::WidgetWithChildrenShortcut);
 
 	connect(ui->btnNewFolder, &QPushButton::clicked, this, [this] { shiftKeyHeld() ? createFile() : createFolder(); });
 	new QShortcut(QKeySequence(QSL("F7")),       this, this, &CMainWindow::createFolder, Qt::WidgetWithChildrenShortcut);
@@ -330,6 +332,8 @@ void CMainWindow::initButtons()
 	_shiftCaptions = {
 		{ ui->btnView,      ui->btnView->label(),      tr("View as text") },
 		{ ui->btnEdit,      ui->btnEdit->label(),      tr("Built-in editor") },
+		{ ui->btnCopy,      ui->btnCopy->label(),      tr("Copy...") },
+		{ ui->btnMove,      ui->btnMove->label(),      tr("Move...") },
 		{ ui->btnNewFolder, ui->btnNewFolder->label(), tr("New File") },
 		{ ui->btnDelete,    ui->btnDelete->label(),    tr("Delete permanently") }
 	};
@@ -449,7 +453,7 @@ bool CMainWindow::fileListTabNavigation()
 }
 
 bool CMainWindow::launchFileTransfer(TransferKind kind, const QStringList& sourcePaths, const QString& destinationDirectory,
-	std::function<void(const OperationSummary&)> onCompletion)
+	const TransferPrompt promptPolicy, std::function<void(const OperationSummary&)> onCompletion)
 {
 	if (sourcePaths.empty() || destinationDirectory.isEmpty())
 		return false;
@@ -464,7 +468,7 @@ bool CMainWindow::launchFileTransfer(TransferKind kind, const QStringList& sourc
 		.arg(sourcePaths.size()).arg(sourcePaths.size() > 1 ? tr("files") : tr("file"));
 
 	CFileOperationConfirmationPrompt prompt(caption, label, toNativeSeparators(prefill), kind == TransferKind::Copy, this);
-	if (QSettings().value(KEY_OPERATIONS_ASK_FOR_COPY_MOVE_CONFIRMATION, true).toBool())
+	if (transferPromptShown(promptPolicy))
 	{
 		if (prompt.exec() != QDialog::Accepted)
 			return false;
@@ -856,7 +860,7 @@ void CMainWindow::splitterContextMenuRequested(QPoint pos)
 	return paths;
 }
 
-void CMainWindow::copySelectedFiles()
+void CMainWindow::copySelectedFiles(const TransferPrompt promptPolicy)
 {
 	if (!_currentFileList || !_otherFileList)
 		return;
@@ -869,17 +873,17 @@ void CMainWindow::copySelectedFiles()
 		sourceHashes.push_back(source.hash());
 
 	// Only a copy deselects explicitly: a move or a deletion removes its sources, which deselects them
-	launchFileTransfer(TransferKind::Copy, absolutePathsOf(sources), _otherFileList->currentDirPathNative(),
+	launchFileTransfer(TransferKind::Copy, absolutePathsOf(sources), _otherFileList->currentDirPathNative(), promptPolicy,
 		[this, p, tabId = _controller->activeTabId(p), sourceHashes = std::move(sourceHashes)](const OperationSummary& summary) {
 			_controller->deselectCopiedItems(p, tabId, sourceHashes, summary);
 			(p == Panel::LeftPanel ? ui->leftPanel : ui->rightPanel)->applyCoreSelection();
 		});
 }
 
-void CMainWindow::moveSelectedFiles()
+void CMainWindow::moveSelectedFiles(const TransferPrompt promptPolicy)
 {
 	if (_currentFileList && _otherFileList)
-		launchFileTransfer(TransferKind::Move, absolutePathsOf(_controller->panel(_currentFileList->panelPosition()).selectedItemsOrCurrentItem()), _otherFileList->currentDirPathNative());
+		launchFileTransfer(TransferKind::Move, absolutePathsOf(_controller->panel(_currentFileList->panelPosition()).selectedItemsOrCurrentItem()), _otherFileList->currentDirPathNative(), promptPolicy);
 }
 
 void CMainWindow::deleteFiles()

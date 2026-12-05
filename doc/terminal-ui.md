@@ -21,6 +21,7 @@ ends need lives in the core, which returns the text to show and the program to r
 | Copy, move, delete | `app/src/ctuifileoperations.{h,cpp}` |
 | Find files | `app/src/ctuifinddialog.{h,cpp}` |
 | Favorites | `app/src/ctuifavoritesdialog.{h,cpp}` |
+| Settings dialog | `app/src/ctuisettingsdialog.{h,cpp}` |
 | Folder comparison | `app/src/ctuifoldercomparison.{h,cpp}` |
 | The viewer and quick view | `app/src/ctuiviewer.{h,cpp}` |
 | The editor, the shell, opening a document | `app/src/ctuiprograms.{h,cpp}` |
@@ -85,6 +86,8 @@ call, or the closing dialog would handle the event.
     binds Tab, which switches panels.
   - The key bar binds F10, which opens the menus, and Alt+1 to Alt+9, which share one menu item. Its other items run
     their commands on a click only. The hint row binds no keys.
+  - A menu, its frame included, must stay within 22 rows: Turbo Vision moves a taller one up over the menu bar of an
+    80x24 terminal.
 - Copy, move and delete build their requests with the core's `fileoperationlaunch` and run on the same engine as the
   Qt app; [core-engine.md](core-engine.md) has the deletion backends. The progress dialog opens only for an operation
   that outlasts a short delay, counted again from each answered question, or that has work left after one. A trash
@@ -128,6 +131,9 @@ call, or the closing dialog would handle the event.
 ## Settings and logging
 
 - The terminal UI shares the GUI's settings, tabs included: see [persistence.md](persistence.md).
+- View > Settings edits the GUI settings that apply in a terminal. Some others have terminal counterparts outside the
+  settings: the colour theme (View > Theme), and environment variables for the editor and the shell
+  ([process-launching.md](process-launching.md)).
 - `--settings-dir <folder>` keeps the settings in an INI file under that folder; the tests use it.
 - Qt's messages go to `file-commander-tui.log` in the temporary folder: stderr would draw over the screen.
 

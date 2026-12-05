@@ -630,6 +630,34 @@ TEST_CASE("F5 copies into the other panel's folder", "[tui]")
 		QStringLiteral("the copy in the right panel"));
 }
 
+TEST_CASE("F5 copies at once when the GUI's copy/move confirmation is off; Shift+F5 still asks", "[tui]")
+{
+	const Sandbox sandbox;
+	sandbox.createFile(QStringLiteral("work/first.txt"));
+	sandbox.createFile(QStringLiteral("work/second.txt"));
+	sandbox.createFile(QStringLiteral("other/resident.txt"));
+	{
+		QSettings settings{ sandbox.path(QStringLiteral("settings/GitHubSoft/File Commander.ini")), QSettings::IniFormat };
+		settings.setValue(QStringLiteral("Operations/CopyMove/AskForConfirmation"), false);
+	}
+	auto session = startFcterm(sandbox);
+	session->send(Keys::Tab);
+	goTo(*session, sandbox.path(QStringLiteral("other")), QStringLiteral("resident.txt"), Side::Right);
+	session->send(Keys::Tab);
+	goTo(*session, sandbox.work({}), QStringLiteral("first.txt"));
+
+	moveCursorTo(*session, QStringLiteral("first.txt"));
+	session->send(Keys::F5);
+	// A prompt would wait for Enter, and the copy would not arrive
+	requireScreen(*session, [](const CTerminalScreen& screen) { return panelLists(screen, QStringLiteral("first.txt"), Side::Right); }, QStringLiteral("the copy without a prompt"));
+
+	moveCursorTo(*session, QStringLiteral("second.txt"));
+	session->send(Keys::ShiftF5);
+	requireText(*session, QStringLiteral("to:"));
+	session->send(Keys::Enter);
+	requireScreen(*session, [](const CTerminalScreen& screen) { return panelLists(screen, QStringLiteral("second.txt"), Side::Right); }, QStringLiteral("the copy after the prompt"));
+}
+
 TEST_CASE("Alt+F7 finds files by name under the panel's folder; Enter on a result goes to it", "[tui]")
 {
 	const Sandbox sandbox;
@@ -1242,9 +1270,9 @@ TEST_CASE("Compare files by contents compares the current file with the file of 
 	moveCursorTo(*session, QStringLiteral("a.txt"));
 
 	const auto compare = [&session](const QString& verdict) {
-		session->send(Keys::AltF);
+		session->send(Keys::AltO);
 		requireText(*session, QStringLiteral("Compare files by contents"));
-		session->send("t"sv);
+		session->send("f"sv);
 		requireText(*session, verdict);
 		session->send(Keys::Enter);
 		requireScreen(*session, [&verdict](const CTerminalScreen& screen) { return !screen.contains(verdict); }, QStringLiteral("the message closed"));
@@ -1274,9 +1302,9 @@ TEST_CASE("Compare folders lists the differences; goes to one in the panel holdi
 	goTo(*session, sandbox.work({}), QStringLiteral("left-only.txt"));
 
 	const auto openComparison = [&session](const QString& summary) {
-		session->send(Keys::AltF);
+		session->send(Keys::AltO);
 		requireText(*session, QStringLiteral("Compare folders"));
-		session->send("a"sv);
+		session->send("o"sv);
 		requireText(*session, summary);
 	};
 	const QString fourDifferences = QStringLiteral("Differences: 4. Identical files: 1.");
@@ -1701,6 +1729,56 @@ TEST_CASE("A dashed line separates the columns in the header and the rows unless
 		requireScreen(*session, [&](const CTerminalScreen& screen) { return headerText(screen).contains(QStringLiteral("Ext ↑")); }, QStringLiteral("the Ext title"));
 		CHECK_FALSE(session->screen().text().contains(u'┆'));
 	}
+}
+
+TEST_CASE("View > Settings saves the settings shared with the GUI; the column lines follow at once", "[tui]")
+{
+	const Sandbox sandbox;
+	sandbox.createFile(QStringLiteral("work/a.txt"));
+	auto session = startFcterm(sandbox);
+	goTo(*session, sandbox.work({}), QStringLiteral("a.txt"));
+	requireScreen(*session, [](const CTerminalScreen& screen) { return screen.text().contains(u'┆'); }, QStringLiteral("the column lines"));
+
+	session->send(Keys::AltV);
+	requireText(*session, QStringLiteral("Settings..."));
+	session->send("i"sv);
+	requireText(*session, QStringLiteral("[X] Show lines between columns"));
+	session->send("l"sv);
+	requireText(*session, QStringLiteral("[ ] Show lines between columns"));
+	session->send("a"sv);
+	requireText(*session, QStringLiteral("[ ] Ask for confirmation"));
+	session->send(Keys::Enter);
+	requireScreen(*session, [](const CTerminalScreen& screen) { return !screen.contains(QStringLiteral("Show lines between columns")) && !screen.text().contains(u'┆'); },
+		QStringLiteral("the dialog closed and the column lines gone"));
+
+	const QSettings settings{ sandbox.path(QStringLiteral("settings/GitHubSoft/File Commander.ini")), QSettings::IniFormat };
+	CHECK_FALSE(settings.value(QStringLiteral("Interface/View/ShowColumnSeparators"), true).toBool());
+	CHECK_FALSE(settings.value(QStringLiteral("Operations/CopyMove/AskForConfirmation"), true).toBool());
+	CHECK(settings.value(QStringLiteral("Interface/Selection/RespectLastCursorPosition"), false).toBool());
+}
+
+TEST_CASE("A folder entered again starts on the item last under the cursor there unless the GUI's setting turns that off", "[tui]")
+{
+	const bool positionRestored = GENERATE(true, false);
+	const Sandbox sandbox;
+	REQUIRE(QDir{ sandbox.work({}) }.mkdir(QStringLiteral("sub")));
+	sandbox.createFile(QStringLiteral("work/sub/a.txt"));
+	sandbox.createFile(QStringLiteral("work/sub/b.txt"));
+	if (!positionRestored)
+	{
+		QSettings settings{ sandbox.path(QStringLiteral("settings/GitHubSoft/File Commander.ini")), QSettings::IniFormat };
+		settings.setValue(QStringLiteral("Interface/Selection/RespectLastCursorPosition"), false);
+	}
+	auto session = startFcterm(sandbox);
+	goTo(*session, sandbox.work(QStringLiteral("sub")), QStringLiteral("b.txt"));
+	moveCursorTo(*session, QStringLiteral("b.txt"));
+
+	session->send(Keys::Backspace);
+	requireScreen(*session, [](const CTerminalScreen& screen) { return cursorIsOn(screen, QStringLiteral("sub")); }, QStringLiteral("the cursor on the folder left"));
+	session->send(Keys::Enter);
+	const QString expectedCursorItem = positionRestored ? QStringLiteral("b.txt") : QStringLiteral("..");
+	requireScreen(*session, [&](const CTerminalScreen& screen) { return panelLists(screen, QStringLiteral("a.txt")) && cursorIsOn(screen, expectedCursorItem); },
+		QStringLiteral("the folder entered again, with the cursor on %1").arg(expectedCursorItem));
 }
 
 TEST_CASE("Tabs wrap onto up to three rows; they scroll to the active tab or by the wheel and mark the rows hidden; a click on the second row activates its tab", "[tui]")

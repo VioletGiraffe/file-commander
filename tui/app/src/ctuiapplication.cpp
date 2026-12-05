@@ -4,6 +4,7 @@
 #include "ctuifinddialog.h"
 #include "ctuipalette.h"
 #include "ctuipanel.h"
+#include "ctuisettingsdialog.h"
 #include "ctuiviewer.h"
 
 #include "ccontroller.h"
@@ -58,7 +59,7 @@ namespace
 {
 // Carried out by the application, not the focused panel
 constexpr ushort cmChooseLeftPanelVolume = 1100, cmChooseRightPanelVolume = 1101, cmFindFiles = 1102, cmCompareFolders = 1103, cmToggleQuickView = 1104,
-	cmChooseColourTheme = 1105;
+	cmChooseColourTheme = 1105, cmEditSettings = 1106;
 
 #ifdef _WIN32
 BOOL WINAPI ignoreInterrupt(DWORD controlType)
@@ -286,6 +287,10 @@ bool CTuiApplication::runCommand(const ushort command)
 	case cmCompareFolders: compareFolders(); break;
 	case cmToggleQuickView: toggleQuickView(); break;
 	case cmChooseColourTheme: chooseColourTheme(); break;
+	case cmEditSettings:
+		if (editSettings())
+			redrawAllViews();
+		break;
 	default: return false;
 	}
 	return true;
@@ -326,8 +331,12 @@ void CTuiApplication::chooseColourTheme()
 void CTuiApplication::setColourTheme(const ColourTheme& theme)
 {
 	applyColourTheme(theme);
+	redrawAllViews();
+}
 
-	// Buffers drawn in the old colours: the desktop holds the panels and every open window, and the closed Find dialog is in no group
+void CTuiApplication::redrawAllViews()
+{
+	// The desktop holds the panels and every open window, and the closed Find dialog is in no group
 	freeDrawBuffers(*deskTop);
 	if (_findDialog)
 		freeDrawBuffers(*_findDialog);
@@ -495,6 +504,8 @@ TMenuBar* CTuiApplication::initMenuBar(TRect r)
 			*new TMenuItem("~E~dit", cmEditFile, kbF4, hcNoContext, "F4") +
 			*new TMenuItem("~C~opy...", cmCopyItems, kbF5, hcNoContext, "F5") +
 			*new TMenuItem("~M~ove...", cmMoveItems, kbF6, hcNoContext, "F6") +
+			*new TMenuItem("Cop~y~, always asking...", cmCopyItemsAskingFirst, kbShiftF5, hcNoContext, "Shift-F5") +
+			*new TMenuItem("Move, al~w~ays asking...", cmMoveItemsAskingFirst, kbShiftF6, hcNoContext, "Shift-F6") +
 			*new TMenuItem("New ~f~older...", cmCreateFolder, kbF7, hcNoContext, "F7") +
 			*new TMenuItem("New f~i~le...", cmCreateFile, kbShiftF7, hcNoContext, "Shift-F7") +
 			*new TMenuItem("~D~elete...", cmDeleteItems, kbF8, hcNoContext, "F8") +
@@ -503,8 +514,6 @@ TMenuBar* CTuiApplication::initMenuBar(TRect r)
 			*new TMenuItem("Fi~n~d files...", cmFindFiles, kbAltF7, hcNoContext, "Alt-F7") +
 			*new TMenuItem("Calculate ~o~ccupied space", cmCalculateOccupiedSpace, kbCtrlL, hcNoContext, "Ctrl-L") +
 			*new TMenuItem("Calculate each folder's si~z~e", cmCalculateEachFolderSize, TKey(kbCtrlL, kbShift), hcNoContext, "Ctrl-Shift-L") +
-			*new TMenuItem("Compare files by con~t~ents", cmCompareFiles, kbNoKey) +
-			*new TMenuItem("Comp~a~re folders...", cmCompareFolders, kbNoKey) +
 			*new TMenuItem("Copy pat~h~s", cmCopyPaths, kbAltC, hcNoContext, "Alt-C") +
 			*new TMenuItem("Open ~s~hell here", cmOpenShell, kbCtrlO, hcNoContext, "Ctrl-O") +
 			newLine() +
@@ -540,6 +549,7 @@ TMenuBar* CTuiApplication::initMenuBar(TRect r)
 			*new TMenuItem("Sort by ~s~ize", cmSortBySize, kbCtrlF6, hcNoContext, "Ctrl-F6") +
 			newLine() +
 			*new TMenuItem("~T~heme...", cmChooseColourTheme, kbNoKey) +
+			*new TMenuItem("Sett~i~ngs...", cmEditSettings, kbNoKey) +
 		*new TSubMenu("~G~o", kbAltG) +
 			*new TMenuItem("~B~ack", cmGoBack, kbAltLeft, hcNoContext, "Alt-Left") +
 			*new TMenuItem("~F~orward", cmGoForward, kbAltRight, hcNoContext, "Alt-Right") +
@@ -551,7 +561,10 @@ TMenuBar* CTuiApplication::initMenuBar(TRect r)
 			*new TMenuItem("F~a~vorites...", cmShowFavorites, kbCtrlD, hcNoContext, "Ctrl-D") +
 			newLine() +
 			*new TMenuItem("~L~eft panel volume...", cmChooseLeftPanelVolume, kbAltF1, hcNoContext, "Alt-F1") +
-			*new TMenuItem("~R~ight panel volume...", cmChooseRightPanelVolume, kbAltF2, hcNoContext, "Alt-F2")
+			*new TMenuItem("~R~ight panel volume...", cmChooseRightPanelVolume, kbAltF2, hcNoContext, "Alt-F2") +
+		*new TSubMenu("T~o~ols", kbAltO) +
+			*new TMenuItem("Compare ~f~iles by contents", cmCompareFiles, kbNoKey) +
+			*new TMenuItem("Compare f~o~lders...", cmCompareFolders, kbNoKey)
 	);
 }
 

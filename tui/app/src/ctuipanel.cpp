@@ -16,6 +16,7 @@
 #include "fileoperationlaunch.h"
 #include "filesystemhelperfunctions.h"
 #include "filesystemhelpers/filestatistics.h"
+#include "settings.h"
 
 #include "fileoperations/fileoperationtexts.h"
 
@@ -32,6 +33,7 @@ DISABLE_COMPILER_WARNINGS
 #include <tvision/tv.h>
 #include <QFileInfo>
 #include <QLocale>
+#include <QSettings>
 #include <QStringList>
 RESTORE_COMPILER_WARNINGS
 
@@ -567,10 +569,14 @@ bool CTuiPanel::runCommand(const ushort command)
 		break;
 	case cmOpenShell: runShell(_controller.panel(_side).currentDirPathNative()); break;
 	case cmCopyItems:
-		transferSelectedItems(_controller, _side, TransferKind::Copy);
+	case cmCopyItemsAskingFirst:
+		transferSelectedItems(_controller, _side, TransferKind::Copy, command == cmCopyItemsAskingFirst ? TransferPrompt::Always : TransferPrompt::AsConfigured);
 		showCoreSelection(); // A copy deselects its sources
 		break;
-	case cmMoveItems: transferSelectedItems(_controller, _side, TransferKind::Move); break;
+	case cmMoveItems:
+	case cmMoveItemsAskingFirst:
+		transferSelectedItems(_controller, _side, TransferKind::Move, command == cmMoveItemsAskingFirst ? TransferPrompt::Always : TransferPrompt::AsConfigured);
+		break;
 	case cmDeleteItems: deleteSelectedItems(_controller, _side, true); break;
 	case cmDeleteItemsPermanently: deleteSelectedItems(_controller, _side, false); break;
 	case cmRenameItem: renameCurrentItem(); break;
@@ -648,8 +654,11 @@ void CTuiPanel::fillFromPanel(const FileListRefreshCause cause, const PanelConte
 	const bool navigated = cause == refreshCauseForwardNavigation || cause == refreshCauseCdUp;
 	_columnHeader->setSorting(panel.sortField(), panel.sortOrder());
 
-	// The cursor's item, or one a command put the cursor on: a renamed or created item
-	const qulonglong currentItemHash = _controller.currentItemHashForFolder(_side, panel.currentDirPathPosix());
+	// The cursor's item, or one a command put the cursor on: a renamed or created item.
+	// A folder opened from the list, ".." aside, starts on its first row unless the setting returns the cursor to its last position there.
+	const bool cursorPositionRestored = cause != refreshCauseForwardNavigation ||
+		QSettings{}.value(KEY_INTERFACE_RESPECT_LAST_CURSOR_POS, INTERFACE_RESPECT_LAST_CURSOR_POS_DEFAULT).toBool();
+	const qulonglong currentItemHash = cursorPositionRestored ? _controller.currentItemHashForFolder(_side, panel.currentDirPathPosix()) : 0;
 	// A change that is not full describes the current view's listing, which the list holds if it holds this view's
 	if (!change.full && _listedView == ListedView{ panel.id(), panel.navigationId() })
 		_fileList->applyChanges(change.upserted, change.removedHashes, panel.selectedItemHashes(), currentItemHash);

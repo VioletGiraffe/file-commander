@@ -35,6 +35,7 @@ SOURCES += \
 	src/ctuipanel.cpp \
 	src/ctuiprograms.cpp \
 	src/ctuirowlist.cpp \
+	src/ctuisettingsdialog.cpp \
 	src/ctuiviewer.cpp
 
 HEADERS += \
@@ -52,6 +53,7 @@ HEADERS += \
 	src/ctuipanel.h \
 	src/ctuiprograms.h \
 	src/ctuirowlist.h \
+	src/ctuisettingsdialog.h \
 	src/ctuiviewer.h
 
 LIBS += -L$${DESTDIR} -ltvision

@@ -29,6 +29,7 @@ class CLineEdit;
 class CPluginEngine;
 class CShellOperationRunner;
 enum class TransferKind; // fileoperations/fileoperationtypes.h
+enum class TransferPrompt; // fileoperationlaunch.h
 struct OperationSummary; // fileoperations/fileoperationtypes.h
 class QShortcut;
 class QStackedWidget;
@@ -53,12 +54,12 @@ public:
 	void initButtons();
 	void initActions();
 
-	// The transfer launch path (F5/F6, menu/toolbar, and drag-and-drop) over the operation engine: it converts
+	// The transfer launch path (F5/F6, their buttons, and drag-and-drop) over the operation engine: it converts
 	// the source paths and edited destination into a typed request and drives one CFileOperationDialog.
 	// sourcePaths: "." and ".." must be left unresolved, see parseOperationPath()
 	// onCompletion: called once the operation ends, if it started
 	bool launchFileTransfer(TransferKind kind, const QStringList& sourcePaths, const QString& destinationDirectory,
-		std::function<void(const OperationSummary&)> onCompletion = {});
+		TransferPrompt promptPolicy, std::function<void(const OperationSummary&)> onCompletion = {});
 	// Must precede deleting, moving or renaming these paths: a viewer may hold one of them open, an editor a folder below them.
 	void releaseFilesWithin(const QStringList& paths);
 
@@ -81,8 +82,8 @@ private:
 	void splitterContextMenuRequested(QPoint pos);
 
 // File operations UI slots
-	void copySelectedFiles();
-	void moveSelectedFiles();
+	void copySelectedFiles(TransferPrompt promptPolicy);
+	void moveSelectedFiles(TransferPrompt promptPolicy);
 	void deleteFiles();
 	void deleteFilesIrrevocably();
 	// Shared by both delete slots: routes to the platform backend (native trash/shell) or the internal dialog.

@@ -101,7 +101,7 @@ the shell script also falls back to a `qmake` already on PATH.
 | `fileoperations_gui_test` | Launched operations routed to the dialog or the native shell, end to end |
 | `filelist_test` | File list from `qt-app/src`, on rows built in memory: the model's display, filtering, lookups, row-by-row updates and changes applied in place under Qt's model contract; the view's rename editor and scroll position through updates |
 | `csvviewer_test` | CSV viewer: parser, table model, comment list model |
-| `tui_test` | Terminal UI: the status rows, the menus, activating a row by double click, tabs, the start folder, the column header and the columns a narrow panel keeps, the file commands and their dialogs, selection by pattern and by extension, finding files by name and by contents, sorting the results and going to a result, batch renaming and its undo, occupied space and each folder's size, favorites and the folder history, all files below a folder, jumping to the first file, folder comparison, the viewer's encodings, wrapping, hex and search, quick view, copying paths over SSH, hidden files, and handing the terminal to the editor, a program and the shell |
+| `tui_test` | Terminal UI: the status rows, the menus, activating a row by double click, tabs, the start folder, the column header and the columns a narrow panel keeps, the file commands and their dialogs, selection by pattern and by extension, finding files by name and by contents, sorting the results and going to a result, batch renaming and its undo, occupied space and each folder's size, favorites and the folder history, all files below a folder, jumping to the first file, folder comparison, the viewer's encodings, wrapping, hex and search, quick view, copying paths over SSH, hidden files, the settings dialog and the settings it edits, and handing the terminal to the editor, a program and the shell |
 
 `tui_test` runs `fcterm` through `forkpty`, or ConPTY on Windows, with its settings in the test's temporary folder
 (`--settings-dir`) and, on Unix, `HOME` there too. The editor is the test executable itself, started with
@@ -113,7 +113,7 @@ test waits for the last text of an update it will check (the lowest row, the rig
 the text above it. A check that something did not happen first sends a later input with a visible effect and waits
 for that effect: fcterm handles input in order.
 
-No suite covers a launch that opens a window (programs, terminals), volume enumeration, the GUI's favorites, settings other than the tabs', the favorites and the batch rename options, the GUI outside file operations and the
+No suite covers a launch that opens a window (programs, terminals), volume enumeration, the GUI's favorites, settings other than the tabs', the favorites, the batch rename options and the terminal UI's settings dialog, the GUI outside file operations and the
 file list, or any plugin other than the CSV viewer. The `cpputils`, `cpp-template-utils`, `thin_io`,
 `image-processing` and `text-encoding-detector` submodules have their own suites, which this project neither builds
 nor runs. After a `thin_io` change, run `thin_io/scripts/run_tests.bat` (or `.sh`) as well.

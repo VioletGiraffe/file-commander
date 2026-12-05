@@ -23,7 +23,7 @@
       <item>
        <widget class="QCheckBox" name="_cbPromptForCopyOrMove">
         <property name="text">
-         <string>Ask for confirmation before copying or moving files</string>
+         <string>Ask for confirmation before copying or moving files; Shift+F5 and Shift+F6 always ask</string>
         </property>
        </widget>
       </item>

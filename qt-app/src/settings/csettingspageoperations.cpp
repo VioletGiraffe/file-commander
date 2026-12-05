@@ -15,7 +15,7 @@ CSettingsPageOperations::CSettingsPageOperations(QWidget *parent) :
 {
 	ui->setupUi(this);
 	QSettings s;
-	ui->_cbPromptForCopyOrMove->setChecked(s.value(KEY_OPERATIONS_ASK_FOR_COPY_MOVE_CONFIRMATION, true).toBool());
+	ui->_cbPromptForCopyOrMove->setChecked(s.value(KEY_OPERATIONS_ASK_FOR_COPY_MOVE_CONFIRMATION, OPERATIONS_ASK_FOR_COPY_MOVE_CONFIRMATION_DEFAULT).toBool());
 }
 
 CSettingsPageOperations::~CSettingsPageOperations()

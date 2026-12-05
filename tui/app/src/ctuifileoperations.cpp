@@ -461,7 +461,7 @@ void offerPermanentDeletion(const std::vector<OsShell::TrashFailure>& failures)
 
 } // namespace
 
-void transferSelectedItems(CController& controller, const Panel sourcePanel, const TransferKind kind)
+void transferSelectedItems(CController& controller, const Panel sourcePanel, const TransferKind kind, const TransferPrompt promptPolicy)
 {
 	const std::vector<CFileSystemObject> sources = controller.panel(sourcePanel).selectedItemsOrCurrentItem();
 	if (sources.empty())
@@ -479,16 +479,22 @@ void transferSelectedItems(CController& controller, const Panel sourcePanel, con
 	const QString operationName = fileOperationName(operation);
 	const QString destinationFolder = controller.otherPanel(sourcePanel).currentDirPathNative();
 
-	DialogSpec prompt = textPrompt(operationName, { QStringLiteral("%1 %2 to:").arg(operationName, itemsText(sources)), true },
-		toNativeSeparators(prefillTransferDestination(kind, sourcePaths, destinationFolder)), operationName);
-	if (kind == TransferKind::Copy)
-		prompt.checkBoxLabel = QStringLiteral("Copy what ~l~inks point to, instead of the links");
-	const DialogAnswer answer = execDialog(prompt);
-	if (answer.button != size_t{ 0 })
-		return;
+	QString destinationText = toNativeSeparators(prefillTransferDestination(kind, sourcePaths, destinationFolder));
+	LinkTransferMode linkMode = LinkTransferMode::CopyLinks;
+	if (transferPromptShown(promptPolicy))
+	{
+		DialogSpec prompt = textPrompt(operationName, { QStringLiteral("%1 %2 to:").arg(operationName, itemsText(sources)), true }, destinationText, operationName);
+		if (kind == TransferKind::Copy)
+			prompt.checkBoxLabel = QStringLiteral("Copy what ~l~inks point to, instead of the links");
+		const DialogAnswer answer = execDialog(prompt);
+		if (answer.button != size_t{ 0 })
+			return;
 
-	const LinkTransferMode linkMode = answer.checked ? LinkTransferMode::CopyTargets : LinkTransferMode::CopyLinks;
-	auto request = makeUiTransferRequest(kind, sourcePaths, answer.inputText, destinationFolder, linkMode);
+		destinationText = answer.inputText;
+		linkMode = answer.checked ? LinkTransferMode::CopyTargets : LinkTransferMode::CopyLinks;
+	}
+
+	auto request = makeUiTransferRequest(kind, sourcePaths, destinationText, destinationFolder, linkMode);
 	if (!request)
 	{
 		showMessage(QStringLiteral("Operation cannot start"), requestValidationErrorText(request.error()));

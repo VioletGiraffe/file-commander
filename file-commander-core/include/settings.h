@@ -103,6 +103,7 @@
 
 // Operations
 #define KEY_OPERATIONS_ASK_FOR_COPY_MOVE_CONFIRMATION QSL("Operations/CopyMove/AskForConfirmation")
+#define OPERATIONS_ASK_FOR_COPY_MOVE_CONFIRMATION_DEFAULT true
 
 // Editing
 #define KEY_EDITOR_USE_EXTERNAL QSL("Edit/UseExternalEditor") // F4 runs KEY_EDITOR_PATH instead of the built-in editor

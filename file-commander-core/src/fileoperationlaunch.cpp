@@ -1,6 +1,7 @@
 #include "fileoperationlaunch.h"
 
 #include "filesystemhelperfunctions.h"
+#include "settings.h"
 
 
 // Submodule includes
@@ -13,6 +14,7 @@
 DISABLE_COMPILER_WARNINGS
 #include <QHash>
 #include <QSet>
+#include <QSettings>
 RESTORE_COMPILER_WARNINGS
 
 #include <optional>
@@ -172,6 +174,11 @@ QString prefillTransferDestination(const TransferKind kind, const QStringList& r
 		return destinationDirectory;
 
 	return destination->child(source->name()).value();
+}
+
+bool transferPromptShown(const TransferPrompt policy)
+{
+	return policy == TransferPrompt::Always || QSettings{}.value(KEY_OPERATIONS_ASK_FOR_COPY_MOVE_CONFIRMATION, OPERATIONS_ASK_FOR_COPY_MOVE_CONFIRMATION_DEFAULT).toBool();
 }
 
 std::expected<TransferRequest, RequestValidationError> makeUiTransferRequest(const TransferKind kind, const QStringList& rawSourcePaths,
