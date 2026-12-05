@@ -77,9 +77,57 @@ constexpr int tabletFontPointSize = 24;
 	};
 }
 
-// Blueprint in one polarity: everything but the palette is shared. Graph paper: bands of five rows, each closed by a grid line.
-[[nodiscard]] Theme blueprintTheme(const bool dark, const CBasePalette& palette)
+// The Theme defaults, in either polarity
+[[nodiscard]] Theme cobaltTheme(const bool dark)
 {
+	const CBasePalette palette = dark
+		? CBasePalette{
+			.windowBg = rgb(0x14161a), .surface = rgb(0x1d2026), .surfaceAlt = rgb(0x22262d),
+			.text = rgb(0xe4e7ec), .textDim = rgb(0x9aa3b2),
+			.button = rgb(0x262a32),
+			.accent = rgb(0x5b9dff),
+			.selectionBg = rgb(0x2e4363), .selectionFg = rgb(0xf2f5fa),
+			.border = rgb(0x2c313a),
+		}
+		: CBasePalette{
+			.windowBg = rgb(0xeef0f4), .surface = rgb(0xffffff), .surfaceAlt = rgb(0xf5f6f9),
+			.text = rgb(0x171a20), .textDim = rgb(0x5b6472),
+			.button = rgb(0xf8f9fb),
+			.accent = rgb(0x1f5fd1),
+			.selectionBg = rgb(0xd7e2f7), .selectionFg = rgb(0x171a20),
+			.border = rgb(0xd5d9e0),
+		};
+
+	return {
+		.name = QStringLiteral("Cobalt"),
+		.dark = dark,
+		.palette = palette,
+	};
+}
+
+// Blueprint in either polarity: everything but the palette is shared. Graph paper: bands of five rows, each closed by a grid line.
+[[nodiscard]] Theme blueprintTheme(const bool dark)
+{
+	const CBasePalette palette = dark
+		? CBasePalette{
+			.windowBg = rgb(0x0a2158), .surface = rgb(0x0a2158), .surfaceAlt = rgb(0x16346f),
+			.text = rgb(0xd6e6ff), .textDim = rgb(0x9cbcf0),
+			.button = rgb(0x0a2158),
+			.accent = rgb(0x45d6e6),
+			.selectionBg = rgb(0x19507d), .selectionFg = rgb(0xffd866),
+			.border = rgb(0x4f76c8), .borderSubtle = rgb(0x2f55a8), .borderStrong = rgb(0x5f8be0),
+			.accentFg = rgb(0x06204f),
+		}
+		: CBasePalette{
+			.windowBg = rgb(0xeef4ec), .surface = rgb(0xeef4ec), .surfaceAlt = rgb(0xdfeadb),
+			.text = rgb(0x17324d), .textDim = rgb(0x52685e),
+			.button = rgb(0xeef4ec),
+			.accent = rgb(0x1e5aa8),
+			.selectionBg = rgb(0xfbe3c8), .selectionFg = rgb(0xa3470f),
+			.border = rgb(0x9cc0a1), .borderSubtle = rgb(0xc9dec8), .borderStrong = rgb(0x6f9a78),
+			.accentFg = rgb(0xffffff),
+		};
+
 	Theme theme = flatMonospaceTheme(QStringLiteral("Blueprint"), dark, palette);
 	theme.fileList.rowBandColor = ColorUtils::mix(palette.surface, palette.surfaceAlt, 0.5f);
 	theme.fileList.rowsPerBand = 5;
@@ -337,10 +385,28 @@ constexpr char kLedgerStyleSheet[] = R"(
 	#CMainWindow > #centralwidget > QComboBox { background: transparent; border: none; border-bottom: 1px solid @text@; border-radius: 0; }
 )";
 
-// Ledger in one polarity: everything but the palette is shared.
+// Ledger in either polarity: everything but the palette is shared.
 // The row hairlines take the palette's borderSubtle, which must be authored: the palette is not resolved yet.
-[[nodiscard]] Theme ledgerTheme(const bool dark, const CBasePalette& palette)
+[[nodiscard]] Theme ledgerTheme(const bool dark)
 {
+	const CBasePalette palette = dark
+		? CBasePalette{
+			.windowBg = rgb(0x1a1916), .surface = rgb(0x1a1916), .surfaceAlt = rgb(0x24221e),
+			.text = rgb(0xece7dd), .textDim = rgb(0x9a9488),
+			.button = rgb(0x1a1916),
+			.accent = rgb(0xe9a752),
+			.selectionBg = rgb(0x3a2f20), .selectionFg = rgb(0xf2bd74),
+			.border = rgb(0x36332d), .borderSubtle = rgb(0x2a2824),
+		}
+		: CBasePalette{
+			.windowBg = rgb(0xffffff), .surface = rgb(0xffffff), .surfaceAlt = rgb(0xf3f5f8),
+			.text = rgb(0x161a22), .textDim = rgb(0x5a6372),
+			.button = rgb(0xffffff),
+			.accent = rgb(0x1d4ed8),
+			.selectionBg = rgb(0xedf1fc), .selectionFg = rgb(0x1d4ed8),
+			.border = rgb(0xd9dde5), .borderSubtle = rgb(0xe6e9ee),
+		};
+
 	return {
 		.name = QStringLiteral("Ledger"),
 		.dark = dark,
@@ -389,71 +455,21 @@ void applySelectedTheme()
 const std::vector<Theme>& allThemes()
 {
 	static const std::vector<Theme> themes{
-		{
-			.name = QStringLiteral("Cobalt"),
-			.dark = true,
-			.palette = {
-				.windowBg = rgb(0x14161a), .surface = rgb(0x1d2026), .surfaceAlt = rgb(0x22262d),
-				.text = rgb(0xe4e7ec), .textDim = rgb(0x9aa3b2),
-				.button = rgb(0x262a32),
-				.accent = rgb(0x5b9dff),
-				.selectionBg = rgb(0x2e4363), .selectionFg = rgb(0xf2f5fa),
-				.border = rgb(0x2c313a),
-			},
-		},
-		// Listed before Cobalt's light variant: the first theme of a polarity is its default.
-		meadowTheme(),
-		{
-			.name = QStringLiteral("Cobalt"),
-			.dark = false,
-			.palette = {
-				.windowBg = rgb(0xeef0f4), .surface = rgb(0xffffff), .surfaceAlt = rgb(0xf5f6f9),
-				.text = rgb(0x171a20), .textDim = rgb(0x5b6472),
-				.button = rgb(0xf8f9fb),
-				.accent = rgb(0x1f5fd1),
-				.selectionBg = rgb(0xd7e2f7), .selectionFg = rgb(0x171a20),
-				.border = rgb(0xd5d9e0),
-			},
-		},
-		blueprintTheme(true, {
-			.windowBg = rgb(0x0a2158), .surface = rgb(0x0a2158), .surfaceAlt = rgb(0x16346f),
-			.text = rgb(0xd6e6ff), .textDim = rgb(0x9cbcf0),
-			.button = rgb(0x0a2158),
-			.accent = rgb(0x45d6e6),
-			.selectionBg = rgb(0x19507d), .selectionFg = rgb(0xffd866),
-			.border = rgb(0x4f76c8), .borderSubtle = rgb(0x2f55a8), .borderStrong = rgb(0x5f8be0),
-			.accentFg = rgb(0x06204f),
-		}),
-		blueprintTheme(false, {
-			.windowBg = rgb(0xeef4ec), .surface = rgb(0xeef4ec), .surfaceAlt = rgb(0xdfeadb),
-			.text = rgb(0x17324d), .textDim = rgb(0x52685e),
-			.button = rgb(0xeef4ec),
-			.accent = rgb(0x1e5aa8),
-			.selectionBg = rgb(0xfbe3c8), .selectionFg = rgb(0xa3470f),
-			.border = rgb(0x9cc0a1), .borderSubtle = rgb(0xc9dec8), .borderStrong = rgb(0x6f9a78),
-			.accentFg = rgb(0xffffff),
-		}),
-		ledgerTheme(true, {
-			.windowBg = rgb(0x1a1916), .surface = rgb(0x1a1916), .surfaceAlt = rgb(0x24221e),
-			.text = rgb(0xece7dd), .textDim = rgb(0x9a9488),
-			.button = rgb(0x1a1916),
-			.accent = rgb(0xe9a752),
-			.selectionBg = rgb(0x3a2f20), .selectionFg = rgb(0xf2bd74),
-			.border = rgb(0x36332d), .borderSubtle = rgb(0x2a2824),
-		}),
-		ledgerTheme(false, {
-			.windowBg = rgb(0xffffff), .surface = rgb(0xffffff), .surfaceAlt = rgb(0xf3f5f8),
-			.text = rgb(0x161a22), .textDim = rgb(0x5a6372),
-			.button = rgb(0xffffff),
-			.accent = rgb(0x1d4ed8),
-			.selectionBg = rgb(0xedf1fc), .selectionFg = rgb(0x1d4ed8),
-			.border = rgb(0xd9dde5), .borderSubtle = rgb(0xe6e9ee),
-		}),
+		// Dark; the first is the default
+		cobaltTheme(true),
+		blueprintTheme(true),
+		ledgerTheme(true),
 		duskTheme(),
-		greenbarTheme(),
 		departuresTheme(),
-		notebookTheme(),
 		arcadeTheme(),
+
+		// Light; the first is the default
+		meadowTheme(),
+		cobaltTheme(false),
+		blueprintTheme(false),
+		ledgerTheme(false),
+		greenbarTheme(),
+		notebookTheme(),
 	};
 	return themes;
 }
