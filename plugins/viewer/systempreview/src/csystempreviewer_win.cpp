@@ -3,6 +3,7 @@
 
 // Submodule includes
 #include "assert/advanced_assert.h"
+#include "system/shellidlist.hpp"
 #include "utility/on_scope_exit.hpp"
 
 
@@ -20,6 +21,7 @@ DISABLE_COMPILER_WARNINGS
 RESTORE_COMPILER_WARNINGS
 
 #include <Windows.h>
+#include <ShlObj.h> // ILFree
 #include <ShObjIdl.h>
 #include <Shlwapi.h>
 #include <wrl/client.h>
@@ -174,7 +176,15 @@ static HRESULT initializeHandler(IPreviewHandler& handler, const QString& path)
 	if (ComPtr<IInitializeWithItem> withItem; SUCCEEDED(handler.QueryInterface(IID_PPV_ARGS(&withItem))))
 	{
 		ComPtr<IShellItem> item;
-		const HRESULT created = ::SHCreateItemFromParsingName(nativePathW, nullptr, IID_PPV_ARGS(&item));
+		HRESULT created = ::SHCreateItemFromParsingName(nativePathW, nullptr, IID_PPV_ARGS(&item));
+		if (FAILED(created))
+		{
+			if (const PIDLIST_ABSOLUTE idList = simpleParsedIdList(nativePathW))
+			{
+				created = ::SHCreateItemFromIDList(idList, IID_PPV_ARGS(&item));
+				::ILFree(idList);
+			}
+		}
 		return SUCCEEDED(created) ? withItem->Initialize(item.Get(), STGM_READ) : created;
 	}
 
