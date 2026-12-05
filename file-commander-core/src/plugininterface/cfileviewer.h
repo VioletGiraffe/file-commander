@@ -26,7 +26,8 @@ public:
 	// Replaces the displayed file, keeping the user's view settings (zoom, delimiter, wrap...).
 	// False on an unreadable or unsupported file: the error is then shown in place of the content.
 	bool loadFile(const QString& path);
-	// Releases any handle on the loaded file, keeping its content displayed: called before the host deletes, moves or renames it.
+	// Releases any handle on the loaded file: called before the host deletes, moves or renames it.
+	// Keeps the content displayed where the viewer can; a viewer that cannot shows that the file was closed.
 	virtual void closeFile() {}
 
 	// A hosting window lists them in its File menu; the context menu lists them above the menus.

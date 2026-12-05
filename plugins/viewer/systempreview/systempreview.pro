@@ -1,0 +1,38 @@
+TEMPLATE = lib
+TARGET   = plugin_systempreview
+
+QT = core gui widgets
+
+include(../../../global.pri)
+
+Release:OUTPUT_DIR=release
+Debug:OUTPUT_DIR=debug
+
+DESTDIR = ../../../bin/$${OUTPUT_DIR}
+OBJECTS_DIR = ../../../build/$${OUTPUT_DIR}/$${TARGET}
+MOC_DIR     = ../../../build/$${OUTPUT_DIR}/$${TARGET}
+UI_DIR      = ../../../build/$${OUTPUT_DIR}/$${TARGET}
+RCC_DIR     = ../../../build/$${OUTPUT_DIR}/$${TARGET}
+
+INCLUDEPATH += \
+	../../../cpputils \
+	../../../cpp-template-utils \
+	$$PWD/src/
+
+DEFINES += PLUGIN_MODULE
+
+LIBS += -L$${DESTDIR} -lcpputils
+win*: LIBS += -ladvapi32 -lole32 -lshell32 -lshlwapi -luser32
+include(../../../file-commander-core/pluginapi.pri)
+
+HEADERS += \
+	src/csystempreviewer.h \
+	src/csystempreviewplugin.h \
+	src/csystempreviewviewer.h
+
+SOURCES += \
+	src/csystempreviewplugin.cpp \
+	src/csystempreviewviewer.cpp
+
+# CSystemPreviewer, one implementation per platform
+win*: SOURCES += src/csystempreviewer_win.cpp

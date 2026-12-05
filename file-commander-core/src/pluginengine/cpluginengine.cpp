@@ -121,7 +121,9 @@ CFileCommanderViewerPlugin* CPluginEngine::viewerForFile(const QString& path, co
 	qInfo() << "Selecting a viewer plugin for" << path;
 	qInfo() << "File type:" << type.name() << ", aliases:" << type.aliases();
 
-	// The text viewer is omnivorous (its canViewFile accepts any file), so it must not shadow a specialized viewer: defer any text-category viewer and use it only if nothing more specific claims the file. This keeps selection independent of _plugins order.
+	// The fallback categories claim broadly, so they must not shadow a more specific viewer: they are used only when nothing more
+	// specific claims the file. This keeps selection independent of _plugins order.
+	CFileCommanderViewerPlugin* systemPreviewFallback = nullptr;
 	CFileCommanderViewerPlugin* textFallback = nullptr;
 	for (const auto& plugin : _plugins)
 	{
@@ -140,6 +142,14 @@ CFileCommanderViewerPlugin* CPluginEngine::viewerForFile(const QString& path, co
 		if (!viewer->canViewFile(path, type))
 			continue;
 
+		if (category == ViewerCategory::SystemPreview)
+		{
+			if (!systemPreviewFallback)
+				systemPreviewFallback = viewer;
+
+			continue;
+		}
+
 		if (category == ViewerCategory::Text)
 		{
 			if (!textFallback)
@@ -152,11 +162,9 @@ CFileCommanderViewerPlugin* CPluginEngine::viewerForFile(const QString& path, co
 		return viewer;
 	}
 
-	if (textFallback)
-	{
-		qInfo() << textFallback->name() << "selected";
-		return textFallback;
-	}
+	CFileCommanderViewerPlugin* const fallback = systemPreviewFallback ? systemPreviewFallback : textFallback;
+	if (fallback)
+		qInfo() << fallback->name() << "selected";
 
-	return nullptr;
+	return fallback;
 }

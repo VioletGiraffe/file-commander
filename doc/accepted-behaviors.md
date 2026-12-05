@@ -84,6 +84,9 @@ invalidates the reason given.
   fail.
 - Search views, and flattened views their watch does not keep current, refresh after a context menu verb ran; a verb
   whose handler finishes asynchronously can complete after that refresh, and its changes show at the next one.
+- The system preview viewer shows "The file was closed" after a delete or rename the user cancels: the app closes the
+  viewed file before asking, and a preview handler releases its file only by unloading. The preview returns when the
+  cursor moves or on F5.
 
 ## Locking
 

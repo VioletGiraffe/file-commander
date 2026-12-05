@@ -47,7 +47,7 @@ window (F3) or in a file panel (quick view). The widget never learns which, so:
   below that menu's items: `appendViewerMenus()`.
 - Dialogs are parented to the widget, and window decoration goes on it too: the F3 frame follows `windowIconChanged`.
 - `closeFile()` precedes deleting, moving or renaming the viewed file or a folder holding it; a viewer that keeps its
-  file open releases it there.
+  file open releases it there, keeping the content displayed if it can.
 
 ## Proxy and tab visibility
 
@@ -69,9 +69,12 @@ cannot proceed until it returns. Copy only the data that must outlive the callba
 `CPluginEngine::loadPlugins()` discovers platform libraries beside the application, skips symlinks, resolves the
 factory, and retains both plugin and library objects. Consult the implementation for filename patterns.
 
-Automatic viewer selection asks each viewer's `canViewFile()`. The text viewer accepts essentially any file, so its
-well-known `ViewerCategory::Text` is held as a fallback until specialized viewers have declined. Shift+F3 restricts
-selection to that category. Preserve this ordering; plugin discovery order is not a priority mechanism.
+Automatic viewer selection asks each viewer's `canViewFile()`, in three tiers:
+1. Specialized viewers.
+2. `ViewerCategory::SystemPreview`: the OS's previewers, which claim formats the specialized viewers also claim.
+3. `ViewerCategory::Text`: accepts essentially any file. Shift+F3 restricts selection to this category.
+
+Preserve this ordering; plugin discovery order is not a priority mechanism.
 
 ## WCX status
 

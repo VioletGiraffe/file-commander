@@ -164,6 +164,8 @@ Shortcuts are given for Windows and Linux; on macOS, use Cmd in place of Ctrl.
     order. The row numbers always show each row's line in the file.
   - Lines starting with `#` are treated as comments and listed in a side pane. F8 / Shift+F8 jump to the next /
     previous comment.
+- **System previews** (Windows): F3 and quick view show other files in the previewers that Explorer's preview pane
+  uses, for example Office documents and PDF files. Which formats are covered depends on the programs installed.
 
 ## Text editor
 

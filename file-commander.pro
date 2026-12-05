@@ -34,3 +34,11 @@ fcterm.depends = tvision file_commander_core fileoperations thin_io cpputils
 
 qt_app.subdir  = qt-app
 qt_app.depends = pluginapi file_commander_core fileoperations fileoperationsui qtutils code_editor ksyntaxhighlighting imageviewerplugin textviewerplugin csvviewerplugin autoupdater image-processing thin_io cpputils
+
+# The operating system's previewers: implemented on Windows only
+win*{
+	SUBDIRS += systempreviewplugin
+	systempreviewplugin.subdir = plugins/viewer/systempreview
+	systempreviewplugin.depends = pluginapi file_commander_core fileoperations thin_io cpputils
+	qt_app.depends += systempreviewplugin
+}

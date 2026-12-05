@@ -41,7 +41,7 @@ public:
 	[[nodiscard]] std::vector<std::vector<CPluginProxy::MenuTree>> toolMenuEntries() const;
 
 	// Null for an empty path and for a file no viewer accepts.
-	// An empty requiredCategory matches any viewer (auto-detect by file type, with the text viewer as fallback); a non-empty one restricts to viewers of that category().
+	// An empty requiredCategory matches any viewer, in the order ViewerCategory states; a non-empty one restricts to viewers of that category().
 	[[nodiscard]] CFileCommanderViewerPlugin* viewerForFile(const QString& path, const QString& requiredCategory = {}) const;
 
 private:

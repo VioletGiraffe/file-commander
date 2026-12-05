@@ -1,0 +1,597 @@
+#include "csystempreviewer.h"
+
+
+// Submodule includes
+#include "assert/advanced_assert.h"
+
+
+DISABLE_COMPILER_WARNINGS
+#include <QAbstractNativeEventFilter>
+#include <QAction>
+#include <QCoreApplication>
+#include <QDir>
+#include <QEvent>
+#include <QFileInfo>
+#include <QKeySequence>
+#include <QShortcut>
+#include <QVBoxLayout>
+RESTORE_COMPILER_WARNINGS
+
+#include <Windows.h>
+#include <ShObjIdl.h>
+#include <Shlwapi.h>
+#include <wrl/client.h>
+
+#include <algorithm>
+#include <iterator>
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
+
+using Microsoft::WRL::ComPtr;
+
+// Hosts the preview handler registered for the file's type, inside this process.
+// While a handler window has the focus, the keys of the hosting window's shortcuts go to the app, and every other key to the handler.
+struct CSystemPreviewer::Impl final : public QObject, private QAbstractNativeEventFilter
+{
+	class Frame;
+
+	explicit Impl(CSystemPreviewer& previewer);
+	~Impl() override;
+
+	QString load(const QString& path);
+	void unload();
+
+	// A key the handler passes back to its frame. True if the app takes it.
+	bool takeKeyFromHandler(const MSG& message);
+
+	bool eventFilter(QObject* watched, QEvent* event) override;
+	bool nativeEventFilter(const QByteArray& eventType, void* message, qintptr* result) override;
+
+	void updatePreviewRect();
+
+	// Replaces the accelerator table with the shortcuts that can fire while the previewer has the focus
+	void collectHostAccelerators();
+	[[nodiscard]] bool isHostAccelerator(const MSG& message) const;
+	// Gives the previewer Qt's focus and posts the key to Qt
+	void returnKeyToApp(const MSG& message);
+
+	// Keys reach Qt only through its own windows
+	void moveFocusOutOfPreview() const;
+	[[nodiscard]] bool isInPreview(HWND window) const;
+
+	struct ComApartment {
+		ComApartment() noexcept;
+		~ComApartment();
+		const bool initialized;
+	};
+
+	// Declared first, destroyed last: the COM objects below are released before COM is uninitialized
+	ComApartment _comApartment;
+
+	CSystemPreviewer& _previewer;
+	// A native widget makes its siblings native, and through them its ancestors: the host is the previewer's only child
+	QWidget* _previewHost = nullptr; // Native, with alien ancestors: the handler's windows are its children
+
+	ComPtr<IPreviewHandler> _handler;
+	ComPtr<Frame> _frame;
+	std::vector<ACCEL> _hostAccelerators;
+	HACCEL _hostAcceleratorTable = nullptr;
+};
+
+// The handler's site: takes back the keys the handler does not use
+class CSystemPreviewer::Impl::Frame final : public IPreviewHandlerFrame
+{
+public:
+	explicit Frame(Impl& impl) noexcept : _impl{ &impl } {}
+
+	// A handler may keep its site past the previewer's lifetime
+	void detach() noexcept { _impl = nullptr; }
+
+	void setAccelerators(const HACCEL table, const UINT count) noexcept
+	{
+		_accelerators = table;
+		_acceleratorCount = count;
+	}
+
+	HRESULT STDMETHODCALLTYPE QueryInterface(REFIID iid, void** object) override
+	{
+		if (!object)
+			return E_POINTER;
+
+		if (iid != __uuidof(IUnknown) && iid != __uuidof(IPreviewHandlerFrame))
+		{
+			*object = nullptr;
+			return E_NOINTERFACE;
+		}
+
+		*object = static_cast<IPreviewHandlerFrame*>(this);
+		AddRef();
+		return S_OK;
+	}
+
+	ULONG STDMETHODCALLTYPE AddRef() override
+	{
+		return static_cast<ULONG>(::InterlockedIncrement(&_refCount));
+	}
+
+	ULONG STDMETHODCALLTYPE Release() override
+	{
+		const LONG count = ::InterlockedDecrement(&_refCount);
+		if (count == 0)
+			delete this;
+
+		return static_cast<ULONG>(count);
+	}
+
+	HRESULT STDMETHODCALLTYPE GetWindowContext(PREVIEWHANDLERFRAMEINFO* info) override
+	{
+		if (!info)
+			return E_POINTER;
+
+		info->haccel = _accelerators;
+		info->cAccelEntries = _acceleratorCount;
+		return S_OK;
+	}
+
+	HRESULT STDMETHODCALLTYPE TranslateAccelerator(MSG* message) override
+	{
+		return message && _impl && _impl->takeKeyFromHandler(*message) ? S_OK : S_FALSE;
+	}
+
+private:
+	Impl* _impl;
+	HACCEL _accelerators = nullptr;
+	UINT _acceleratorCount = 0;
+	LONG _refCount = 1;
+};
+
+// Windows' text previewer: it also claims binary formats, and the text viewer shows text better
+static constexpr CLSID WindowsTextPreviewer{ 0x1531d583, 0x8375, 0x4d3f, { 0xb5, 0xfb, 0xd2, 0x3b, 0xbd, 0x16, 0x9f, 0x22 } };
+
+static HRESULT initializeHandler(IPreviewHandler& handler, const QString& path)
+{
+	const QString nativePath = QDir::toNativeSeparators(path);
+	const auto* nativePathW = reinterpret_cast<const wchar_t*>(nativePath.utf16());
+
+	if (ComPtr<IInitializeWithStream> withStream; SUCCEEDED(handler.QueryInterface(IID_PPV_ARGS(&withStream))))
+	{
+		ComPtr<IStream> stream;
+		const HRESULT opened = ::SHCreateStreamOnFileEx(nativePathW, STGM_READ | STGM_SHARE_DENY_NONE, FILE_ATTRIBUTE_NORMAL, FALSE, nullptr, &stream);
+		return SUCCEEDED(opened) ? withStream->Initialize(stream.Get(), STGM_READ) : opened;
+	}
+
+	if (ComPtr<IInitializeWithItem> withItem; SUCCEEDED(handler.QueryInterface(IID_PPV_ARGS(&withItem))))
+	{
+		ComPtr<IShellItem> item;
+		const HRESULT created = ::SHCreateItemFromParsingName(nativePathW, nullptr, IID_PPV_ARGS(&item));
+		return SUCCEEDED(created) ? withItem->Initialize(item.Get(), STGM_READ) : created;
+	}
+
+	if (ComPtr<IInitializeWithFile> withFile; SUCCEEDED(handler.QueryInterface(IID_PPV_ARGS(&withFile))))
+		return withFile->Initialize(nativePathW, STGM_READ);
+
+	return E_NOINTERFACE;
+}
+
+static void applyColors(IPreviewHandler& handler, const QPalette& palette)
+{
+	ComPtr<IPreviewHandlerVisuals> visuals;
+	if (FAILED(handler.QueryInterface(IID_PPV_ARGS(&visuals))))
+		return;
+
+	const auto colorRef = [](const QColor& color) { return RGB(color.red(), color.green(), color.blue()); };
+	visuals->SetBackgroundColor(colorRef(palette.color(QPalette::Base)));
+	visuals->SetTextColor(colorRef(palette.color(QPalette::Text)));
+}
+
+// Adds FSHIFT to flags where the layout types the key with Shift
+static std::optional<WORD> virtualKeyOf(const Qt::Key key, const bool keypad, BYTE& flags)
+{
+	if (keypad)
+	{
+		if (key >= Qt::Key_0 && key <= Qt::Key_9)
+			return static_cast<WORD>(VK_NUMPAD0 + (key - Qt::Key_0));
+
+		switch (key)
+		{
+		case Qt::Key_Plus: return VK_ADD;
+		case Qt::Key_Minus: return VK_SUBTRACT;
+		case Qt::Key_Asterisk: return VK_MULTIPLY;
+		case Qt::Key_Slash: return VK_DIVIDE;
+		case Qt::Key_Period: return VK_DECIMAL;
+		default: break; // Enter and the navigation keys share their virtual keys with the main keyboard's
+		}
+	}
+
+	// Qt's codes for letters and digits are their virtual keys
+	if ((key >= Qt::Key_A && key <= Qt::Key_Z) || (key >= Qt::Key_0 && key <= Qt::Key_9))
+		return static_cast<WORD>(key);
+
+	if (key >= Qt::Key_F1 && key <= Qt::Key_F24)
+		return static_cast<WORD>(VK_F1 + (key - Qt::Key_F1));
+
+	switch (key)
+	{
+	case Qt::Key_Escape: return VK_ESCAPE;
+	case Qt::Key_Tab: return VK_TAB;
+	case Qt::Key_Backtab:
+		flags |= FSHIFT;
+		return VK_TAB;
+	case Qt::Key_Backspace: return VK_BACK;
+	case Qt::Key_Return:
+	case Qt::Key_Enter: return VK_RETURN;
+	case Qt::Key_Insert: return VK_INSERT;
+	case Qt::Key_Delete: return VK_DELETE;
+	case Qt::Key_Home: return VK_HOME;
+	case Qt::Key_End: return VK_END;
+	case Qt::Key_PageUp: return VK_PRIOR;
+	case Qt::Key_PageDown: return VK_NEXT;
+	case Qt::Key_Left: return VK_LEFT;
+	case Qt::Key_Up: return VK_UP;
+	case Qt::Key_Right: return VK_RIGHT;
+	case Qt::Key_Down: return VK_DOWN;
+	case Qt::Key_Space: return VK_SPACE;
+	default: break;
+	}
+
+	// Punctuation: its key depends on the keyboard layout
+	if (key > Qt::Key_Space && key <= Qt::Key_AsciiTilde)
+	{
+		const SHORT scan = ::VkKeyScanW(static_cast<wchar_t>(key));
+		if (scan == -1 || (HIBYTE(scan) & 6) != 0) // Absent from the layout, or typed with Ctrl or Alt
+			return {};
+
+		if ((HIBYTE(scan) & 1) != 0)
+			flags |= FSHIFT;
+
+		return LOBYTE(scan);
+	}
+
+	return {};
+}
+
+static std::optional<ACCEL> acceleratorOf(const QKeyCombination combination)
+{
+	const Qt::KeyboardModifiers modifiers = combination.keyboardModifiers();
+	if (modifiers.testFlag(Qt::MetaModifier)) // The Windows key
+		return {};
+
+	BYTE flags = FVIRTKEY;
+	if (modifiers.testFlag(Qt::ControlModifier))
+		flags |= FCONTROL;
+	if (modifiers.testFlag(Qt::ShiftModifier))
+		flags |= FSHIFT;
+	if (modifiers.testFlag(Qt::AltModifier))
+		flags |= FALT;
+
+	const auto key = virtualKeyOf(combination.key(), modifiers.testFlag(Qt::KeypadModifier), flags);
+	if (!key)
+		return {};
+
+	return ACCEL{ .fVirt = flags, .key = *key, .cmd = 0 };
+}
+
+// Whether a shortcut with this context, added to these objects, can fire while the focus is in focusWidget
+static bool canFireWithFocusIn(const QWidget& focusWidget, const Qt::ShortcutContext context, const QList<QObject*>& owners)
+{
+	if (context == Qt::WindowShortcut || context == Qt::ApplicationShortcut)
+		return true;
+
+	return std::any_of(owners.cbegin(), owners.cend(), [&](const QObject* owner) {
+		const auto* widget = qobject_cast<const QWidget*>(owner);
+		return widget && (widget == &focusWidget || (context == Qt::WidgetWithChildrenShortcut && widget->isAncestorOf(&focusWidget)));
+	});
+}
+
+CSystemPreviewer::Impl::ComApartment::ComApartment() noexcept :
+	initialized{ SUCCEEDED(::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED)) }
+{
+}
+
+// Each successful init, S_FALSE included, needs an uninit
+CSystemPreviewer::Impl::ComApartment::~ComApartment()
+{
+	if (initialized)
+		::CoUninitialize();
+}
+
+CSystemPreviewer::Impl::Impl(CSystemPreviewer& previewer) :
+	_previewer{ previewer },
+	_previewHost{ new QWidget(&previewer) }
+{
+	_previewHost->setAttribute(Qt::WA_DontCreateNativeAncestors);
+	_previewHost->setAttribute(Qt::WA_NativeWindow);
+	_previewHost->installEventFilter(this);
+
+	auto* layout = new QVBoxLayout(&previewer);
+	layout->setContentsMargins({});
+	layout->addWidget(_previewHost);
+	_previewHost->hide();
+
+	_frame.Attach(new Frame{ *this });
+	QCoreApplication::instance()->installNativeEventFilter(this);
+}
+
+CSystemPreviewer::Impl::~Impl()
+{
+	unload();
+	_previewHost->removeEventFilter(this);
+	_frame->detach();
+	if (_hostAcceleratorTable)
+		::DestroyAcceleratorTable(_hostAcceleratorTable);
+}
+
+// Empty when the file's extension has no preview handler that this previewer can use
+static std::optional<CLSID> previewHandlerFor(const QString& path)
+{
+	const QString suffix = QFileInfo(path).suffix();
+	if (suffix.isEmpty())
+		return {};
+
+	wchar_t interfaceId[39]; // A GUID in braces
+	if (::StringFromGUID2(__uuidof(IPreviewHandler), interfaceId, static_cast<int>(std::size(interfaceId))) == 0)
+		return {};
+
+	const QString extension = '.' + suffix;
+	wchar_t handlerId[39];
+	DWORD handlerIdSize = static_cast<DWORD>(std::size(handlerId));
+	if (FAILED(::AssocQueryStringW(ASSOCF_NONE, ASSOCSTR_SHELLEXTENSION, reinterpret_cast<const wchar_t*>(extension.utf16()), interfaceId, handlerId, &handlerIdSize)))
+		return {};
+
+	CLSID handler{};
+	if (FAILED(::CLSIDFromString(handlerId, &handler)) || handler == WindowsTextPreviewer)
+		return {};
+
+	// Loads only in this process: a handler registered for 32-bit processes alone runs in Explorer's 32-bit preview host
+	const std::wstring serverKey = L"CLSID\\" + std::wstring{ handlerId } + L"\\InprocServer32";
+	if (::RegGetValueW(HKEY_CLASSES_ROOT, serverKey.c_str(), nullptr, RRF_RT_ANY, nullptr, nullptr, nullptr) != ERROR_SUCCESS)
+		return {};
+
+	return handler;
+}
+
+bool CSystemPreviewer::Impl::takeKeyFromHandler(const MSG& message)
+{
+	if (message.message != WM_KEYDOWN && message.message != WM_SYSKEYDOWN)
+		return false;
+
+	// A handler passes back Tab and Shift+Tab to move the focus out of the preview
+	if (message.wParam != VK_TAB && !isHostAccelerator(message))
+		return false;
+
+	returnKeyToApp(message);
+	return true;
+}
+
+bool CSystemPreviewer::Impl::eventFilter(QObject* watched, QEvent* event)
+{
+	if (watched == _previewHost && (event->type() == QEvent::Resize || event->type() == QEvent::DevicePixelRatioChange))
+		updatePreviewRect();
+
+	return QObject::eventFilter(watched, event);
+}
+
+bool CSystemPreviewer::Impl::nativeEventFilter(const QByteArray& eventType, void* message, qintptr* /*result*/)
+{
+	// Every queued message Qt's event loop takes passes here, the handler's windows' too
+	if (!_handler || eventType != "windows_generic_MSG")
+		return false;
+
+	MSG& msg = *static_cast<MSG*>(message);
+	switch (msg.message)
+	{
+	case WM_LBUTTONDOWN:
+	case WM_RBUTTONDOWN:
+	case WM_MBUTTONDOWN:
+	case WM_XBUTTONDOWN:
+		// Qt does not see clicks in the handler's windows, so its focus follows them here
+		if (isInPreview(msg.hwnd) && !_previewer.hasFocus())
+			_previewer.setFocus(Qt::MouseFocusReason);
+
+		return false;
+	case WM_KEYDOWN:
+	case WM_SYSKEYDOWN:
+		if (!isInPreview(msg.hwnd))
+			return false;
+
+		if (isHostAccelerator(msg))
+		{
+			returnKeyToApp(msg);
+			return true;
+		}
+
+		// The handler's own accelerators; any other key goes on to its window
+		return _handler->TranslateAccelerator(&msg) == S_OK;
+	default:
+		return false;
+	}
+}
+
+QString CSystemPreviewer::Impl::load(const QString& path)
+{
+	const auto failure = [](const HRESULT result) {
+		return CSystemPreviewer::tr("The previewer could not show this file (error 0x%1)").arg(static_cast<quint32>(result), 8, 16, QLatin1Char('0'));
+	};
+	assert_and_return_r(!_handler, failure(E_UNEXPECTED));
+
+	const auto handlerId = previewHandlerFor(path);
+	if (!handlerId)
+		return failure(REGDB_E_CLASSNOTREG);
+
+	ComPtr<IPreviewHandler> handler;
+	HRESULT result = ::CoCreateInstance(*handlerId, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&handler));
+	if (SUCCEEDED(result))
+		result = initializeHandler(*handler.Get(), path);
+
+	if (FAILED(result))
+		return failure(result);
+
+	collectHostAccelerators();
+	ComPtr<IObjectWithSite> site;
+	if (SUCCEEDED(handler.As(&site)))
+		site->SetSite(_frame.Get());
+
+	applyColors(*handler.Get(), _previewer.palette());
+	_previewHost->show();
+
+	const auto host = reinterpret_cast<HWND>(_previewHost->winId());
+	RECT rect{};
+	::GetClientRect(host, &rect);
+
+	const HWND focusBeforePreview = ::GetFocus();
+	result = handler->SetWindow(host, &rect);
+	if (SUCCEEDED(result))
+		result = handler->DoPreview();
+
+	// Never takes the focus by itself: in quick view, the file list keeps it
+	if (focusBeforePreview && !isInPreview(focusBeforePreview) && isInPreview(::GetFocus()))
+		::SetFocus(focusBeforePreview);
+
+	if (FAILED(result))
+	{
+		handler->Unload();
+		if (site)
+			site->SetSite(nullptr);
+
+		_previewHost->hide();
+		return failure(result);
+	}
+
+	_handler = std::move(handler);
+	if (_previewer.hasFocus())
+		_handler->SetFocus();
+
+	return {};
+}
+
+void CSystemPreviewer::Impl::unload()
+{
+	if (!_handler)
+		return;
+
+	// Destroying the focused handler window would leave the keyboard focus nowhere
+	moveFocusOutOfPreview();
+	_handler->Unload();
+	if (ComPtr<IObjectWithSite> site; SUCCEEDED(_handler.As(&site)))
+		site->SetSite(nullptr);
+
+	_handler.Reset();
+	_previewHost->hide();
+}
+
+void CSystemPreviewer::Impl::updatePreviewRect()
+{
+	if (!_handler)
+		return;
+
+	RECT rect{};
+	::GetClientRect(reinterpret_cast<HWND>(_previewHost->winId()), &rect);
+	_handler->SetRect(&rect);
+}
+
+void CSystemPreviewer::Impl::collectHostAccelerators()
+{
+	_hostAccelerators.clear();
+	const auto append = [this](const QList<QKeySequence>& sequences) {
+		for (const QKeySequence& sequence : sequences)
+		{
+			if (sequence.count() != 1)
+				continue;
+
+			if (const auto accelerator = acceleratorOf(sequence[0]))
+				_hostAccelerators.push_back(*accelerator);
+		}
+	};
+
+	const QWidget* hostWindow = _previewer.window();
+	for (const QAction* action : hostWindow->findChildren<QAction*>())
+	{
+		if (canFireWithFocusIn(_previewer, action->shortcutContext(), action->associatedObjects()))
+			append(action->shortcuts());
+	}
+
+	for (const QShortcut* shortcut : hostWindow->findChildren<QShortcut*>())
+	{
+		if (canFireWithFocusIn(_previewer, shortcut->context(), { shortcut->parent() }))
+			append(shortcut->keys());
+	}
+
+	if (_hostAcceleratorTable)
+		::DestroyAcceleratorTable(_hostAcceleratorTable);
+
+	_hostAcceleratorTable = _hostAccelerators.empty() ? nullptr : ::CreateAcceleratorTableW(_hostAccelerators.data(), static_cast<int>(_hostAccelerators.size()));
+	_frame->setAccelerators(_hostAcceleratorTable, _hostAcceleratorTable ? static_cast<UINT>(_hostAccelerators.size()) : 0);
+}
+
+bool CSystemPreviewer::Impl::isHostAccelerator(const MSG& message) const
+{
+	BYTE flags = FVIRTKEY;
+	if (::GetKeyState(VK_CONTROL) < 0)
+		flags |= FCONTROL;
+	if (::GetKeyState(VK_SHIFT) < 0)
+		flags |= FSHIFT;
+	if (::GetKeyState(VK_MENU) < 0)
+		flags |= FALT;
+
+	const auto key = static_cast<WORD>(message.wParam);
+	return std::any_of(_hostAccelerators.cbegin(), _hostAccelerators.cend(), [&](const ACCEL& accelerator) {
+		return accelerator.key == key && accelerator.fVirt == flags;
+	});
+}
+
+void CSystemPreviewer::Impl::returnKeyToApp(const MSG& message)
+{
+	_previewer.setFocus(Qt::OtherFocusReason); // Qt sends a key to its focus widget
+	::PostMessageW(reinterpret_cast<HWND>(_previewer.window()->winId()), message.message, message.wParam, message.lParam);
+}
+
+void CSystemPreviewer::Impl::moveFocusOutOfPreview() const
+{
+	if (isInPreview(::GetFocus()))
+		::SetFocus(reinterpret_cast<HWND>(_previewer.window()->winId()));
+}
+
+bool CSystemPreviewer::Impl::isInPreview(const HWND window) const
+{
+	const auto host = reinterpret_cast<HWND>(_previewHost->internalWinId());
+	return window && host && ::IsChild(host, window);
+}
+
+
+CSystemPreviewer::CSystemPreviewer(QWidget* parent) :
+	QWidget(parent),
+	_impl{ std::make_unique<Impl>(*this) }
+{
+}
+
+CSystemPreviewer::~CSystemPreviewer() = default;
+
+bool CSystemPreviewer::canPreview(const QString& path)
+{
+	return previewHandlerFor(path).has_value();
+}
+
+QString CSystemPreviewer::load(const QString& path)
+{
+	return _impl->load(path);
+}
+
+void CSystemPreviewer::unload()
+{
+	_impl->unload();
+}
+
+void CSystemPreviewer::focusInEvent(QFocusEvent* event)
+{
+	QWidget::focusInEvent(event);
+	if (_impl->_handler)
+		_impl->_handler->SetFocus();
+}
+
+void CSystemPreviewer::focusOutEvent(QFocusEvent* event)
+{
+	QWidget::focusOutEvent(event);
+	_impl->moveFocusOutOfPreview();
+}

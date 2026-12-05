@@ -1,0 +1,37 @@
+#pragma once
+
+// Submodule includes
+#include "compiler/compiler_warnings_control.h"
+
+
+DISABLE_COMPILER_WARNINGS
+#include <QWidget>
+RESTORE_COMPILER_WARNINGS
+
+#include <memory>
+
+// The operating system's previewer for a file, shown in this widget.
+// Passes its Qt focus on to the previewer; a click into the previewer gives it Qt's focus.
+// Implemented per platform: csystempreviewer_<platform>.
+class CSystemPreviewer final : public QWidget
+{
+public:
+	explicit CSystemPreviewer(QWidget* parent);
+	~CSystemPreviewer() override;
+
+	// Whether the system has a previewer for the file that this widget can show
+	[[nodiscard]] static bool canPreview(const QString& path);
+
+	// Empty on success, otherwise the message for the user. Requires that nothing is loaded.
+	[[nodiscard]] QString load(const QString& path);
+	// Releases the file and clears the preview
+	void unload();
+
+protected:
+	void focusInEvent(QFocusEvent* event) override;
+	void focusOutEvent(QFocusEvent* event) override;
+
+private:
+	struct Impl;
+	std::unique_ptr<Impl> _impl;
+};
