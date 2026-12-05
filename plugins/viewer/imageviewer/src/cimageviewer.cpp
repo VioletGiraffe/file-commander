@@ -56,12 +56,13 @@ CImageViewer::CImageViewer(CPluginProxy& proxy) noexcept :
 	QAction* pauseAnimationAction = viewMenu->addAction(tr("Pause/resume &animation"), QKeySequence{ Qt::Key_Space }, _imageViewerWidget, &CImageViewerWidget::togglePause);
 	QAction* previousFrameAction = viewMenu->addAction(tr("Pre&vious frame"), QKeySequence{ Qt::Key_Left }, _imageViewerWidget, &CImageViewerWidget::stepToPreviousFrame);
 	QAction* nextFrameAction = viewMenu->addAction(tr("&Next frame"), QKeySequence{ Qt::Key_Right }, _imageViewerWidget, &CImageViewerWidget::stepToNextFrame);
-	// Resolved here rather than on load: an animation also ends on its own, and this is the only place the items are seen.
-	connect(viewMenu, &QMenu::aboutToShow, this, [this, pauseAnimationAction, previousFrameAction, nextFrameAction] {
-		const bool animated = _imageViewerWidget->isAnimated();
+	// Disabled only while the menu shows them, so that the shortcuts work on the next file: they do nothing without an animation
+	const auto enableAnimationActions = [=](const bool enabled) {
 		for (QAction* action : { pauseAnimationAction, previousFrameAction, nextFrameAction })
-			action->setEnabled(animated);
-	});
+			action->setEnabled(enabled);
+	};
+	connect(viewMenu, &QMenu::aboutToShow, this, [this, enableAnimationActions] { enableAnimationActions(_imageViewerWidget->isAnimated()); });
+	connect(viewMenu, &QMenu::aboutToHide, this, [enableAnimationActions] { enableAnimationActions(true); });
 	viewMenu->addSeparator();
 
 	QAction* showInfoStripAction = viewMenu->addAction(tr("Show the &info strip"), QKeySequence{ Qt::Key_I });
