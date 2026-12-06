@@ -69,31 +69,51 @@ CThumbnailProvider::~CThumbnailProvider()
 	_pendingRequests.clear();
 }
 
-QIcon CThumbnailProvider::thumbnailFor(const CFileSystemObject& object, const int pixelSize)
+// A new modification time makes a new key, so a changed file's old thumbnail is never shown
+[[nodiscard]] static uint64_t fileKeyOf(const CFileSystemObject& object)
+{
+	return wheathash64v(object.modificationTime(), object.hash());
+}
+
+QIcon CThumbnailProvider::cachedThumbnail(const CFileSystemObject& object, const int pixelSize)
+{
+	const QIcon* const cached = object.isFile() ? _thumbnailByKey.object(wheathash64v(pixelSize, fileKeyOf(object))) : nullptr;
+	return cached ? *cached : QIcon{};
+}
+
+void CThumbnailProvider::requestThumbnail(const CFileSystemObject& object, const int pixelSize)
 {
 #if defined _WIN32 || defined __APPLE__
 	if (!object.isFile() || pixelSize <= 0)
-		return {};
+		return;
 
-	const uint64_t fileKey = wheathash64v(object.modificationTime(), object.hash());
-	if (_filesWithoutThumbnail.contains(fileKey))
-		return {};
-
+	const uint64_t fileKey = fileKeyOf(object);
 	const uint64_t key = wheathash64v(pixelSize, fileKey);
-	if (const QIcon* const cached = _thumbnailByKey.object(key))
-		return *cached;
+	if (_filesWithoutThumbnail.contains(fileKey) || _thumbnailByKey.contains(key) || _requestedKeys.contains(key))
+		return;
 
 #ifdef _WIN32
 	if (!typeHasThumbnailProvider(object))
-		return {};
+		return;
 #endif
 
-	requestThumbnail(object, pixelSize, key, fileKey);
+	_requestedKeys.insert(key);
+	{
+		std::lock_guard locker{ _queueMutex };
+		_pendingRequests.push_back(Request{ object.fullAbsolutePath(), key, fileKey, object.hash(), pixelSize });
+		if (_pendingRequests.size() > maxPendingRequests)
+		{
+			// The oldest request is the one a scroll has most likely carried off screen already
+			_requestedKeys.erase(_pendingRequests.front().key);
+			_pendingRequests.pop_front();
+		}
+	}
+
+	_pool.enqueue([this] { makeNewestRequestedThumbnail(); });
 #else
 	(void)object;
 	(void)pixelSize;
 #endif
-	return {};
 }
 
 void CThumbnailProvider::dropCache()
@@ -130,25 +150,6 @@ bool CThumbnailProvider::typeHasThumbnailProvider(const CFileSystemObject& objec
 	return hasProvider;
 }
 #endif
-
-void CThumbnailProvider::requestThumbnail(const CFileSystemObject& object, const int pixelSize, const uint64_t key, const uint64_t fileKey)
-{
-	if (!_requestedKeys.insert(key).second)
-		return; // Already queued or being made
-
-	{
-		std::lock_guard locker{ _queueMutex };
-		_pendingRequests.push_back(Request{ object.fullAbsolutePath(), key, fileKey, object.hash(), pixelSize });
-		if (_pendingRequests.size() > maxPendingRequests)
-		{
-			// The oldest request is the one a scroll has most likely carried off screen already
-			_requestedKeys.erase(_pendingRequests.front().key);
-			_pendingRequests.pop_front();
-		}
-	}
-
-	_pool.enqueue([this] { makeNewestRequestedThumbnail(); });
-}
 
 void CThumbnailProvider::makeNewestRequestedThumbnail()
 {

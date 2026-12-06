@@ -71,7 +71,8 @@ Deferred styling work is in [styling-todo.md](styling-todo.md).
 
 Each side has one shared `CFileListView`. Every tab owns a `PanelTab` with its model, selection model, and saved
 column layout; the widget's unqualified model pointers alias the active tab's. The model holds the tab's thumbnail size,
-and activation sets the view's icon size from it.
+and activation sets the view's icon size from it. Painting only reads the thumbnail cache: a row shown without its
+thumbnail requests it if the panel still shows the row 150 ms later, so the rows a scroll passes request nothing.
 
 The tab bar, UI vector, and core tab list remain position-aligned, but cross-layer calls use the stable ID stored in
 tab data. Positions must be resolved again immediately before close or reorder operations.

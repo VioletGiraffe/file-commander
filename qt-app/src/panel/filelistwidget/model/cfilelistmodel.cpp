@@ -111,6 +111,18 @@ int CFileListModel::thumbnailSize() const noexcept
 	return _thumbnailSize;
 }
 
+void CFileListModel::requestThumbnail(const QModelIndex& index) const
+{
+	if (_thumbnailSize > 0 && _thumbnailProvider)
+		_thumbnailProvider->requestThumbnail(rowAt(index), thumbnailPixelSize());
+}
+
+// At the highest screen scale: sharp on every screen
+int CFileListModel::thumbnailPixelSize() const
+{
+	return qCeil(_thumbnailSize * qGuiApp->devicePixelRatio());
+}
+
 void CFileListModel::setRows(std::vector<CFileSystemObject> rows, QString listedFolder)
 {
 	_hashesReachedThroughLink.clear();
@@ -323,10 +335,12 @@ QVariant CFileListModel::data(const QModelIndex& index, int role) const
 
 		if (_thumbnailSize > 0 && _thumbnailProvider)
 		{
-			// At the highest screen scale: sharp on every screen
-			const QIcon thumbnail = _thumbnailProvider->thumbnailFor(row, qCeil(_thumbnailSize * qGuiApp->devicePixelRatio()));
+			const QIcon thumbnail = _thumbnailProvider->cachedThumbnail(row, thumbnailPixelSize());
 			if (!thumbnail.isNull())
 				return role == Qt::DecorationRole ? QVariant{ thumbnail } : QVariant{};
+
+			if (row.isFile())
+				emit thumbnailMissing(row.hash());
 		}
 
 		const CIconProvider::FileIcon icon = _iconProvider->bestAvailableIconFor(row, _thumbnailSize > 0 ? IconSize::Large : IconSize::Small);

@@ -91,6 +91,9 @@ static constexpr char activePanelProperty[] = "activePanel";
 // The inner line of a double frame is this far inside the outer one
 static constexpr int doubleFrameLineOffset = 3;
 
+// How long a row must stay on screen before it requests its thumbnail
+static constexpr int thumbnailDwellMs = 150;
+
 // Both lines and the gap between them included
 [[nodiscard]] static int flatFrameWidth(const Theme& theme)
 {
@@ -334,6 +337,21 @@ void CPanelWidget::stepThumbnailSize(const int steps)
 	setThumbnailSize(newPosition < 0 ? 0 : thumbnailSizes[(size_t)newPosition]);
 }
 
+void CPanelWidget::requestThumbnailAfterDwell(const qulonglong itemHash)
+{
+	if (!_rowsInThumbnailDwell.insert(itemHash).second)
+		return;
+
+	QTimer::singleShot(thumbnailDwellMs, this, [this, itemHash] {
+		_rowsInThumbnailDwell.erase(itemHash);
+		// The view is hidden while quick view takes the panel's place
+		const CFileListView* const view = ui->_list;
+		const QModelIndex index = _model->indexByHash(itemHash);
+		if (view->isVisible() && index.isValid() && view->visualRect(index).intersects(view->viewport()->rect()))
+			_model->requestThumbnail(index);
+	});
+}
+
 TabViewState CPanelWidget::viewStateOfTab(int index) const
 {
 	// A tab's stored layout is only refreshed when switching away from it, so for the active one the view's is newer.
@@ -414,6 +432,7 @@ int CPanelWidget::appendTab(const qulonglong tabId, const TabViewState& viewStat
 		return dropUrls(urls, action, destinationPath);
 	});
 	assert_r(connect(tab.model, &CFileListModel::itemEdited, this, &CPanelWidget::renameItem));
+	assert_r(connect(tab.model, &CFileListModel::thumbnailMissing, this, &CPanelWidget::requestThumbnailAfterDwell));
 	assert_r(connect(tab.model, &QAbstractItemModel::modelAboutToBeReset, ui->_list, &CFileListView::modelAboutToBeReset));
 	assert_r(connect(tab.model, &CFileListModel::sorted, ui->_list, [this](){
 		ui->_list->scrollTo(ui->_list->currentIndex());

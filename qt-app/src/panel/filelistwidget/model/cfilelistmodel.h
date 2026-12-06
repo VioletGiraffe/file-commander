@@ -64,6 +64,8 @@ public:
 	// The thumbnails' size in logical pixels; 0 shows the icons in their place. Where a file has no thumbnail, its icon is large.
 	void setThumbnailSize(int size);
 	[[nodiscard]] int thumbnailSize() const noexcept;
+	// Has the provider make the row's thumbnail; see thumbnailMissing()
+	void requestThumbnail(const QModelIndex& index) const;
 
 	// Below, a member with a namesake in SortedFileList has that namesake's contract
 
@@ -120,8 +122,11 @@ signals:
 	void itemEdited(qulonglong itemHash, QString newName);
 	// Emitted by every sort() call, including one that leaves the order as it was
 	void sorted();
+	// Emitted by every data() call for a file row whose thumbnail isn't cached: nothing requests it until requestThumbnail()
+	void thumbnailMissing(qulonglong itemHash) const;
 
 private:
+	[[nodiscard]] int thumbnailPixelSize() const;
 	void dropProvisionalDirSizes();
 	void emitSizeCellChanged(qulonglong hash); // Nothing for a hash no shown row has
 

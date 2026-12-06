@@ -8,10 +8,13 @@
 
 
 // Submodule includes
+#include "hash/hash_functors.hpp"
 #include "widgets/cglowunderlay.h"
 
 
 DISABLE_COMPILER_WARNINGS
+#include <3rdparty/ankerl/unordered_dense.h>
+
 #include <QItemSelection>
 #include <QPainterPath>
 #include <QPointer>
@@ -234,6 +237,8 @@ private:
 
 	// Ctrl+wheel: steps through thumbnailSizes, below the smallest of which the tab shows icons
 	void stepThumbnailSize(int steps);
+	// Requests the row's thumbnail if the row is still on screen after a dwell, so that the rows a scroll passes request nothing
+	void requestThumbnailAfterDwell(qulonglong itemHash);
 
 private:
 	CFileListFilterDialog          * _filterDialog = nullptr;
@@ -253,6 +258,7 @@ private:
 	bool                            _refillingList = false; // Stops currentItemChanged() from taking the refill's cursor moves for the user's
 	Panel                           _panelPosition = Panel::UnknownPanel;
 	int                             _ctrlWheelAngle = 0; // Ctrl+wheel rotation not yet taken as a step: a touchpad sends fractions of one
+	ankerl::unordered_dense::set<qulonglong, identity_hash> _rowsInThumbnailDwell; // By item hash
 	std::unique_ptr<CGlowUnderlay>  _frameGlow;
 	QTimer                        * _oldFrameHoldTimer = nullptr; // Active while the screen shows rows the model no longer holds
 	QTimer                        * _progressPollTimer = nullptr; // Active while a flattened listing or a folder size calculation is in progress

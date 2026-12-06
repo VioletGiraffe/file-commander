@@ -42,10 +42,11 @@ public:
 	CThumbnailProvider(const CThumbnailProvider&) = delete;
 	CThumbnailProvider& operator=(const CThumbnailProvider&) = delete;
 
-	// The file's thumbnail, fitting in a square of pixelSize device pixels, if it is cached. Otherwise null, and requested in the
-	// background: listeners hear when it arrives. Null without a request for a folder, for a file known to have no thumbnail,
-	// and on Windows for a type without a thumbnail provider.
-	[[nodiscard]] QIcon thumbnailFor(const CFileSystemObject& object, int pixelSize);
+	// The file's thumbnail, fitting in a square of pixelSize device pixels, if it is cached; otherwise null
+	[[nodiscard]] QIcon cachedThumbnail(const CFileSystemObject& object, int pixelSize);
+	// Makes the thumbnail in the background, and listeners hear when it arrives. Nothing if it is cached or requested already,
+	// for a folder, for a file known to have no thumbnail, and on Windows for a type without a thumbnail provider.
+	void requestThumbnail(const CFileSystemObject& object, int pixelSize);
 
 	// Forgets every thumbnail and every file known to have none, and has the listeners repaint. The requests in flight stay.
 	void dropCache();
@@ -76,7 +77,6 @@ private:
 	// Remembered per extension
 	[[nodiscard]] bool typeHasThumbnailProvider(const CFileSystemObject& object);
 #endif
-	void requestThumbnail(const CFileSystemObject& object, int pixelSize, uint64_t key, uint64_t fileKey);
 	// A pool task: takes the newest request, so the rows on screen come first. Nothing if no request is left.
 	void makeNewestRequestedThumbnail();
 	void deliverMadeThumbnails();
@@ -84,8 +84,8 @@ private:
 private:
 	QCache<uint64_t, QIcon> _thumbnailByKey; // The cost is the size in bytes
 	ankerl::unordered_dense::set<uint64_t, identity_hash> _filesWithoutThumbnail; // By file key
-	// A key stays here from the moment it is queued until its result is delivered, so that repainting a row that is still
-	// waiting doesn't queue it a second time.
+	// A key stays here from the moment it is queued until its result is delivered, so that a second request for a row still
+	// waiting doesn't queue it again.
 	ankerl::unordered_dense::set<uint64_t, identity_hash> _requestedKeys;
 #ifdef _WIN32
 	ankerl::unordered_dense::map<QString, bool, QStringHash, std::equal_to<>> _typeHasProviderByExtension;
