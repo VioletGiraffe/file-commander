@@ -25,6 +25,7 @@ DEFINES += PLUGIN_MODULE
 
 LIBS += -L$${DESTDIR} -limage-processing -lqtutils -lcpputils
 win*: LIBS += -lole32 -lshlwapi -luser32
+include(../../../cpputils/dependencies.pri)
 include(../../../file-commander-core/pluginapi.pri)
 
 HEADERS += \
@@ -33,6 +34,7 @@ HEADERS += \
 	src/csystempreviewviewer.h
 
 SOURCES += \
+	src/csystempreviewer.cpp \
 	src/csystempreviewplugin.cpp \
 	src/csystempreviewviewer.cpp
 

@@ -29,7 +29,6 @@ RESTORE_COMPILER_WARNINGS
 
 #include <algorithm>
 #include <cstdint>
-#include <cstring>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -643,32 +642,6 @@ bool CSystemPreviewer::canPreview(const QString& path)
 bool CSystemPreviewer::hasThumbnailProvider(const QString& path)
 {
 	return ::hasThumbnailProvider(QDir::toNativeSeparators(path).toStdWString());
-}
-
-QImage CSystemPreviewer::thumbnail(const QString& path, const int requestedSize)
-{
-	assert_and_return_r(requestedSize > 0, {});
-
-	// Either apartment works: a thread already in one keeps it
-	const HRESULT comInitialized = ::CoInitializeEx(nullptr, COINIT_MULTITHREADED);
-	EXEC_ON_SCOPE_EXIT([comInitialized] {
-		if (SUCCEEDED(comInitialized))
-			::CoUninitialize();
-	});
-
-	const std::optional<SystemThumbnail> thumbnail = systemThumbnail(QDir::toNativeSeparators(path).toStdWString(), static_cast<uint32_t>(requestedSize), ThumbnailSource::CacheOrExtract);
-	if (!thumbnail)
-		return {};
-
-	QImage image{ static_cast<int>(thumbnail->width), static_cast<int>(thumbnail->height), QImage::Format_ARGB32_Premultiplied };
-	if (image.isNull()) // Out of memory
-		return {};
-
-	const size_t rowBytes = thumbnail->width * sizeof(uint32_t);
-	for (uint32_t row = 0; row < thumbnail->height; ++row)
-		std::memcpy(image.scanLine(static_cast<int>(row)), thumbnail->pixels.data() + static_cast<size_t>(row) * thumbnail->width, rowBytes);
-
-	return image;
 }
 
 QString CSystemPreviewer::load(const QString& path)

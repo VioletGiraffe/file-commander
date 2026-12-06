@@ -170,7 +170,7 @@ void CSystemPreviewViewer::requestThumbnail(const QString& path, const bool ofDi
 
 int CSystemPreviewViewer::wantedThumbnailSize() const
 {
-	// At most MaxCachedThumbnailSize: the system thumbnail cache stores no larger size, so a larger request is extracted again on every view (measured)
+	// At most MaxCachedThumbnailSize: the Windows thumbnail cache stores no larger size, so a larger request is extracted again on every view (measured)
 	return std::min(static_cast<int>(std::max({ width(), height(), MinThumbnailSize }) * devicePixelRatioF()), MaxCachedThumbnailSize);
 }
 

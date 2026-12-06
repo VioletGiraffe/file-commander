@@ -218,16 +218,11 @@ bool CSystemPreviewer::canPreview(const QString& path)
 	}
 }
 
-// Thumbnails are not implemented on macOS: the viewer shows Quick Look's previews only.
-// The viewer still asks for a thumbnail of a file that is no longer previewable when its load starts, such as one deleted meanwhile.
-bool CSystemPreviewer::hasThumbnailProvider(const QString& /*path*/)
+// Quick Look makes thumbnails of the types it previews. No API lists the types of its thumbnail providers.
+// The viewer therefore asks for a thumbnail only when a file stops being previewable while its load waits.
+bool CSystemPreviewer::hasThumbnailProvider(const QString& path)
 {
-	return false;
-}
-
-QImage CSystemPreviewer::thumbnail(const QString& /*path*/, int /*requestedSize*/)
-{
-	return {};
+	return canPreview(path);
 }
 
 QString CSystemPreviewer::load(const QString& path)
