@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796573298900,
+  "lastUpdate": 1796601164802,
   "repoUrl": "https://github.com/VioletGiraffe/file-commander",
   "entries": {
     "File Commander metrics": [
@@ -44015,6 +44015,95 @@ window.BENCHMARK_DATA = {
           {
             "name": "Section .data",
             "value": 49,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .reloc",
+            "value": 16.5,
+            "unit": "KB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "committer": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "distinct": true,
+          "id": "d831f366b2765b05ce235527aa82b2f0a7d3dbb6",
+          "message": "View menu: sort by name, extension, date, size (Ctrl+F3 to Ctrl+F6 as in the terminal UI, Option+F3 to Option+F6 on macOS)",
+          "timestamp": "2026-12-07T01:42:52+02:00",
+          "tree_id": "b50dfd60c723124e6384639943687aee3e9f236f",
+          "url": "https://github.com/VioletGiraffe/file-commander/commit/d831f366b2765b05ce235527aa82b2f0a7d3dbb6"
+        },
+        "date": 1796601161105,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Lines of code (app)",
+            "value": 30171,
+            "unit": "LOC"
+          },
+          {
+            "name": "Lines of code (libs)",
+            "value": 41668,
+            "unit": "LOC"
+          },
+          {
+            "name": "FileCommander.exe size",
+            "value": 3590.5,
+            "unit": "KB"
+          },
+          {
+            "name": "fcterm.exe size",
+            "value": 1267,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_imageviewer.dll size",
+            "value": 3499.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_textviewer.dll size",
+            "value": 1967.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_csvviewer.dll size",
+            "value": 361,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rdata",
+            "value": 1794,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .text",
+            "value": 1581,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .pdata",
+            "value": 75.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rsrc",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .data",
+            "value": 48.5,
             "unit": "KB"
           },
           {
