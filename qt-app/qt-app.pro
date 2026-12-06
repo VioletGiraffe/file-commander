@@ -156,8 +156,13 @@ mac*{
 	HEADERS += src/panel/macshell.h
 	OBJECTIVE_SOURCES += src/panel/macshell.mm
 
-	# One real file per plugin, named like its install name: under any other name, macdeployqt looks for the plugin in /usr/lib
-	QMAKE_POST_LINK = cp -f -p $$OUT_PWD/$$DESTDIR/libplugin_*.1.dylib $$OUT_PWD/$$DESTDIR/$${TARGET}.app/Contents/MacOS/
+	# One real file per plugin, named like its install name: under any other name, macdeployqt looks for the plugin in /usr/lib.
+	# Copied on every build, after the app: a rebuilt plugin does not relink the app.
+	plugins_to_bundle.commands = cp -f -p $$OUT_PWD/$$DESTDIR/libplugin_*.1.dylib $$OUT_PWD/$$DESTDIR/$${TARGET}.app/Contents/MacOS/
+	plugins_to_bundle.depends = all
+	plugins_to_bundle.CONFIG = phony
+	first.depends = plugins_to_bundle
+	QMAKE_EXTRA_TARGETS += first plugins_to_bundle
 }
 
 mac*|linux*|freebsd{
