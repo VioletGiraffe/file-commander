@@ -406,6 +406,9 @@ void CMainWindow::initActions()
 	connect(ui->actionBatch_rename, &QAction::triggered, this, &CMainWindow::batchRename);
 	connect(ui->actionJump_to_first_file, &QAction::triggered, this, [this]{ if (_currentFileList) _currentFileList->moveCursorToFirstFile(); });
 	connect(ui->actionQuick_view, &QAction::triggered, this, &CMainWindow::toggleQuickView);
+#ifdef __APPLE__
+	ui->actionQuick_view->setShortcut(QKeySequence{ QSL("Ctrl+Alt+Q") }); // Cmd+Option+Q: macOS takes Cmd+Shift+Q for Log Out
+#endif
 	connect(ui->actionFilter_items, &QAction::triggered, this, &CMainWindow::filterItemsByName);
 
 	connect(ui->action_Invert_selection, &QAction::triggered, this, &CMainWindow::invertSelection);
@@ -1518,13 +1521,11 @@ void CMainWindow::focusChanged(QWidget * /*old*/, QWidget * now)
 	if (!now)
 		return;
 
-	for (int i = 0; i < ui->leftWidget->count(); ++i)
-		if (now == ui->leftWidget || WidgetUtils::widgetBelongsToHierarchy(now, ui->leftWidget->widget(i)))
-			currentPanelChanged(Panel::LeftPanel);
-
-	for (int i = 0; i < ui->rightWidget->count(); ++i)
-		if (now == ui->rightWidget || WidgetUtils::widgetBelongsToHierarchy(now, ui->rightWidget->widget(i)))
-			currentPanelChanged(Panel::RightPanel);
+	// Not the quick viewer: the panel it covers takes no commands
+	if (WidgetUtils::widgetBelongsToHierarchy(now, _leftPanelDisplayController.panelWidget()))
+		currentPanelChanged(Panel::LeftPanel);
+	else if (WidgetUtils::widgetBelongsToHierarchy(now, _rightPanelDisplayController.panelWidget()))
+		currentPanelChanged(Panel::RightPanel);
 }
 
 void CMainWindow::onPanelContentsChanged(Panel p, qulonglong tabId, FileListRefreshCause /*operation*/, const PanelContentsChange& /*change*/)

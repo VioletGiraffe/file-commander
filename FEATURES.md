@@ -126,7 +126,7 @@ Shortcuts are given for Windows and Linux; on macOS, use Cmd in place of Ctrl.
 
 - **F3** opens the viewer that suits the file. Shift+F3 (or a Shift+click on the F3 button) always opens the text
   viewer.
-- **Quick view (Ctrl+Shift+Q)** shows the file under the cursor in the other panel and follows the cursor. With the
+- **Quick view (Ctrl+Shift+Q, Cmd+Option+Q on macOS)** shows the file under the cursor in the other panel and follows the cursor. With the
   cursor on a folder, it keeps showing the last file. Click inside it to use the viewer's keyboard shortcuts.
 - **Viewer window**:
   - Ctrl+O opens another file in the same window, F5 reloads, Esc closes.
