@@ -13,7 +13,7 @@ bool CSystemPreviewPlugin::canViewFile(const QString& fileName, const QMimeType&
 {
 	const QFileInfo fileInfo(fileName);
 
-	// Windows has previewers and thumbnails for text and HTML too: the text viewer serves those better.
+	// The system has previewers and thumbnails for text and HTML too: the text viewer serves those better.
 	// HTML is named on its own: Qt's MIME database does not derive it from text/plain.
 	// RTF derives from text/plain, but its previewer shows the formatting.
 	const bool isRtf = fileInfo.suffix().compare(QStringLiteral("rtf"), Qt::CaseInsensitive) == 0;

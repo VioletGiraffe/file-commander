@@ -164,9 +164,10 @@ Shortcuts are given for Windows and Linux; on macOS, use Cmd in place of Ctrl.
     order. The row numbers always show each row's line in the file.
   - Lines starting with `#` are treated as comments and listed in a side pane. F8 / Shift+F8 jump to the next /
     previous comment.
-- **System previews** (Windows): F3 and quick view show other files in the previewers that Explorer's preview pane
-  uses, for example Office documents and PDF files. Which formats are covered depends on the programs installed.
-  - A file without a previewer shows the thumbnail Explorer shows for it, if there is one: a video frame, the album art of a
+- **System previews** (Windows, macOS): F3 and quick view show other files in the system's previewers, for example
+  Office documents and PDF files: those of Explorer's preview pane on Windows, Quick Look on macOS. On Windows, which
+  formats are covered depends on the programs installed.
+  - Windows: a file without a previewer shows the thumbnail Explorer shows for it, if there is one: a video frame, the album art of a
     song, a camera raw photo. Ctrl+wheel zooms and dragging pans, and the zoom carries over between files, as in the image
     viewer. A viewer enlarged after loading gets a sharper thumbnail.
 

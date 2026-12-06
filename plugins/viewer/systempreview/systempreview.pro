@@ -38,3 +38,12 @@ SOURCES += \
 
 # CSystemPreviewer, one implementation per platform
 win*: SOURCES += src/csystempreviewer_win.cpp
+
+mac*{
+	LIBS += -framework AppKit -framework Quartz -framework UniformTypeIdentifiers # Quartz: Quick Look's preview view
+	OBJECTIVE_SOURCES += src/csystempreviewer_mac.mm
+}
+
+mac*|linux*|freebsd{
+	PRE_TARGETDEPS += $${DESTDIR}/libimage-processing.a $${DESTDIR}/libcpputils.a $${DESTDIR}/libqtutils.a
+}

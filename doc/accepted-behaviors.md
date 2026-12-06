@@ -91,6 +91,11 @@ invalidates the reason given.
   loop inside a call lets a delete or rename start then, and that operation can find the file held. The file is
   released when the call returns. None of the handlers measured does this (Edge's PDF, RTF, MHTML, fonts).
 
+## macOS system preview
+
+- Space does not start a video in the Quick Look preview: a click gives the keyboard to Quick Look's view, not to the
+  player inside it. The player's own button starts playback.
+
 ## Locking
 
 - `CPanel::setPath` holds the panel mutex while arming the watcher, a blocking call: see [threading.md](threading.md).
