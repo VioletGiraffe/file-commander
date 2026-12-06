@@ -33,6 +33,7 @@ enum Role {
 };
 
 class CIconProvider;
+class CThumbnailProvider;
 class QTreeView;
 
 // How a file list shows its Date and Size columns
@@ -57,6 +58,12 @@ public:
 		SortedFileList::InitialOrder initialOrder = SortedFileList::InitialOrder::Sorted);
 
 	void setDropHandler(DropHandler handler);
+
+	// provider: null leaves the rows without thumbnails
+	void setThumbnailProvider(CThumbnailProvider* provider);
+	// The thumbnails' size in logical pixels; 0 shows the icons in their place. Where a file has no thumbnail, its icon is large.
+	void setThumbnailSize(int size);
+	[[nodiscard]] int thumbnailSize() const noexcept;
 
 	// Below, a member with a namesake in SortedFileList has that namesake's contract
 
@@ -140,6 +147,8 @@ private:
 	ankerl::unordered_dense::map<qulonglong, uint64_t, identity_hash> _provisionalDirSizes;
 	DropHandler _dropHandler;
 	CIconProvider* const _iconProvider;
+	CThumbnailProvider* _thumbnailProvider = nullptr;
+	int _thumbnailSize = 0;
 	const FileListCellFormat _cellFormat;
 	const bool _canReturnToArrivalOrder;
 };

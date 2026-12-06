@@ -1,5 +1,7 @@
 #pragma once
 
+#include "iconsize.h"
+
 #ifndef _WIN32
 #include "compiler/compiler_warnings_control.h"
 
@@ -20,10 +22,10 @@ class CIconProviderImpl
 {
 public:
 	// The icon the shell associates with the extension alone, or with folders when isDir. Never accesses the disk.
-	[[nodiscard]] QImage genericIconImage(const QString& extension, bool isDir) const noexcept;
+	[[nodiscard]] QImage genericIconImage(const QString& extension, bool isDir, IconSize size) const noexcept;
 	// The object's own icon, which .exe, .ico and .lnk derive from their contents. Accesses the disk.
 	// Requires the calling thread to be in a COM apartment.
-	[[nodiscard]] QImage preciseIconImage(const QString& fullAbsolutePath) const noexcept;
+	[[nodiscard]] QImage preciseIconImage(const QString& fullAbsolutePath, IconSize size) const noexcept;
 
 	// Safe to call while the retrieval thread is running: it reads the flag once per query.
 	void setShowOverlayIcons(bool show) noexcept;

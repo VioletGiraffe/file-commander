@@ -11,6 +11,7 @@
 
 
 DISABLE_COMPILER_WARNINGS
+#include <QAbstractItemView>
 #include <QApplication>
 #include <QHeaderView>
 #include <QKeyEvent>
@@ -51,6 +52,13 @@ constexpr int marginLineGap = 12;
 	option.features |= QStyleOptionViewItem::HasDecoration | QStyleOptionViewItem::HasDisplay;
 	option.text = QStringLiteral("x"); // The style lays out a cell without text differently
 	return view.style()->subElementRect(QStyle::SE_ItemViewItemText, &option, &view).left();
+}
+
+// The view's icon size, which CPanelWidget sets only for rows sized for thumbnails. Invalid in other rows.
+[[nodiscard]] QSize thumbnailIconSize(const QStyleOptionViewItem& option)
+{
+	const auto* view = qobject_cast<const QAbstractItemView*>(option.widget);
+	return view ? view->iconSize() : QSize{};
 }
 
 } // namespace
@@ -119,12 +127,18 @@ void CFileListItemDelegate::updateEditorGeometry(QWidget* editor, const QStyleOp
 	opt.rect = cellContentRect(option.rect, *view->header(), index.column(), _look);
 	QStyledItemDelegate::updateEditorGeometry(editor, opt, index);
 
+	QRect geometry = editor->geometry();
 	if (index.column() == NameColumn && _look.marginLineColor.isValid())
-	{
-		QRect geometry = editor->geometry();
 		geometry.setLeft(nameAreaLeft(opt, *view) + marginLineGap);
-		editor->setGeometry(geometry);
+
+	// One line high, centred, in rows sized for thumbnails
+	if (const int lineHeight = editor->sizeHint().height(); thumbnailIconSize(option).isValid() && geometry.height() > lineHeight)
+	{
+		geometry.setTop(geometry.top() + (geometry.height() - lineHeight) / 2);
+		geometry.setHeight(lineHeight);
 	}
+
+	editor->setGeometry(geometry);
 }
 
 void CFileListItemDelegate::paint(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const
@@ -177,6 +191,11 @@ void CFileListItemDelegate::initStyleOption(QStyleOptionViewItem* option, const 
 
 	if (const QVariant glyph = index.data(FileGlyphRole); glyph.isValid())
 		option->icon = glyphIcon(static_cast<FileGlyph>(glyph.toInt()), option->palette.color(QPalette::Text));
+
+	// Rows sized for thumbnails give every icon the whole square, which the base class shrinks to the icon's own size:
+	// the names line up whatever the icon's size or shape
+	if (const QSize thumbnailSize = thumbnailIconSize(*option); thumbnailSize.isValid() && option->features.testFlag(QStyleOptionViewItem::HasDecoration))
+		option->decorationSize = thumbnailSize;
 }
 
 QIcon CFileListItemDelegate::glyphIcon(const FileGlyph glyph, const QColor& color) const
@@ -195,7 +214,12 @@ QIcon CFileListItemDelegate::glyphIcon(const FileGlyph glyph, const QColor& colo
 QSize CFileListItemDelegate::sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const
 {
 	QSize hint = QStyledItemDelegate::sizeHint(option, index);
-	hint.setHeight(std::max(hint.height(), option.fontMetrics.height() + 2 * _look.contentVMargin) + _look.rowFillGap);
+	// Rows sized for thumbnails: the same height whatever the row holds, since the view takes every row's height from the first
+	// one, which is often [..] without an icon
+	if (const QSize thumbnailSize = thumbnailIconSize(option); thumbnailSize.isValid())
+		hint.setHeight(std::max(option.fontMetrics.height(), thumbnailSize.height()) + 2 * _look.contentVMargin + _look.rowFillGap);
+	else
+		hint.setHeight(std::max(hint.height(), option.fontMetrics.height() + 2 * _look.contentVMargin) + _look.rowFillGap);
 	return hint;
 }
 

@@ -38,6 +38,7 @@ SOURCES += \
 	src/cmainwindow.cpp \
 	src/iconprovider/ciconprovider.cpp \
 	src/iconprovider/ciconproviderimpl.cpp \
+	src/iconprovider/cthumbnailprovider.cpp \
 	src/commandoutput/ccommandoutputarea.cpp \
 	src/commandoutput/ccommandoutputpane.cpp \
 	src/editorwindow/ceditorwindow.cpp \
@@ -77,7 +78,9 @@ HEADERS += \
 	src/cmainwindow.h \
 	src/iconprovider/ciconprovider.h \
 	src/iconprovider/ciconproviderimpl.h \
+	src/iconprovider/cthumbnailprovider.h \
 	src/iconprovider/fileglyph.h \
+	src/iconprovider/iconsize.h \
 	src/commandoutput/ccommandoutputarea.h \
 	src/commandoutput/ccommandoutputpane.h \
 	src/editorwindow/ceditorwindow.h \
@@ -130,6 +133,7 @@ FORMS += \
 	src/filessearchdialog/cfilessearchwindow.ui
 
 LIBS += -L$${DESTDIR} -lautoupdater -lcode_editor -lksyntaxhighlighting -lqtutils -lcpputils
+include(../cpputils/dependencies.pri)
 include(../file-operations/libraries/fileoperationsui.pri)
 include(../file-commander-core/pluginapi.pri)
 

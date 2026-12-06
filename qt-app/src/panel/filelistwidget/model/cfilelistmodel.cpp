@@ -4,6 +4,7 @@
 #include "filelist/filetimetext.h"
 #include "fileoperationlaunch.h"
 #include "iconprovider/ciconprovider.h"
+#include "iconprovider/cthumbnailprovider.h"
 #include "iconprovider/fileglyph.h"
 
 
@@ -16,11 +17,13 @@ DISABLE_COMPILER_WARNINGS
 #include <3rdparty/ankerl/unordered_dense.h>
 
 #include <QFont>
+#include <QGuiApplication>
 #include <QHeaderView>
 #include <QIcon>
 #include <QMimeData>
 #include <QStringBuilder>
 #include <QTreeView>
+#include <QtMath>
 RESTORE_COMPILER_WARNINGS
 
 #include <algorithm>
@@ -87,6 +90,25 @@ CFileListModel::CFileListModel(CIconProvider* iconProvider, FileListCellFormat c
 void CFileListModel::setDropHandler(DropHandler handler)
 {
 	_dropHandler = std::move(handler);
+}
+
+void CFileListModel::setThumbnailProvider(CThumbnailProvider* const provider)
+{
+	_thumbnailProvider = provider;
+}
+
+void CFileListModel::setThumbnailSize(const int size)
+{
+	if (size == _thumbnailSize)
+		return;
+
+	_thumbnailSize = size;
+	onAllIconsChanged();
+}
+
+int CFileListModel::thumbnailSize() const noexcept
+{
+	return _thumbnailSize;
 }
 
 void CFileListModel::setRows(std::vector<CFileSystemObject> rows, QString listedFolder)
@@ -299,7 +321,15 @@ QVariant CFileListModel::data(const QModelIndex& index, int role) const
 		if (!_iconProvider || index.column() != NameColumn || row.isCdUp())
 			return {};
 
-		const CIconProvider::FileIcon icon = _iconProvider->bestAvailableIconFor(row);
+		if (_thumbnailSize > 0 && _thumbnailProvider)
+		{
+			// At the highest screen scale: sharp on every screen
+			const QIcon thumbnail = _thumbnailProvider->thumbnailFor(row, qCeil(_thumbnailSize * qGuiApp->devicePixelRatio()));
+			if (!thumbnail.isNull())
+				return role == Qt::DecorationRole ? QVariant{ thumbnail } : QVariant{};
+		}
+
+		const CIconProvider::FileIcon icon = _iconProvider->bestAvailableIconFor(row, _thumbnailSize > 0 ? IconSize::Large : IconSize::Small);
 		if (role == Qt::DecorationRole)
 			return _iconProvider->qIcon(icon);
 

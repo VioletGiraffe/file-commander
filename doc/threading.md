@@ -18,6 +18,7 @@ through execution queues, queued Qt invocations, listener callbacks, or typed op
 | `CFileSearchEngine` | interruptible thread plus bounded pool | Traversal and content matching |
 | volume enumerator and snapshot poller | periodic threads | Device polling; directory polling where notifications may miss changes |
 | `CIconProvider` | one COM apartment thread plus UI execution queue | Shell icon retrieval for the file list |
+| `CThumbnailProvider` | own pool of 1-4 workers plus UI execution queue | The OS's thumbnails for file lists that show them |
 | `CFileSystemWatcher` | `thin_io::directory_watcher`, read on the UI tick; a tree watch is armed and read on the listing pool | Directory change notification; thin_io's own threads are in its README |
 | `CFileComparator` | `CBackgroundTask` per comparison | One two-file content comparison; the UI polls it from a modal progress dialog |
 | `CFolderComparison` | `CBackgroundTask` per comparison | Tree scan and compare; the UI polls it from a modal progress dialog |
@@ -27,7 +28,7 @@ through execution queues, queued Qt invocations, listener callbacks, or typed op
 | `calculateStatsFor` | the calling thread and the caller's pool (`parallelFor`) | Parallel directory statistics, complete on return |
 | `CShellCommand` | `QProcess` owned by the UI thread | One command-line command; Qt reads its pipe and signals the owning thread |
 
-`CMainWindow` drains every tab's panel queue, the icon provider's queue, and the controller UI queue on a timer.
+`CMainWindow` drains every tab's panel queue, the icon and thumbnail providers' queues, and the controller UI queue on a timer.
 `CTuiApplication::getEvent` drains the panel and controller queues before every Turbo Vision event. A listing that
 replaces a withdrawn list wakes either front end to drain at once. Tagged queue entries can
 replace older pending entries with the same tag; work queued during a drain waits for the next drain. The volume
@@ -95,6 +96,9 @@ thread if that finds it stale first.
   icon handlers are COM objects and the apartment must stay serviceable between queries. It produces `QImage`, never
   `QPixmap` or `QIcon`, which the UI thread builds on delivery. Requests carry a generation, so dropping the caches
   also retires whatever was already in flight.
+- `CThumbnailProvider` keeps its own queue of requests: every pool task takes the newest one, so the rows on screen come
+  first, and a request dropped from a full queue leaves a task that finds nothing. Pool tasks never touch `QPixmap` or
+  `QIcon`; the UI thread builds them on delivery. Destruction empties the queue and waits for the thumbnails being made.
 - `CFileSearchEngine` retains a raw listener; its owner must wait for the search to finish before destruction.
 - `CShellOperationRunner` is owned outside the main window and drains UI events while waiting at shutdown. This
   preserves the native owner window and avoids deadlocking shell work that still marshals through the UI thread.

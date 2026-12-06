@@ -36,7 +36,7 @@ while it was inactive.
 
 `CController` persists one entry per tab -- id, path, cursor hash, sorting -- plus the active position, including
 migration from legacy single-path settings. Its stack of each side's recently closed tab folders is not persisted.
-`CPanelWidget` persists each tab's column layout against those ids. See [persistence.md](persistence.md) for save
+`CPanelWidget` persists each tab's column layout and thumbnail size against those ids. See [persistence.md](persistence.md) for save
 timing and history scope.
 
 When changing tab creation, activation, close, or reorder, verify stable-ID mapping, core/UI ordering, active-model

@@ -2,6 +2,7 @@
 
 #include "filelistwidget/cfilelistview.h"
 #include "iconprovider/ciconprovider.h"
+#include "tabviewstates.h"
 
 #include "ccontroller.h"
 
@@ -18,6 +19,7 @@ DISABLE_COMPILER_WARNINGS
 #include <QWidget>
 RESTORE_COMPILER_WARNINGS
 
+#include <array>
 #include <memory>
 #include <optional>
 #include <stdint.h>
@@ -37,6 +39,7 @@ class CFileListModel;
 class CFileListFilterDialog;
 class CFavoriteLocationsPopup;
 class CShellOperationRunner;
+class CThumbnailProvider;
 enum class PanelLayout; // themes/theme.h
 
 
@@ -53,15 +56,21 @@ public:
 	explicit CPanelWidget(QWidget *parent = nullptr) noexcept;
 	~CPanelWidget() noexcept  override;
 
-	void init(CController* controller, CShellOperationRunner& shellOperations, CIconProvider& iconProvider);
+	void init(CController* controller, CShellOperationRunner& shellOperations, CIconProvider& iconProvider, CThumbnailProvider& thumbnailProvider);
 
 	void setFocusToFileList();
 	void focusPathNavigatorWithPathSelected();
 	// The active panel has an accent border; see also CFileListView::setShownAsActivePanel()
 	void setShownAsActivePanel(bool active);
 
-	// Persists every tab's column layout. Called at shutdown: nothing else writes this store.
+	// Persists every tab's column layout and thumbnail size. Called at shutdown: nothing else writes this store.
 	void saveTabViewStates() const;
+
+	// The thumbnail sizes offered, in logical pixels, smallest first
+	static constexpr std::array<int, 5> thumbnailSizes{ 64, 96, 128, 192, 256 };
+	// The active tab's; 0 while it shows icons
+	[[nodiscard]] int thumbnailSize() const;
+	void setThumbnailSize(int size);
 
 	[[nodiscard]] QString currentDirPathNative() const;
 
@@ -199,8 +208,8 @@ private:
 		CFileListView::ScrollPosition scrollPosition; // Saved while the tab is in the background
 	};
 	// Adds core tab tabId at the end of the tab bar, with its models sorted as the core tab is, without activating it. Returns its position.
-	int appendTab(qulonglong tabId, const CFileListView::ColumnLayout& columnLayout);
-	[[nodiscard]] CFileListView::ColumnLayout columnLayoutOfTab(int index) const; // What tab 'index' looks like right now
+	int appendTab(qulonglong tabId, const TabViewState& viewState);
+	[[nodiscard]] TabViewState viewStateOfTab(int index) const; // What tab 'index' looks like right now
 	[[nodiscard]] qulonglong tabIdAt(int index) const; // The tab ID stored as this tab bar position's tab data
 	[[nodiscard]] int tabIndexById(qulonglong id) const; // The tab bar position holding id; -1 for none
 	// Requires a shown tab: initPanel() shows one
@@ -223,6 +232,9 @@ private:
 	void closeAllOtherTabs(int index);  // Tab context menu: closes every tab except 'index'
 	void switchToTabByPosition(int position); // Ctrl+1..9: jumps to the tab at this position (no-op if it doesn't exist)
 
+	// Ctrl+wheel: steps through thumbnailSizes, below the smallest of which the tab shows icons
+	void stepThumbnailSize(int steps);
+
 private:
 	CFileListFilterDialog          * _filterDialog = nullptr;
 	QPointer<CFavoriteLocationsPopup> _favoritesPopup; // See showFavoriteLocationsPopup()
@@ -230,6 +242,7 @@ private:
 	CController                   * _controller = nullptr;
 	CShellOperationRunner         * _shellOperations = nullptr;
 	CIconProvider                 * _iconProvider = nullptr;
+	CThumbnailProvider            * _thumbnailProvider = nullptr;
 	// The active tab's models (also held in _tabs[_activeTab]); kept as members so the rest of the widget stays tab-agnostic.
 	QItemSelectionModel           * _selectionModel = nullptr;
 	CFileListModel                * _model = nullptr;
@@ -239,6 +252,7 @@ private:
 	bool                            _applyingCoreSelection = false; // Stops selectionChanged() from pushing the copy back
 	bool                            _refillingList = false; // Stops currentItemChanged() from taking the refill's cursor moves for the user's
 	Panel                           _panelPosition = Panel::UnknownPanel;
+	int                             _ctrlWheelAngle = 0; // Ctrl+wheel rotation not yet taken as a step: a touchpad sends fractions of one
 	std::unique_ptr<CGlowUnderlay>  _frameGlow;
 	QTimer                        * _oldFrameHoldTimer = nullptr; // Active while the screen shows rows the model no longer holds
 	QTimer                        * _progressPollTimer = nullptr; // Active while a flattened listing or a folder size calculation is in progress

@@ -24,6 +24,7 @@ UI_DIR      = ../../../build/$${OUTPUT_DIR}/$${TARGET}
 RCC_DIR     = ../../../build/$${OUTPUT_DIR}/$${TARGET}
 
 LIBS += -L$${DESTDIR} -lqtutils -lcpputils
+include(../../../cpputils/dependencies.pri)
 include(../../../cpp-template-utils/3rdparty/catch2/catch2.pri)
 
 mac*|linux*|freebsd{
@@ -45,6 +46,7 @@ SOURCES += \
 	filelistupdatetests.cpp \
 	../../src/iconprovider/ciconprovider.cpp \
 	../../src/iconprovider/ciconproviderimpl.cpp \
+	../../src/iconprovider/cthumbnailprovider.cpp \
 	../../src/panel/filelistwidget/cfilelistview.cpp \
 	../../src/panel/filelistwidget/delegate/cfilelistitemdelegate.cpp \
 	../../src/panel/filelistwidget/model/cfilelistmodel.cpp \
@@ -55,7 +57,9 @@ HEADERS += \
 	../../../file-commander-core/core-tests/common/filelisttestitems.h \
 	../../src/iconprovider/ciconprovider.h \
 	../../src/iconprovider/ciconproviderimpl.h \
+	../../src/iconprovider/cthumbnailprovider.h \
 	../../src/iconprovider/fileglyph.h \
+	../../src/iconprovider/iconsize.h \
 	../../src/panel/filelistwidget/cfilelistview.h \
 	../../src/panel/filelistwidget/filelistlook.h \
 	../../src/panel/filelistwidget/delegate/cfilelistitemdelegate.h \

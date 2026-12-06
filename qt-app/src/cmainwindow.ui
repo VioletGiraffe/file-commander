@@ -244,8 +244,14 @@
     <property name="title">
      <string>&amp;View</string>
     </property>
+    <widget class="QMenu" name="menuThumbnails">
+     <property name="title">
+      <string>&amp;Thumbnails</string>
+     </property>
+    </widget>
     <addaction name="actionFull_screen_mode"/>
     <addaction name="actionTablet_mode"/>
+    <addaction name="menuThumbnails"/>
     <addaction name="separator"/>
     <addaction name="action_Show_hidden_files"/>
     <addaction name="actionShowAllFiles"/>

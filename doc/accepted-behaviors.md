@@ -91,7 +91,8 @@ invalidates the reason given.
   loop inside a call lets a delete or rename start then, and that operation can find the file held. The file is
   released when the call returns. None of the handlers measured does this (Edge's PDF, RTF, MHTML, fonts).
 - Exit waits for a system thumbnail extraction that is running, hundreds of ms for a video: Windows cannot cancel one,
-  and the task runs the plugin's code, so the plugin's unload waits for it.
+  and the task runs the plugin's code, so the plugin's unload waits for it. The file list's thumbnails also wait, for at
+  most one extraction per thumbnail pool worker.
 - A delete or rename right after a file is selected in the system preview can coincide with its thumbnail extraction.
   Measured: renames during extraction succeeded for MP4 and camera raw files; the photo provider appears to hold a raw
   file without delete sharing for a few ms while reading it, too short a window to hit in testing.

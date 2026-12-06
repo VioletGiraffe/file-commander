@@ -1,0 +1,104 @@
+#pragma once
+
+#include "ciconprovider.h"
+
+
+// Submodule includes
+#include "compiler/compiler_warnings_control.h"
+#include "hash/hash_functors.hpp"
+#include "qtcore_helpers/qstring_hash.hpp"
+#include "threading/cexecutionqueue.h"
+#include "threading/cthreadpool.h"
+#include "utility/callback_caller.hpp"
+
+
+DISABLE_COMPILER_WARNINGS
+#include <3rdparty/ankerl/unordered_dense.h>
+
+#include <QCache>
+#include <QIcon>
+#include <QImage>
+#include <QString>
+RESTORE_COMPILER_WARNINGS
+
+#include <deque>
+#include <functional>
+#include <mutex>
+#include <optional>
+#include <stdint.h>
+#include <vector>
+
+class CFileSystemObject;
+
+// The OS's thumbnails of files for the file list, made on a pool of its own and cached. Every public method belongs to the UI thread.
+// Windows and macOS only: elsewhere there are none.
+class CThumbnailProvider
+{
+public:
+	CThumbnailProvider();
+	// Waits for the thumbnails being made: no OS can cancel one
+	~CThumbnailProvider();
+
+	CThumbnailProvider(const CThumbnailProvider&) = delete;
+	CThumbnailProvider& operator=(const CThumbnailProvider&) = delete;
+
+	// The file's thumbnail, fitting in a square of pixelSize device pixels, if it is cached. Otherwise null, and requested in the
+	// background: listeners hear when it arrives. Null without a request for a folder, for a file known to have no thumbnail,
+	// and on Windows for a type without a thumbnail provider.
+	[[nodiscard]] QIcon thumbnailFor(const CFileSystemObject& object, int pixelSize);
+
+	// Forgets every thumbnail and every file known to have none, and has the listeners repaint. The requests in flight stay.
+	void dropCache();
+
+	void addThumbnailsChangedListener(IconsChangedListener* listener);
+	void removeThumbnailsChangedListener(IconsChangedListener* listener);
+
+	// Moves made thumbnails into the cache and notifies the listeners. Driven by CMainWindow's UI thread timer.
+	void uiThreadTimerTick();
+
+private:
+	struct Request {
+		QString path;
+		uint64_t key = 0; // fileKey and pixelSize
+		uint64_t fileKey = 0; // The file's path and modification time
+		qulonglong objectHash = 0;
+		int pixelSize = 0;
+	};
+
+	struct MadeThumbnail {
+		std::optional<QImage> image; // Empty if making it failed; null if the file has no thumbnail
+		uint64_t key = 0;
+		uint64_t fileKey = 0;
+		qulonglong objectHash = 0;
+	};
+
+#ifdef _WIN32
+	// Remembered per extension
+	[[nodiscard]] bool typeHasThumbnailProvider(const CFileSystemObject& object);
+#endif
+	void requestThumbnail(const CFileSystemObject& object, int pixelSize, uint64_t key, uint64_t fileKey);
+	// A pool task: takes the newest request, so the rows on screen come first. Nothing if no request is left.
+	void makeNewestRequestedThumbnail();
+	void deliverMadeThumbnails();
+
+private:
+	QCache<uint64_t, QIcon> _thumbnailByKey; // The cost is the size in bytes
+	ankerl::unordered_dense::set<uint64_t, identity_hash> _filesWithoutThumbnail; // By file key
+	// A key stays here from the moment it is queued until its result is delivered, so that repainting a row that is still
+	// waiting doesn't queue it a second time.
+	ankerl::unordered_dense::set<uint64_t, identity_hash> _requestedKeys;
+#ifdef _WIN32
+	ankerl::unordered_dense::map<QString, bool, QStringHash, std::equal_to<>> _typeHasProviderByExtension;
+#endif
+
+	CallbackCaller<IconsChangedListener> _thumbnailsChangedListeners;
+	CExecutionQueue _uiThreadQueue;
+
+	// Both containers below are shared with the pool's tasks.
+	std::mutex _queueMutex;
+	std::deque<Request> _pendingRequests; // The newest last
+	std::vector<MadeThumbnail> _madeThumbnails;
+
+	// Last: destroyed first, its tasks use the members above
+	CThreadPool _pool;
+};

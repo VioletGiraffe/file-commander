@@ -17,13 +17,14 @@ RESTORE_COMPILER_WARNINGS
 #include <array>
 #include <cmath>
 #include <type_traits>
+#include <utility>
 
 #define KEY_LPANEL_TAB_VIEW_STATES QSL("Ui/LPanel/TabViewStates")
 #define KEY_RPANEL_TAB_VIEW_STATES QSL("Ui/RPanel/TabViewStates")
 #define KEY_LPANEL_LEGACY_HEADER_STATE QSL("Ui/LPanel/State")
 #define KEY_RPANEL_LEGACY_HEADER_STATE QSL("Ui/RPanel/State")
 
-static QString tabColumnLayoutsKey(const Panel side)
+static QString tabViewStatesKey(const Panel side)
 {
 	return side == Panel::LeftPanel ? KEY_LPANEL_TAB_VIEW_STATES : KEY_RPANEL_TAB_VIEW_STATES;
 }
@@ -48,7 +49,7 @@ static QString commaSeparated(const std::array<T, NumberOfColumns>& values)
 	return items.join(',');
 }
 
-// Parses the two fields saveTabColumnLayouts() writes. Empty if they don't hold a valid layout.
+// Parses the two fields saveTabViewStates() writes for a layout. Empty if they don't hold a valid layout.
 static std::optional<CFileListView::ColumnLayout> parseColumnLayout(const QString& widthShares, const QString& visualOrder)
 {
 	const QStringList shareFields = widthShares.split(','), orderFields = visualOrder.split(',');
@@ -78,17 +79,17 @@ static std::optional<CFileListView::ColumnLayout> parseColumnLayout(const QStrin
 	return layout;
 }
 
-TabColumnLayouts loadTabColumnLayouts(const Panel side)
+TabViewStates loadTabViewStates(const Panel side)
 {
-	const QStringList records = QSettings{}.value(tabColumnLayoutsKey(side)).toStringList();
+	const QStringList records = QSettings{}.value(tabViewStatesKey(side)).toStringList();
 
-	TabColumnLayouts layouts;
-	layouts.reserve((size_t)records.size());
+	TabViewStates states;
+	states.reserve((size_t)records.size());
 	for (const QString& record : records)
 	{
-		// 3 fields: id, column widths, column order
+		// id, column widths, column order, and the thumbnail size where it is not 0
 		const QStringList fields = record.split('|');
-		if (fields.size() != 3)
+		if (fields.size() != 3 && fields.size() != 4)
 			continue; // Written by another version of this format
 
 		bool idParsed = false;
@@ -96,25 +97,43 @@ TabColumnLayouts loadTabColumnLayouts(const Panel side)
 		if (!idParsed)
 			continue;
 
-		if (const auto columnLayout = parseColumnLayout(fields[1], fields[2]))
-			layouts.emplace_back(tabId, *columnLayout);
+		TabViewState state;
+		if (fields.size() == 4)
+		{
+			bool sizeParsed = false;
+			state.thumbnailSize = fields[3].toInt(&sizeParsed);
+			if (!sizeParsed || state.thumbnailSize < 0)
+				continue;
+		}
+
+		const auto columnLayout = parseColumnLayout(fields[1], fields[2]);
+		if (!columnLayout)
+			continue;
+
+		state.columnLayout = *columnLayout;
+		states.emplace_back(tabId, state);
 	}
 
-	return layouts;
+	return states;
 }
 
-void saveTabColumnLayouts(const Panel side, const TabColumnLayouts& layouts)
+void saveTabViewStates(const Panel side, const TabViewStates& states)
 {
 	QStringList records;
-	records.reserve((qsizetype)layouts.size());
-	for (const auto& [tabId, columnLayout] : layouts)
+	records.reserve((qsizetype)states.size());
+	for (const auto& [tabId, state] : states)
 	{
 		// Every field is numbers and commas, which can't contain the separator, so no escaping is needed.
-		records.push_back(QString::number(tabId) + '|' + commaSeparated(columnLayout.widthShares) + '|' + commaSeparated(columnLayout.visualOrder));
+		QString record = QString::number(tabId) + '|' + commaSeparated(state.columnLayout.widthShares) + '|' + commaSeparated(state.columnLayout.visualOrder);
+		// Only where it is set: a version that reads 3 fields keeps the other tabs' layouts
+		if (state.thumbnailSize != 0)
+			record += '|' + QString::number(state.thumbnailSize);
+
+		records.push_back(std::move(record));
 	}
 
 	QSettings s;
-	s.setValue(tabColumnLayoutsKey(side), records);
+	s.setValue(tabViewStatesKey(side), records);
 	s.remove(legacyHeaderStateKey(side)); // Replaced by the store above
 }
 

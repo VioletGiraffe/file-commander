@@ -28,6 +28,7 @@ class CIconProvider;
 class CLineEdit;
 class CPluginEngine;
 class CShellOperationRunner;
+class CThumbnailProvider;
 enum class TransferKind; // fileoperations/fileoperationtypes.h
 enum class TransferPrompt; // fileoperationlaunch.h
 struct OperationSummary; // fileoperations/fileoperationtypes.h
@@ -43,7 +44,8 @@ class CMainWindow final : public QMainWindow,
 		private PanelContentsChangedListener
 {
 public:
-	explicit CMainWindow(CController& controller, CPluginEngine& pluginEngine, CShellOperationRunner& shellOperations, CIconProvider& iconProvider, QWidget* parent = nullptr) noexcept;
+	explicit CMainWindow(CController& controller, CPluginEngine& pluginEngine, CShellOperationRunner& shellOperations, CIconProvider& iconProvider,
+		CThumbnailProvider& thumbnailProvider, QWidget* parent = nullptr) noexcept;
 	~CMainWindow() noexcept;
 	[[nodiscard]] static CMainWindow* get();
 
@@ -213,6 +215,7 @@ private:
 	CPluginEngine& _pluginEngine;
 	CShellOperationRunner& _shellOperations;
 	CIconProvider& _iconProvider;
+	CThumbnailProvider& _thumbnailProvider;
 	CPanelWidget* _currentFileList = nullptr;
 	CPanelWidget* _otherFileList = nullptr;
 	CPanelDisplayController _leftPanelDisplayController, _rightPanelDisplayController;

@@ -24,14 +24,14 @@ RESTORE_COMPILER_WARNINGS
 #include <string>
 #include <utility>
 
-// A flat cap with a wholesale flush: telling the entries worth keeping from the rest would cost more than
-// re-reading the few that get asked for again. 32k entries is well under a megabyte.
+// Flat caps with a wholesale flush: telling the entries worth keeping from the rest would cost more than
+// re-reading the few that get asked for again. 32k entries is well under a megabyte; a large Windows icon is 256 KB.
 static constexpr size_t maxCachedObjects = 32768;
+static constexpr qsizetype maxCachedIconBytes = qsizetype{ 96 } * 1024 * 1024;
 
-// The key a path's icon is cached under.
-// Windows: case-folded, and a folder's trailing separator dropped, so a path the shell reports matches the listing's.
-// Elsewhere: the plain path hash, the same as CFileSystemObject::hash().
-[[nodiscard]] static uint64_t iconCacheKey(QStringView fullAbsolutePath)
+// The key a path's icon of this size is cached under.
+// Windows: the path case-folded, and a folder's trailing separator dropped, so a path the shell reports matches the listing's.
+[[nodiscard]] static uint64_t iconCacheKey(QStringView fullAbsolutePath, const IconSize size)
 {
 #ifdef _WIN32
 	if (fullAbsolutePath.endsWith(u'/'))
@@ -42,9 +42,19 @@ static constexpr size_t maxCachedObjects = 32768;
 	for (const QChar c : fullAbsolutePath)
 		folded.push_back(c.toCaseFolded().unicode());
 
-	return QStringHash{}(QStringView{ folded.constData(), folded.size() });
+	return wheathash64v(size, QStringHash{}(QStringView{ folded.constData(), folded.size() }));
 #else
-	return QStringHash{}(fullAbsolutePath);
+	return wheathash64v(size, QStringHash{}(fullAbsolutePath));
+#endif
+}
+
+// The size whose image is fetched: only Windows has a different image per size
+[[nodiscard]] static constexpr IconSize fetchedSize([[maybe_unused]] const IconSize size) noexcept
+{
+#ifdef _WIN32
+	return size;
+#else
+	return IconSize::Small;
 #endif
 }
 
@@ -129,7 +139,7 @@ CIconProvider::~CIconProvider()
 #endif
 }
 
-CIconProvider::FileIcon CIconProvider::genericIconFor(const CFileSystemObject& object)
+CIconProvider::FileIcon CIconProvider::genericIconFor(const CFileSystemObject& object, [[maybe_unused]] IconSize size)
 {
 	if (object.isDir())
 		return FileGlyph::Folder;
@@ -137,16 +147,18 @@ CIconProvider::FileIcon CIconProvider::genericIconFor(const CFileSystemObject& o
 #ifdef __APPLE__
 	return FileGlyph::File;
 #else
+	size = fetchedSize(size);
+	auto& typeIconByExtension = _typeIconByExtension[static_cast<size_t>(size)];
 	const QStringView extension = object.extension();
-	if (const auto it = _typeIconByExtension.find(extension); it != _typeIconByExtension.end())
+	if (const auto it = typeIconByExtension.find(extension); it != typeIconByExtension.end())
 		return it->second;
 
 	QString extensionString = extension.toString();
-	std::optional<FileIcon> icon = fetchTypeIcon(extensionString);
+	std::optional<FileIcon> icon = fetchTypeIcon(extensionString, size);
 	if (!icon)
 		return FileGlyph::File; // not kept: the next query asks again
 
-	return _typeIconByExtension.emplace(std::move(extensionString), std::move(*icon)).first->second;
+	return typeIconByExtension.emplace(std::move(extensionString), std::move(*icon)).first->second;
 #endif
 }
 
@@ -158,13 +170,14 @@ QIcon CIconProvider::qIcon(const FileIcon& icon) const
 	return std::get<QIcon>(icon);
 }
 
+#ifndef _WIN32
 CIconProvider::CachedLookup CIconProvider::preciseLookupBlocking(const CFileSystemObject& object)
 {
 	const QString& fullAbsolutePath = object.fullAbsolutePath();
 	if (fullAbsolutePath.isEmpty())
 		return {};
 
-	const uint64_t cacheKey = iconCacheKey(fullAbsolutePath);
+	const uint64_t cacheKey = iconCacheKey(fullAbsolutePath, IconSize::Small);
 	if (CachedLookup cached = cachedPreciseIcon(cacheKey, object.modificationTime()); !cached.icon.isNull() && !cached.stale)
 		return cached;
 
@@ -176,18 +189,20 @@ CIconProvider::CachedLookup CIconProvider::preciseLookupBlocking(const CFileSyst
 	cachePreciseIcon(cacheKey, object.hash(), object.modificationTime(), std::move(fetched));
 	return lookup;
 }
+#endif
 
-CIconProvider::FileIcon CIconProvider::bestAvailableIconFor(const CFileSystemObject& object)
+CIconProvider::FileIcon CIconProvider::bestAvailableIconFor(const CFileSystemObject& object, IconSize size)
 {
 	const QString& fullAbsolutePath = object.fullAbsolutePath();
 	if (fullAbsolutePath.isEmpty())
 		return QIcon{};
 
+	size = fetchedSize(size);
 #ifdef _WIN32
-	const uint64_t cacheKey = iconCacheKey(fullAbsolutePath);
+	const uint64_t cacheKey = iconCacheKey(fullAbsolutePath, size);
 	const CachedLookup cached = cachedPreciseIcon(cacheKey, object.modificationTime());
 	if (cached.icon.isNull() || cached.stale)
-		requestPreciseIcon(fullAbsolutePath, cacheKey, object.hash(), object.modificationTime());
+		requestPreciseIcon(fullAbsolutePath, cacheKey, object.hash(), object.modificationTime(), size);
 #else
 #ifndef __APPLE__
 	if (!object.isDir())
@@ -197,29 +212,29 @@ CIconProvider::FileIcon CIconProvider::bestAvailableIconFor(const CFileSystemObj
 #endif
 
 	if (cached.icon.isNull())
-		return genericIconFor(object);
+		return genericIconFor(object, size);
 
-	return glyphInPlaceOfDefault(cached.icon, cached.contentHash, object.isDir());
+	return glyphInPlaceOfDefault(cached.icon, cached.contentHash, object.isDir(), size);
 }
 
-CIconProvider::FileIcon CIconProvider::glyphInPlaceOfDefault(const QIcon& icon, const uint64_t contentHash, const bool isDir)
+CIconProvider::FileIcon CIconProvider::glyphInPlaceOfDefault(const QIcon& icon, const uint64_t contentHash, const bool isDir, const IconSize size)
 {
-	if (defaultIconHash(isDir) != contentHash)
+	if (defaultIconHash(isDir, size) != contentHash)
 		return icon;
 
 	return isDir ? FileGlyph::Folder : FileGlyph::File;
 }
 
-std::optional<uint64_t> CIconProvider::defaultIconHash(const bool isDir)
+std::optional<uint64_t> CIconProvider::defaultIconHash(const bool isDir, const IconSize size)
 {
-	std::optional<uint64_t>& hash = isDir ? _defaultFolderIconHash : _defaultFileIconHash;
+	std::optional<uint64_t>& hash = (isDir ? _defaultFolderIconHash : _defaultFileIconHash)[static_cast<size_t>(size)];
 	if (hash)
 		return hash;
 
 #ifdef _WIN32
 	// No program claims this extension: the shell answers with its icon for an unknown type
 	static const QString unclaimedExtension = QStringLiteral("filecommander-unclaimed-type");
-	if (const QImage image = _provider->genericIconImage(isDir ? QString{} : unclaimedExtension, isDir); !image.isNull())
+	if (const QImage image = _provider->genericIconImage(isDir ? QString{} : unclaimedExtension, isDir, size); !image.isNull())
 		hash = imageContentHash(image);
 #else
 	if (const QIcon icon = _provider->defaultIcon(isDir); !icon.isNull())
@@ -254,11 +269,13 @@ void CIconProvider::invalidateCache()
 {
 	_cachedIconByPathKey.clear();
 	_iconByContentHash.clear();
+	_iconByContentHashBytes = 0;
 #ifndef __APPLE__
-	_typeIconByExtension.clear();
+	for (auto& typeIconByExtension : _typeIconByExtension)
+		typeIconByExtension.clear();
 #endif
-	_defaultFolderIconHash.reset();
-	_defaultFileIconHash.reset();
+	_defaultFolderIconHash.fill(std::nullopt);
+	_defaultFileIconHash.fill(std::nullopt);
 
 #ifdef _WIN32
 	++_requestGeneration;
@@ -279,12 +296,15 @@ void CIconProvider::markIconsStale(const std::span<const QString> fullAbsolutePa
 	std::vector<qulonglong> changedObjects;
 	for (const QString& path : fullAbsolutePaths)
 	{
-		const auto cached = _cachedIconByPathKey.find(iconCacheKey(path));
-		if (cached == _cachedIconByPathKey.end() || cached->second.stale)
-			continue;
+		for (const IconSize size : { IconSize::Small, IconSize::Large })
+		{
+			const auto cached = _cachedIconByPathKey.find(iconCacheKey(path, size));
+			if (cached == _cachedIconByPathKey.end() || cached->second.stale)
+				continue;
 
-		cached->second.stale = true;
-		changedObjects.push_back(cached->second.objectHash);
+			cached->second.stale = true;
+			changedObjects.push_back(cached->second.objectHash);
+		}
 	}
 
 	if (!changedObjects.empty())
@@ -313,14 +333,14 @@ void CIconProvider::watchForAppearanceChanges()
 }
 
 #ifndef __APPLE__
-std::optional<CIconProvider::FileIcon> CIconProvider::fetchTypeIcon(const QString& extension)
+std::optional<CIconProvider::FileIcon> CIconProvider::fetchTypeIcon(const QString& extension, [[maybe_unused]] const IconSize size)
 {
 #ifdef _WIN32
-	const QImage image = _provider->genericIconImage(extension, false);
+	const QImage image = _provider->genericIconImage(extension, false, size);
 	if (image.isNull())
 		return {};
 
-	return glyphInPlaceOfDefault(iconFromImage(image), imageContentHash(image), false);
+	return glyphInPlaceOfDefault(iconFromImage(image), imageContentHash(image), false, size);
 #else
 	QIcon icon = _provider->typeIcon(extension);
 	if (icon.isNull())
@@ -331,23 +351,17 @@ std::optional<CIconProvider::FileIcon> CIconProvider::fetchTypeIcon(const QStrin
 }
 #endif
 
+#ifndef _WIN32
 CIconProvider::FetchedIcon CIconProvider::fetchPreciseIcon(const QString& fullAbsolutePath) const
 {
-#ifdef _WIN32
-	const QImage image = _provider->preciseIconImage(fullAbsolutePath);
-	if (image.isNull())
-		return {};
-
-	return { iconFromImage(image), imageContentHash(image) };
-#else
 	QIcon icon = _provider->iconFor(fullAbsolutePath);
 	if (icon.isNull())
 		return {};
 
 	const uint64_t contentHash = iconContentHash(icon);
 	return { std::move(icon), contentHash };
-#endif
 }
+#endif
 
 CIconProvider::CachedLookup CIconProvider::cachedPreciseIcon(const uint64_t cacheKey, const time_t modificationTime) const
 {
@@ -362,27 +376,29 @@ CIconProvider::CachedLookup CIconProvider::cachedPreciseIcon(const uint64_t cach
 
 void CIconProvider::cachePreciseIcon(const uint64_t cacheKey, const qulonglong objectHash, const time_t modificationTime, FetchedIcon&& fetched)
 {
-	if (_cachedIconByPathKey.size() >= maxCachedObjects) [[unlikely]]
+	if (_cachedIconByPathKey.size() >= maxCachedObjects || _iconByContentHashBytes + fetched.bytes > maxCachedIconBytes) [[unlikely]]
 	{
 		// Both, always: a stored icon is only reachable through the index that names its content hash.
 		_cachedIconByPathKey.clear();
 		_iconByContentHash.clear();
+		_iconByContentHashBytes = 0;
 	}
 
 	_cachedIconByPathKey.insert_or_assign(cacheKey, CachedIcon{ fetched.contentHash, objectHash, modificationTime });
-	_iconByContentHash.try_emplace(fetched.contentHash, std::move(fetched.icon));
+	if (_iconByContentHash.try_emplace(fetched.contentHash, std::move(fetched.icon)).second)
+		_iconByContentHashBytes += fetched.bytes;
 }
 
 #ifdef _WIN32
 
-void CIconProvider::requestPreciseIcon(const QString& fullAbsolutePath, const uint64_t cacheKey, const qulonglong objectHash, const time_t modificationTime)
+void CIconProvider::requestPreciseIcon(const QString& fullAbsolutePath, const uint64_t cacheKey, const qulonglong objectHash, const time_t modificationTime, const IconSize size)
 {
 	if (!_requestedKeys.insert(cacheKey).second)
 		return; // Already queued or in flight; repainting the row must not queue it again
 
 	{
 		std::lock_guard locker{ _queueMutex };
-		_pendingRequests.push_back(IconRequest{ fullAbsolutePath, cacheKey, objectHash, modificationTime, _requestGeneration });
+		_pendingRequests.push_back(IconRequest{ fullAbsolutePath, cacheKey, objectHash, modificationTime, _requestGeneration, size });
 		if (_pendingRequests.size() > maxPendingRequests)
 		{
 			// The oldest request is the one a scroll has most likely carried off screen already.
@@ -443,7 +459,7 @@ void CIconProvider::iconRetrievalThreadFunc()
 		// _requestedKeys, so the row keeps its generic icon until the next settings change.
 		try
 		{
-			QImage image = _provider->preciseIconImage(request->path);
+			QImage image = _provider->preciseIconImage(request->path, request->size);
 			const uint64_t contentHash = image.isNull() ? 0 : imageContentHash(image);
 
 			{
@@ -482,7 +498,7 @@ void CIconProvider::deliverRetrievedIcons()
 
 		// Stored against the modification time the request carried, not the object's current one: if the object
 		// changed in the meantime, the next lookup finds the mismatch and asks again.
-		cachePreciseIcon(retrievedIcon.cacheKey, retrievedIcon.objectHash, retrievedIcon.modificationTime, FetchedIcon{ iconFromImage(retrievedIcon.image), retrievedIcon.contentHash });
+		cachePreciseIcon(retrievedIcon.cacheKey, retrievedIcon.objectHash, retrievedIcon.modificationTime, FetchedIcon{ iconFromImage(retrievedIcon.image), retrievedIcon.contentHash, retrievedIcon.image.sizeInBytes() });
 		updatedObjects.push_back(retrievedIcon.objectHash);
 	}
 

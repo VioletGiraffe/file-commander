@@ -11,6 +11,7 @@
 #include "tabviewstates.h"
 
 #include "cmainwindow.h"
+#include "iconprovider/cthumbnailprovider.h"
 #include "themes/theme.h"
 
 #include "favoritelocationseditor/cfavoritelocationseditor.h"
@@ -205,18 +206,22 @@ CPanelWidget::~CPanelWidget() noexcept
 {
 	if (_iconProvider)
 		_iconProvider->removeIconsChangedListener(this);
+	if (_thumbnailProvider)
+		_thumbnailProvider->removeThumbnailsChangedListener(this);
 
 	delete ui;
 }
 
-void CPanelWidget::init(CController* controller, CShellOperationRunner& shellOperations, CIconProvider& iconProvider)
+void CPanelWidget::init(CController* controller, CShellOperationRunner& shellOperations, CIconProvider& iconProvider, CThumbnailProvider& thumbnailProvider)
 {
 	assert_debug_only(controller);
 	_controller = controller;
 	_shellOperations = &shellOperations;
 	_iconProvider = &iconProvider;
+	_thumbnailProvider = &thumbnailProvider;
 
 	_iconProvider->addIconsChangedListener(this);
+	_thumbnailProvider->addThumbnailsChangedListener(this);
 }
 
 void CPanelWidget::setFocusToFileList()
@@ -291,18 +296,51 @@ void CPanelWidget::paintEvent(QPaintEvent* /*event*/)
 
 void CPanelWidget::saveTabViewStates() const
 {
-	TabColumnLayouts layouts;
-	layouts.reserve(_tabs.size());
+	TabViewStates states;
+	states.reserve(_tabs.size());
 	for (int i = 0; i < (int)_tabs.size(); ++i)
-		layouts.emplace_back(tabIdAt(i), columnLayoutOfTab(i));
+		states.emplace_back(tabIdAt(i), viewStateOfTab(i));
 
-	saveTabColumnLayouts(_panelPosition, layouts);
+	::saveTabViewStates(_panelPosition, states);
 }
 
-CFileListView::ColumnLayout CPanelWidget::columnLayoutOfTab(int index) const
+int CPanelWidget::thumbnailSize() const
+{
+	return _model->thumbnailSize();
+}
+
+// The view's icon size for rows showing thumbnails of this size; invalid for the style's icons
+[[nodiscard]] static QSize viewIconSize(const int thumbnailSize)
+{
+	return thumbnailSize > 0 ? QSize{ thumbnailSize, thumbnailSize } : QSize{};
+}
+
+void CPanelWidget::setThumbnailSize(const int size)
+{
+	if (size == _model->thumbnailSize())
+		return;
+
+	_model->setThumbnailSize(size);
+	ui->_list->setIconSize(viewIconSize(size));
+	ui->_list->scrollTo(ui->_list->currentIndex());
+}
+
+void CPanelWidget::stepThumbnailSize(const int steps)
+{
+	// -1: icons
+	const int current = thumbnailSize();
+	const int position = current == 0 ? -1 : (int)(std::lower_bound(thumbnailSizes.begin(), thumbnailSizes.end(), current) - thumbnailSizes.begin());
+	const int newPosition = std::clamp(position + steps, -1, (int)thumbnailSizes.size() - 1);
+	setThumbnailSize(newPosition < 0 ? 0 : thumbnailSizes[(size_t)newPosition]);
+}
+
+TabViewState CPanelWidget::viewStateOfTab(int index) const
 {
 	// A tab's stored layout is only refreshed when switching away from it, so for the active one the view's is newer.
-	return index == _activeTab ? ui->_list->columnLayout() : _tabs[(size_t)index].columnLayout;
+	return TabViewState{
+		.columnLayout = index == _activeTab ? ui->_list->columnLayout() : _tabs[(size_t)index].columnLayout,
+		.thumbnailSize = _tabs[(size_t)index].model->thumbnailSize()
+	};
 }
 
 QString CPanelWidget::currentDirPathNative() const
@@ -333,12 +371,12 @@ void CPanelWidget::initPanel(Panel p)
 	const std::vector<qulonglong> ids = _controller->tabIds(p);
 	const qulonglong activeId = _controller->activeTabId(p);
 
-	const TabColumnLayouts storedLayouts = loadTabColumnLayouts(p);
-	// With no layout read, the side's legacy header state applies to every tab, sorting included
-	const LegacySideHeaderState legacyState = storedLayouts.empty() ? loadLegacySideHeaderState(p) : LegacySideHeaderState{};
-	const auto restoredColumnLayout = [&](qulonglong tabId) {
-		const auto stored = std::find_if(storedLayouts.cbegin(), storedLayouts.cend(), [tabId](const auto& layout) { return layout.first == tabId; });
-		return stored != storedLayouts.cend() ? stored->second : legacyState.columnLayout;
+	const TabViewStates storedStates = loadTabViewStates(p);
+	// With no state read, the side's legacy header state applies to every tab, sorting included
+	const LegacySideHeaderState legacyState = storedStates.empty() ? loadLegacySideHeaderState(p) : LegacySideHeaderState{};
+	const auto restoredViewState = [&](qulonglong tabId) {
+		const auto stored = std::find_if(storedStates.cbegin(), storedStates.cend(), [tabId](const auto& state) { return state.first == tabId; });
+		return stored != storedStates.cend() ? stored->second : TabViewState{ .columnLayout = legacyState.columnLayout };
 	};
 
 	int activeIndex = 0;
@@ -347,7 +385,7 @@ void CPanelWidget::initPanel(Panel p)
 		if (legacyState.sorting)
 			_controller->setTabSorting(p, id, legacyState.sorting->first, legacyState.sorting->second);
 
-		if (const int index = appendTab(id, restoredColumnLayout(id)); id == activeId)
+		if (const int index = appendTab(id, restoredViewState(id)); id == activeId)
 			activeIndex = index;
 	}
 	{
@@ -366,10 +404,12 @@ void CPanelWidget::initPanel(Panel p)
 	_controller->setCurrentItemChangedListener(p, this);
 }
 
-int CPanelWidget::appendTab(const qulonglong tabId, const CFileListView::ColumnLayout& columnLayout)
+int CPanelWidget::appendTab(const qulonglong tabId, const TabViewState& viewState)
 {
 	PanelTab& tab = _tabs.emplace_back();
 	tab.model = new CFileListModel(_iconProvider, {}, this);
+	tab.model->setThumbnailProvider(_thumbnailProvider);
+	tab.model->setThumbnailSize(viewState.thumbnailSize);
 	tab.model->setDropHandler([this](const QList<QUrl>& urls, Qt::DropAction action, const QString& destinationPath) {
 		return dropUrls(urls, action, destinationPath);
 	});
@@ -386,7 +426,7 @@ int CPanelWidget::appendTab(const qulonglong tabId, const CFileListView::ColumnL
 
 	const CPanel& coreTab = _controller->tabById(_panelPosition, tabId);
 	tab.model->sort(columnOf(coreTab.sortField()), coreTab.sortOrder());
-	tab.columnLayout = columnLayout;
+	tab.columnLayout = viewState.columnLayout;
 
 	// Each tab owns its selection model (parented to the widget, not the view) so it survives the view->setModel() swaps.
 	tab.selectionModel = new QItemSelectionModel(tab.model, this);
@@ -422,6 +462,7 @@ void CPanelWidget::activateTab(int index)
 	ui->_list->setModel(_model);
 	ui->_list->setSelectionModel(_selectionModel);
 	ui->_list->applyColumnLayout(tab.columnLayout);
+	ui->_list->setIconSize(viewIconSize(_model->thumbnailSize()));
 
 	// The filter box is shared by the tabs: it shows only while this tab has a filter.
 	// Without one, the box keeps its last text for showFilterEditor() to offer again.
@@ -480,9 +521,9 @@ void CPanelWidget::tryOpenItemInNewTab(const QModelIndex& index, bool activate)
 
 void CPanelWidget::openPathInNewTab(const QString& path, bool activate, int sourceIndex)
 {
-	const CFileListView::ColumnLayout columnLayout = columnLayoutOfTab(sourceIndex);
+	const TabViewState viewState = viewStateOfTab(sourceIndex);
 	const qulonglong id = _controller->addTab(_panelPosition, path, activate, tabIdAt(sourceIndex));
-	const int index = appendTab(id, columnLayout);
+	const int index = appendTab(id, viewState);
 	updateTabBarVisibility();
 
 	if (activate)
@@ -1315,6 +1356,20 @@ bool CPanelWidget::eventFilter(QObject * object, QEvent * e)
 				_controller->navigateBack(_panelPosition);
 			else
 				_controller->navigateForward(_panelPosition);
+			return true;
+		}
+		else if (wEvent->modifiers() == Qt::ControlModifier)
+		{
+			// One step per wheel notch, which is 120. A turn the other way drops the fraction left from the last one.
+			const int angle = wEvent->angleDelta().y();
+			if ((angle > 0) != (_ctrlWheelAngle > 0))
+				_ctrlWheelAngle = 0;
+			_ctrlWheelAngle += angle;
+			if (const int steps = _ctrlWheelAngle / 120; steps != 0)
+			{
+				_ctrlWheelAngle -= steps * 120;
+				stepThumbnailSize(steps);
+			}
 			return true;
 		}
 	}

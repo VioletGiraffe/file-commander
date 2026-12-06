@@ -5,6 +5,7 @@
 #include "panel/filelistwidget/cfilelistview.h"
 
 #include "iconprovider/ciconprovider.h"
+#include "iconprovider/cthumbnailprovider.h"
 #include "progressdialogs/cfileoperationconfirmationprompt.h"
 #include "progressdialogs/waitwithprogressdialog.h"
 
@@ -71,6 +72,7 @@
 DISABLE_COMPILER_WARNINGS
 #include "ui_cmainwindow.h"
 
+#include <QActionGroup>
 #include <QCheckBox>
 #include <QCloseEvent>
 #include <QDesktopServices>
@@ -149,13 +151,15 @@ static void launchProgram(QWidget* parent, const OsShell::ProgramInvocation& pro
 		showLaunchError(parent, CMainWindow::tr("Failed to launch %1").arg(toNativeSeparators(program.programPath)), launched.error());
 }
 
-CMainWindow::CMainWindow(CController& controller, CPluginEngine& pluginEngine, CShellOperationRunner& shellOperations, CIconProvider& iconProvider, QWidget *parent) noexcept :
+CMainWindow::CMainWindow(CController& controller, CPluginEngine& pluginEngine, CShellOperationRunner& shellOperations, CIconProvider& iconProvider,
+	CThumbnailProvider& thumbnailProvider, QWidget *parent) noexcept :
 	QMainWindow(parent),
 	ui(new Ui::CMainWindow),
 	_controller(&controller),
 	_pluginEngine(pluginEngine),
 	_shellOperations(shellOperations),
-	_iconProvider(iconProvider)
+	_iconProvider(iconProvider),
+	_thumbnailProvider(thumbnailProvider)
 {
 	assert_r(!_instance);
 	_instance = this;
@@ -393,6 +397,23 @@ void CMainWindow::initActions()
 #endif
 
 	connect(ui->action_Show_hidden_files, &QAction::triggered, this, &CMainWindow::showHiddenFiles);
+
+	// For the active panel's tab: the checks are set as the menu opens
+	auto* thumbnailSizeGroup = new QActionGroup{ ui->menuThumbnails };
+	const auto addThumbnailSizeAction = [this, thumbnailSizeGroup](const QString& text, const int size) {
+		QAction* action = ui->menuThumbnails->addAction(text, this, [this, size] { _currentFileList->setThumbnailSize(size); });
+		action->setCheckable(true);
+		action->setData(size);
+		thumbnailSizeGroup->addAction(action);
+	};
+	addThumbnailSizeAction(tr("Off"), 0);
+	for (const int size : CPanelWidget::thumbnailSizes)
+		addThumbnailSizeAction(tr("%1 px").arg(size), size);
+
+	connect(ui->menuThumbnails, &QMenu::aboutToShow, this, [this, thumbnailSizeGroup] {
+		for (QAction* action : thumbnailSizeGroup->actions())
+			action->setChecked(action->data().toInt() == _currentFileList->thumbnailSize());
+	});
 	connect(ui->actionShowAllFiles, &QAction::triggered, this, &CMainWindow::showAllFilesFromCurrentFolderAndBelow);
 	connect(ui->actionGoToFileLocation, &QAction::triggered, this, [this] {
 		if (_currentFileList)
@@ -626,7 +647,7 @@ void CMainWindow::changeEvent(QEvent *e)
 
 #ifdef _WIN32
 
-// Reloads the icon named by a SHCNE_UPDATEIMAGE into this process's small system image list: the shell caches icons by
+// Reloads the icon named by a SHCNE_UPDATEIMAGE into this process's system image lists: the shell caches icons by
 // location, so an icon file overwritten in place keeps its old bitmap until then.
 // False when nothing was replaced, e.g. when this process has not loaded that icon.
 static bool reloadUpdatedShellIcon(const PCIDLIST_ABSOLUTE updateImageItem)
@@ -635,23 +656,28 @@ static bool reloadUpdatedShellIcon(const PCIDLIST_ABSOLUTE updateImageItem)
 	if (imageIndex < 0)
 		return false;
 
-	// The small list only: CIconProviderImpl requests SHGFI_SMALLICON.
-	Microsoft::WRL::ComPtr<IImageList> imageList;
-	assert_and_return_r(SUCCEEDED(::SHGetImageList(SHIL_SMALL, IID_PPV_ARGS(&imageList))), false);
-
-	int iconSize = 0, iconHeight = 0;
-	assert_and_return_r(SUCCEEDED(imageList->GetIconSize(&iconSize, &iconHeight)), false);
-
 	// SHHandleUpdateImage has accepted the item as this struct.
 	const auto* update = reinterpret_cast<const SHChangeUpdateImageIDList*>(updateImageItem);
-	HICON icon = nullptr;
-	// Fails on a location that is not a file, or no longer exists.
-	if (FAILED(::SHDefExtractIconW(update->szName, update->iIconIndex, update->uFlags, &icon, nullptr, static_cast<UINT>(iconSize))) || !icon)
-		return false;
+	bool replaced = false;
+	// The lists CIconProviderImpl reads. An image has the same index in each.
+	for (const int list : { SHIL_SMALL, SHIL_EXTRALARGE, SHIL_JUMBO })
+	{
+		Microsoft::WRL::ComPtr<IImageList> imageList;
+		int iconSize = 0, iconHeight = 0;
+		const bool listRead = SUCCEEDED(::SHGetImageList(list, IID_PPV_ARGS(&imageList))) && SUCCEEDED(imageList->GetIconSize(&iconSize, &iconHeight));
+		assert_r(listRead);
+		if (!listRead)
+			continue;
 
-	int replacedIndex = -1;
-	const bool replaced = SUCCEEDED(imageList->ReplaceIcon(imageIndex, icon, &replacedIndex));
-	::DestroyIcon(icon);
+		HICON icon = nullptr;
+		// Fails on a location that is not a file, or no longer exists.
+		if (FAILED(::SHDefExtractIconW(update->szName, update->iIconIndex, update->uFlags, &icon, nullptr, static_cast<UINT>(iconSize))) || !icon)
+			return replaced;
+
+		int replacedIndex = -1;
+		replaced |= SUCCEEDED(imageList->ReplaceIcon(imageIndex, icon, &replacedIndex));
+		::DestroyIcon(icon);
+	}
 	return replaced;
 }
 
@@ -813,6 +839,7 @@ void CMainWindow::uiThreadTimerTick()
 		_controller->uiThreadTimerTick();
 
 	_iconProvider.uiThreadTimerTick();
+	_thumbnailProvider.uiThreadTimerTick();
 }
 
 void CMainWindow::drainUiQueuesSoon()
@@ -1365,7 +1392,7 @@ void CMainWindow::refresh()
 
 	const Panel p = _currentFileList->panelPosition();
 
-	// The icons are refetched too, for overlay changes the shell never reported.
+	// The icons are refetched too, for overlay changes the shell never reported, and the thumbnails, for one that failed.
 	// markIconsStale runs after readCommittedContents returns: it calls the listeners, which must not run under the panel lock.
 	std::vector<QString> paths;
 	_controller->panel(p).readCommittedContents([&paths](const QString& /*folder*/, const FileListHashMap& contents) {
@@ -1374,6 +1401,7 @@ void CMainWindow::refresh()
 			paths.push_back(entry.second.fullAbsolutePath());
 	});
 	_iconProvider.markIconsStale(paths);
+	_thumbnailProvider.dropCache();
 
 	_controller->refreshPanelContents(p);
 }
@@ -1549,8 +1577,8 @@ void CMainWindow::updatePathBarAndWindowTitle(Panel p)
 
 void CMainWindow::initCore()
 {
-	ui->leftPanel->init(_controller, _shellOperations, _iconProvider);
-	ui->rightPanel->init(_controller, _shellOperations, _iconProvider);
+	ui->leftPanel->init(_controller, _shellOperations, _iconProvider, _thumbnailProvider);
+	ui->rightPanel->init(_controller, _shellOperations, _iconProvider, _thumbnailProvider);
 
 	_controller->activePanelChanged((Panel)QSettings().value(KEY_LAST_ACTIVE_PANEL, (int)Panel::LeftPanel).toInt());
 

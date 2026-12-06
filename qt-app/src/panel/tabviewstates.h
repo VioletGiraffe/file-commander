@@ -8,13 +8,18 @@
 #include <utility>
 #include <vector>
 
-// Each tab's column layout by tab id, one store per side
-using TabColumnLayouts = std::vector<std::pair<qulonglong, CFileListView::ColumnLayout>>;
+struct TabViewState {
+	CFileListView::ColumnLayout columnLayout;
+	int thumbnailSize = 0; // CFileListModel::setThumbnailSize()
+};
+
+// Each tab's view state by tab id, one store per side
+using TabViewStates = std::vector<std::pair<qulonglong, TabViewState>>;
 
 // Skips the records it cannot read
-[[nodiscard]] TabColumnLayouts loadTabColumnLayouts(Panel side);
+[[nodiscard]] TabViewStates loadTabViewStates(Panel side);
 // Also removes the side's legacy header state
-void saveTabColumnLayouts(Panel side, const TabColumnLayouts& layouts);
+void saveTabViewStates(Panel side, const TabViewStates& states);
 
 // The side's QHeaderView::saveState() blob, in settings older than the per-tab layouts
 struct LegacySideHeaderState {

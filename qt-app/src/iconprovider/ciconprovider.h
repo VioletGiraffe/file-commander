@@ -1,6 +1,7 @@
 #pragma once
 
 #include "fileglyph.h"
+#include "iconsize.h"
 
 
 // Submodule includes
@@ -20,6 +21,7 @@ DISABLE_COMPILER_WARNINGS
 #include <QString>
 RESTORE_COMPILER_WARNINGS
 
+#include <array>
 #include <atomic>
 #include <deque>
 #include <functional>
@@ -64,12 +66,12 @@ public:
 	// The icon of the object's type: its extension's from the OS, the file glyph for a type no program claims, the folder
 	// glyph for a folder. Never accesses the disk.
 	// macOS: a glyph for every object: Qt offers no icon by type there.
-	[[nodiscard]] FileIcon genericIconFor(const CFileSystemObject& object);
+	[[nodiscard]] FileIcon genericIconFor(const CFileSystemObject& object, IconSize size = IconSize::Small);
 	// The icon for the file list. The OS's default folder icon and its default file icon give way to the glyphs.
 	// Windows: the object's own icon if it is cached, otherwise genericIconFor(object). A missing or stale icon is
 	// requested in the background; listeners hear when it arrives. Never accesses the disk.
 	// macOS: the object's own icon. Linux: a folder's own icon, a file's type icon. Both access the disk on a cache miss.
-	[[nodiscard]] FileIcon bestAvailableIconFor(const CFileSystemObject& object);
+	[[nodiscard]] FileIcon bestAvailableIconFor(const CFileSystemObject& object, IconSize size = IconSize::Small);
 	// The QIcon to draw; a glyph's is in the palette's text colour
 	[[nodiscard]] QIcon qIcon(const FileIcon& icon) const;
 
@@ -104,6 +106,7 @@ private:
 	struct FetchedIcon {
 		QIcon icon;
 		uint64_t contentHash = 0;
+		qsizetype bytes = 0; // Of the image it was made from; 0 for an icon the OS gave as a QIcon
 	};
 
 	struct CachedLookup {
@@ -116,17 +119,18 @@ private:
 
 #ifndef __APPLE__
 	// The OS's icon for files with this extension, or the file glyph for a type no program claims. Empty if the OS gave none.
-	[[nodiscard]] std::optional<FileIcon> fetchTypeIcon(const QString& extension);
+	[[nodiscard]] std::optional<FileIcon> fetchTypeIcon(const QString& extension, IconSize size);
 #endif
 	// The glyph for the object if `contentHash` is that of the OS's default folder or file icon, otherwise `icon`
-	[[nodiscard]] FileIcon glyphInPlaceOfDefault(const QIcon& icon, uint64_t contentHash, bool isDir);
+	[[nodiscard]] FileIcon glyphInPlaceOfDefault(const QIcon& icon, uint64_t contentHash, bool isDir, IconSize size);
 	// The content hash of the OS's default folder or file icon. Empty, and not kept, if the OS gave none.
 	// Windows: the default file icon is the shell's icon for a type no program claims.
-	[[nodiscard]] std::optional<uint64_t> defaultIconHash(bool isDir);
-	// The object's own icon from the OS, which .exe, .ico and .lnk derive from their contents, with its content hash.
-	// Accesses the disk on a cache miss.
+	[[nodiscard]] std::optional<uint64_t> defaultIconHash(bool isDir, IconSize size);
+#ifndef _WIN32
+	// The object's own icon from the OS, with its content hash. Accesses the disk on a cache miss.
 	[[nodiscard]] CachedLookup preciseLookupBlocking(const CFileSystemObject& object);
 	[[nodiscard]] FetchedIcon fetchPreciseIcon(const QString& fullAbsolutePath) const;
+#endif
 	// A miss unless the key has an entry that modificationTime still matches.
 	[[nodiscard]] CachedLookup cachedPreciseIcon(uint64_t cacheKey, time_t modificationTime) const;
 	void cachePreciseIcon(uint64_t cacheKey, qulonglong objectHash, time_t modificationTime, FetchedIcon&& fetched);
@@ -138,6 +142,7 @@ private:
 		qulonglong objectHash = 0;
 		time_t modificationTime = 0;
 		uint64_t generation = 0;
+		IconSize size = IconSize::Small;
 	};
 
 	struct RetrievedIcon {
@@ -149,7 +154,7 @@ private:
 		uint64_t generation = 0;
 	};
 
-	void requestPreciseIcon(const QString& fullAbsolutePath, uint64_t cacheKey, qulonglong objectHash, time_t modificationTime);
+	void requestPreciseIcon(const QString& fullAbsolutePath, uint64_t cacheKey, qulonglong objectHash, time_t modificationTime, IconSize size);
 	void iconRetrievalThreadFunc();
 	[[nodiscard]] std::optional<IconRequest> takeNextRequest();
 	// Blocks until there is work or shutdown, servicing the apartment meanwhile.
@@ -158,16 +163,18 @@ private:
 #endif
 
 private:
-	// Keyed on iconCacheKey() of the full path, so an entry is only ever reused for the path it was made for.
+	// Keyed on iconCacheKey() of the full path and the size, so an entry is only ever reused for the path it was made for.
 	// The indirection through the content hash lets a folder of same-type files share one stored icon.
 	ankerl::unordered_dense::map<uint64_t, CachedIcon, identity_hash> _cachedIconByPathKey;
 	ankerl::unordered_dense::segmented_map<uint64_t, QIcon, identity_hash> _iconByContentHash;
+	qsizetype _iconByContentHashBytes = 0; // FetchedIcon::bytes of its icons
 
 	QIcon _folderGlyph, _fileGlyph;
+	// The members below are indexed by IconSize
 #ifndef __APPLE__
-	ankerl::unordered_dense::segmented_map<QString, FileIcon, QStringHash, std::equal_to<>> _typeIconByExtension;
+	std::array<ankerl::unordered_dense::segmented_map<QString, FileIcon, QStringHash, std::equal_to<>>, 2> _typeIconByExtension;
 #endif
-	std::optional<uint64_t> _defaultFolderIconHash, _defaultFileIconHash; // See defaultIconHash()
+	std::array<std::optional<uint64_t>, 2> _defaultFolderIconHash, _defaultFileIconHash; // See defaultIconHash()
 
 	CallbackCaller<IconsChangedListener> _iconsChangedListeners;
 	CExecutionQueue _uiThreadQueue;

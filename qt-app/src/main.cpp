@@ -1,5 +1,6 @@
 #include "cmainwindow.h"
 #include "iconprovider/ciconprovider.h"
+#include "iconprovider/cthumbnailprovider.h"
 #include "themes/theme.h"
 
 #include "ccontroller.h"
@@ -208,10 +209,11 @@ int main(int argc, char *argv[])
 			window->drainUiQueuesSoon();
 	} };
 	CPluginEngine pluginEngine{controller};
-	// Must outlive the window: its panel widgets unsubscribe from it when destroyed
+	// Must outlive the window: its panel widgets unsubscribe from them when destroyed
 	CIconProvider iconProvider;
+	CThumbnailProvider thumbnailProvider;
 
-	CMainWindow w{controller, pluginEngine, shellOperations, iconProvider};
+	CMainWindow w{controller, pluginEngine, shellOperations, iconProvider, thumbnailProvider};
 	windowToWake = &w;
 	w.updateInterface();
 

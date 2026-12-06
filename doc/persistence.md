@@ -20,7 +20,7 @@ signatures suppressed so watcher refreshes do not rewrite unchanged settings, an
 instances sharing the settings, the one closed last wins. History is saved
 periodically and at shutdown rather than on every navigation.
 
-UI-only state remains outside the controller. `CPanelWidget` persists every tab's column layout under its
+UI-only state remains outside the controller. `CPanelWidget` persists every tab's column layout and thumbnail size under its
 own key, written once at close, and the main window or individual widgets own their geometry and splitter state.
 That store is keyed by tab id, not by tab position, so it stays correct against a controller store written at a
 different time: an unknown id is ignored and a tab with no entry falls back to defaults. Ids are never reused, so a
