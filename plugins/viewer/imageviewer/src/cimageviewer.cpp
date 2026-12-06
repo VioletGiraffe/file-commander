@@ -25,7 +25,6 @@ RESTORE_COMPILER_WARNINGS
 #include <algorithm>
 #include <functional>
 #include <iterator>
-#include <utility>
 
 CImageViewer::CImageViewer(CPluginProxy& proxy) noexcept :
 	_imageViewerWidget(new CImageViewerWidget(this))
@@ -35,13 +34,8 @@ CImageViewer::CImageViewer(CPluginProxy& proxy) noexcept :
 	layout->addWidget(_imageViewerWidget);
 
 	// The proxy outlives every viewer, so the captured pointer stays valid in copies of the scaler that outlive this one.
-	ImageProcessing::ParallelForFn parallelFor = [proxy = &proxy](size_t count, const std::function<void(size_t)>& body) {
-		proxy->parallelFor(count, body);
-	};
-	_imageViewerWidget->setImageScaler([parallelFor = std::move(parallelFor)](QImage& dest, const QImage& source, const QRect& srcRect, Qt::TransformationMode mode) {
-		const auto kernel = mode == Qt::FastTransformation ? ImageProcessing::ResizeKernel::NearestNeighbor : ImageProcessing::ResizeKernel::Auto;
-		if (!ImageProcessing::resize(dest, source, srcRect, parallelFor, kernel))
-			CImageViewerWidget::scaleWithQt(dest, source, srcRect, mode);
+	_imageViewerWidget->setImageScaler([proxy = &proxy](QImage& dest, const QImage& source, const QRect& srcRect, Qt::TransformationMode mode) {
+		ImageProcessing::resizeOrScaleWithQt(dest, source, srcRect, std::bind_front(&CPluginProxy::parallelFor, proxy), mode);
 	});
 
 	auto* editMenu = new QMenu(tr("&Edit"), this);
