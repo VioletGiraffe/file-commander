@@ -3,7 +3,9 @@
 
 // Submodule includes
 #include "assert/advanced_assert.h"
+#include "system/shellextension.hpp"
 #include "system/shellidlist.hpp"
+#include "system/systemthumbnail.hpp"
 #include "utility/on_scope_exit.hpp"
 
 
@@ -21,15 +23,14 @@ DISABLE_COMPILER_WARNINGS
 RESTORE_COMPILER_WARNINGS
 
 #include <Windows.h>
-#include <ShlObj.h> // ILFree
 #include <ShObjIdl.h>
 #include <Shlwapi.h>
 #include <wrl/client.h>
 
 #include <algorithm>
-#include <iterator>
+#include <cstdint>
+#include <cstring>
 #include <optional>
-#include <string>
 #include <utility>
 #include <vector>
 
@@ -176,15 +177,7 @@ static HRESULT initializeHandler(IPreviewHandler& handler, const QString& path)
 	if (ComPtr<IInitializeWithItem> withItem; SUCCEEDED(handler.QueryInterface(IID_PPV_ARGS(&withItem))))
 	{
 		ComPtr<IShellItem> item;
-		HRESULT created = ::SHCreateItemFromParsingName(nativePathW, nullptr, IID_PPV_ARGS(&item));
-		if (FAILED(created))
-		{
-			if (const PIDLIST_ABSOLUTE idList = simpleParsedIdList(nativePathW))
-			{
-				created = ::SHCreateItemFromIDList(idList, IID_PPV_ARGS(&item));
-				::ILFree(idList);
-			}
-		}
+		const HRESULT created = shellItemForPath(nativePathW, &item);
 		return SUCCEEDED(created) ? withItem->Initialize(item.Get(), STGM_READ) : created;
 	}
 
@@ -364,23 +357,10 @@ static std::optional<CLSID> previewHandlerFor(const QString& path)
 	if (suffix.isEmpty())
 		return {};
 
-	wchar_t interfaceId[39]; // A GUID in braces
-	if (::StringFromGUID2(__uuidof(IPreviewHandler), interfaceId, static_cast<int>(std::size(interfaceId))) == 0)
-		return {};
-
+	// In process only: a handler registered for 32-bit processes alone runs in Explorer's 32-bit preview host
 	const QString extension = '.' + suffix;
-	wchar_t handlerId[39];
-	DWORD handlerIdSize = static_cast<DWORD>(std::size(handlerId));
-	if (FAILED(::AssocQueryStringW(ASSOCF_NONE, ASSOCSTR_SHELLEXTENSION, reinterpret_cast<const wchar_t*>(extension.utf16()), interfaceId, handlerId, &handlerIdSize)))
-		return {};
-
-	CLSID handler{};
-	if (FAILED(::CLSIDFromString(handlerId, &handler)) || handler == WindowsTextPreviewer)
-		return {};
-
-	// Loads only in this process: a handler registered for 32-bit processes alone runs in Explorer's 32-bit preview host
-	const std::wstring serverKey = L"CLSID\\" + std::wstring{ handlerId } + L"\\InprocServer32";
-	if (::RegGetValueW(HKEY_CLASSES_ROOT, serverKey.c_str(), nullptr, RRF_RT_ANY, nullptr, nullptr, nullptr) != ERROR_SUCCESS)
+	const std::optional<CLSID> handler = inProcessShellExtension(reinterpret_cast<const wchar_t*>(extension.utf16()), __uuidof(IPreviewHandler));
+	if (!handler || *handler == WindowsTextPreviewer)
 		return {};
 
 	return handler;
@@ -658,6 +638,37 @@ CSystemPreviewer::~CSystemPreviewer() = default;
 bool CSystemPreviewer::canPreview(const QString& path)
 {
 	return previewHandlerFor(path).has_value();
+}
+
+bool CSystemPreviewer::hasThumbnailProvider(const QString& path)
+{
+	return ::hasThumbnailProvider(QDir::toNativeSeparators(path).toStdWString());
+}
+
+QImage CSystemPreviewer::thumbnail(const QString& path, const int requestedSize)
+{
+	assert_and_return_r(requestedSize > 0, {});
+
+	// Either apartment works: a thread already in one keeps it
+	const HRESULT comInitialized = ::CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+	EXEC_ON_SCOPE_EXIT([comInitialized] {
+		if (SUCCEEDED(comInitialized))
+			::CoUninitialize();
+	});
+
+	const std::optional<SystemThumbnail> thumbnail = systemThumbnail(QDir::toNativeSeparators(path).toStdWString(), static_cast<uint32_t>(requestedSize), ThumbnailSource::CacheOrExtract);
+	if (!thumbnail)
+		return {};
+
+	QImage image{ static_cast<int>(thumbnail->width), static_cast<int>(thumbnail->height), QImage::Format_ARGB32_Premultiplied };
+	if (image.isNull()) // Out of memory
+		return {};
+
+	const size_t rowBytes = thumbnail->width * sizeof(uint32_t);
+	for (uint32_t row = 0; row < thumbnail->height; ++row)
+		std::memcpy(image.scanLine(static_cast<int>(row)), thumbnail->pixels.data() + static_cast<size_t>(row) * thumbnail->width, rowBytes);
+
+	return image;
 }
 
 QString CSystemPreviewer::load(const QString& path)

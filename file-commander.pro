@@ -39,6 +39,6 @@ qt_app.depends = pluginapi file_commander_core fileoperations fileoperationsui q
 win*{
 	SUBDIRS += systempreviewplugin
 	systempreviewplugin.subdir = plugins/viewer/systempreview
-	systempreviewplugin.depends = pluginapi file_commander_core fileoperations thin_io cpputils
+	systempreviewplugin.depends = pluginapi file_commander_core fileoperations image-processing qtutils thin_io cpputils
 	qt_app.depends += systempreviewplugin
 }

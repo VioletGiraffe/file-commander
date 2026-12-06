@@ -166,6 +166,8 @@ Shortcuts are given for Windows and Linux; on macOS, use Cmd in place of Ctrl.
     previous comment.
 - **System previews** (Windows): F3 and quick view show other files in the previewers that Explorer's preview pane
   uses, for example Office documents and PDF files. Which formats are covered depends on the programs installed.
+  - A file without a previewer shows the thumbnail Explorer shows for it, if there is one: a video frame, the album art of a
+    song, a camera raw photo.
 
 ## Text editor
 

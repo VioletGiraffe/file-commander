@@ -15,14 +15,16 @@ UI_DIR      = ../../../build/$${OUTPUT_DIR}/$${TARGET}
 RCC_DIR     = ../../../build/$${OUTPUT_DIR}/$${TARGET}
 
 INCLUDEPATH += \
+	../../../qtutils \
 	../../../cpputils \
 	../../../cpp-template-utils \
+	../../../image-processing \
 	$$PWD/src/
 
 DEFINES += PLUGIN_MODULE
 
-LIBS += -L$${DESTDIR} -lcpputils
-win*: LIBS += -ladvapi32 -lole32 -lshell32 -lshlwapi -luser32
+LIBS += -L$${DESTDIR} -limage-processing -lqtutils -lcpputils
+win*: LIBS += -lole32 -lshlwapi -luser32
 include(../../../file-commander-core/pluginapi.pri)
 
 HEADERS += \

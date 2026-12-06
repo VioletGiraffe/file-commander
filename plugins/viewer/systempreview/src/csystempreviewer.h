@@ -5,6 +5,7 @@
 
 
 DISABLE_COMPILER_WARNINGS
+#include <QImage>
 #include <QWidget>
 RESTORE_COMPILER_WARNINGS
 
@@ -21,6 +22,11 @@ public:
 
 	// Whether the system has a previewer for the file that this widget can show
 	[[nodiscard]] static bool canPreview(const QString& path);
+	// Whether the system has a thumbnail provider for the file's type. It can still produce nothing for a given file.
+	[[nodiscard]] static bool hasThumbnailProvider(const QString& path);
+	// The system's thumbnail of the file, unscaled: around requestedSize, or the source's own size when that is smaller.
+	// Null when there is none. Any thread; blocks, for hundreds of ms when the provider decodes a video.
+	[[nodiscard]] static QImage thumbnail(const QString& path, int requestedSize);
 
 	// Empty on success, and when unload() cancels the load meanwhile; otherwise the message for the user.
 	// Requires that nothing is loaded. Fails while another load() runs.

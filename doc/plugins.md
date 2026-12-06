@@ -71,7 +71,8 @@ factory, and retains both plugin and library objects. Consult the implementation
 
 Automatic viewer selection asks each viewer's `canViewFile()`, in three tiers:
 1. Specialized viewers.
-2. `ViewerCategory::SystemPreview`: the OS's previewers, which claim formats the specialized viewers also claim.
+2. `ViewerCategory::SystemPreview`: the OS's previewers, which claim formats the specialized viewers also claim, and
+   the OS's thumbnails for formats without a previewer.
 3. `ViewerCategory::Text`: accepts essentially any file. Shift+F3 restricts selection to this category.
 
 Preserve this ordering; plugin discovery order is not a priority mechanism.

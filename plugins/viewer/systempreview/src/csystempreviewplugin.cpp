@@ -13,19 +13,23 @@ bool CSystemPreviewPlugin::canViewFile(const QString& fileName, const QMimeType&
 {
 	const QFileInfo fileInfo(fileName);
 
-	// Windows has previewers for text and HTML too: the text viewer serves those better.
+	// Windows has previewers and thumbnails for text and HTML too: the text viewer serves those better.
 	// HTML is named on its own: Qt's MIME database does not derive it from text/plain.
 	// RTF derives from text/plain, but its previewer shows the formatting.
 	const bool isRtf = fileInfo.suffix().compare(QStringLiteral("rtf"), Qt::CaseInsensitive) == 0;
 	if (!isRtf && (type.inherits(QStringLiteral("text/plain")) || type.inherits(QStringLiteral("text/html")) || type.inherits(QStringLiteral("application/xhtml+xml"))))
 		return false;
 
-	return fileInfo.isFile() && CSystemPreviewer::canPreview(fileName);
+	// Shortcuts are left to the text viewer: a shortcut to a program has no thumbnail (measured)
+	if (fileInfo.suffix().compare(QStringLiteral("lnk"), Qt::CaseInsensitive) == 0)
+		return false;
+
+	return fileInfo.isFile() && (CSystemPreviewer::canPreview(fileName) || CSystemPreviewer::hasThumbnailProvider(fileName));
 }
 
 std::unique_ptr<CFileViewer> CSystemPreviewPlugin::createViewer()
 {
-	return std::make_unique<CSystemPreviewViewer>();
+	return std::make_unique<CSystemPreviewViewer>(*_proxy);
 }
 
 QString CSystemPreviewPlugin::name() const
