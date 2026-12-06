@@ -1532,6 +1532,13 @@ void CPanelWidget::moveCursorToFirstFile()
 		ui->_list->moveCursorToItem(_model->index(row, 0));
 }
 
+void CPanelWidget::sortBy(const FileListSortField field)
+{
+	const int column = columnOf(field);
+	const Qt::SortOrder order = _model->sortColumn() == column && _model->sortOrder() == Qt::AscendingOrder ? Qt::DescendingOrder : Qt::AscendingOrder;
+	ui->_list->sortByColumn(column, order);
+}
+
 void CPanelWidget::copySelectedItemsPathsToClipboard() const
 {
 	if (const QString pathLines = _controller->panel(_panelPosition).selectedOrCurrentItemPathLines(); !pathLines.isEmpty())

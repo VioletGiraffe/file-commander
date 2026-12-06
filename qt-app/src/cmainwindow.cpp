@@ -431,6 +431,17 @@ void CMainWindow::initActions()
 	ui->actionQuick_view->setShortcut(QKeySequence{ QSL("Ctrl+Alt+Q") }); // Cmd+Option+Q: macOS takes Cmd+Shift+Q for Log Out
 #endif
 	connect(ui->actionFilter_items, &QAction::triggered, this, &CMainWindow::filterItemsByName);
+	connect(ui->actionSort_by_name, &QAction::triggered, this, [this] { _currentFileList->sortBy(FileListSortField::Name); });
+	connect(ui->actionSort_by_extension, &QAction::triggered, this, [this] { _currentFileList->sortBy(FileListSortField::Extension); });
+	connect(ui->actionSort_by_date, &QAction::triggered, this, [this] { _currentFileList->sortBy(FileListSortField::Date); });
+	connect(ui->actionSort_by_size, &QAction::triggered, this, [this] { _currentFileList->sortBy(FileListSortField::Size); });
+#ifdef __APPLE__
+	// Option, not Cmd: Cmd+F5 toggles VoiceOver
+	ui->actionSort_by_name->setShortcut(QKeySequence{ QSL("Alt+F3") });
+	ui->actionSort_by_extension->setShortcut(QKeySequence{ QSL("Alt+F4") });
+	ui->actionSort_by_date->setShortcut(QKeySequence{ QSL("Alt+F5") });
+	ui->actionSort_by_size->setShortcut(QKeySequence{ QSL("Alt+F6") });
+#endif
 
 	connect(ui->action_Invert_selection, &QAction::triggered, this, &CMainWindow::invertSelection);
 	connect(ui->action_Select_by_pattern, &QAction::triggered, this, [this] { selectItemsByPattern(true); });

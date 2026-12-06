@@ -259,6 +259,11 @@
     <addaction name="separator"/>
     <addaction name="actionQuick_view"/>
     <addaction name="actionFilter_items"/>
+    <addaction name="separator"/>
+    <addaction name="actionSort_by_name"/>
+    <addaction name="actionSort_by_extension"/>
+    <addaction name="actionSort_by_date"/>
+    <addaction name="actionSort_by_size"/>
    </widget>
    <widget class="QMenu" name="menuSelection">
     <property name="title">
@@ -496,6 +501,38 @@
    </property>
    <property name="shortcut">
     <string>Ctrl+F</string>
+   </property>
+  </action>
+  <action name="actionSort_by_name">
+   <property name="text">
+    <string>Sort by &amp;name</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+F3</string>
+   </property>
+  </action>
+  <action name="actionSort_by_extension">
+   <property name="text">
+    <string>Sort by &amp;extension</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+F4</string>
+   </property>
+  </action>
+  <action name="actionSort_by_date">
+   <property name="text">
+    <string>Sort by &amp;date</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+F5</string>
+   </property>
+  </action>
+  <action name="actionSort_by_size">
+   <property name="text">
+    <string>Sort by si&amp;ze</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+F6</string>
    </property>
   </action>
   <action name="actionCalculate_each_folder_s_size">

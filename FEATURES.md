@@ -48,7 +48,8 @@ Shortcuts are given for Windows and Linux; on macOS, use Cmd in place of Ctrl.
 
 ## File list
 
-- **Sorting**: click a column title, click again to reverse the order. Names sort naturally (`file2` before `file10`).
+- **Sorting**: click a column title, click again to reverse the order. The View menu has the same commands: Ctrl+F3 name,
+  Ctrl+F4 extension, Ctrl+F5 date, Ctrl+F6 size (Option in place of Ctrl on macOS). Names sort naturally (`file2` before `file10`).
   Sorting by extension keeps the folders sorted by name.
 - Drag the column titles to resize and reorder the columns.
 - **Name filter** (Ctrl+F): type in the box at the bottom of the list to hide the names that don't match.

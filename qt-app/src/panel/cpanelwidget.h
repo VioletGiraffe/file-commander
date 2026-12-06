@@ -5,6 +5,7 @@
 #include "tabviewstates.h"
 
 #include "ccontroller.h"
+#include "filelist/filelistsorter.h"
 
 
 // Submodule includes
@@ -107,6 +108,7 @@ public:
 	void setItemsSelectedByPattern(const QString& patternText, bool selected, bool filesOnly);
 	void selectFilesWithExtensionOfCurrentItem();
 	void moveCursorToFirstFile(); // Scrolls past the folders (they always sort on top) and puts the cursor on the first file
+	void sortBy(FileListSortField field); // The same field again reverses the order
 	void calculateEachFolderSize(); // Each row shows its running total until its folder's size is calculated
 	void toRoot();
 	void copySelectedItemsPathsToClipboard() const; // Paths of all the selected items, or of the item under cursor if there's no selection
