@@ -11,6 +11,7 @@
 
 
 DISABLE_COMPILER_WARNINGS
+#include <QEvent>
 #include <QFileInfo>
 #include <QLabel>
 #include <QPointer>
@@ -23,6 +24,8 @@ RESTORE_COMPILER_WARNINGS
 
 // Quick view loads a file per cursor move, and a Windows preview handler loads on the GUI thread: only the file the cursor stops on is loaded
 static constexpr std::chrono::milliseconds LoadDelay{ 100 };
+// Resizing a window by dragging resizes the viewer on every mouse move: a larger thumbnail is requested once that stops
+static constexpr std::chrono::milliseconds GrowthDelay{ 300 };
 // For a viewer not laid out yet
 static constexpr int MinThumbnailSize = 256;
 static constexpr int MaxCachedThumbnailSize = 2560;
@@ -50,6 +53,13 @@ CSystemPreviewViewer::CSystemPreviewViewer(CPluginProxy& proxy) :
 	_loadTimer.setSingleShot(true);
 	_loadTimer.setInterval(LoadDelay);
 	QObject::connect(&_loadTimer, &QTimer::timeout, this, &CSystemPreviewViewer::loadPendingFile);
+
+	_growthTimer.setSingleShot(true);
+	_growthTimer.setInterval(GrowthDelay);
+	QObject::connect(&_growthTimer, &QTimer::timeout, this, [this] {
+		if (thumbnailOutgrown())
+			requestThumbnail(_thumbnailPath, true);
+	});
 }
 
 void CSystemPreviewViewer::closeFile()
@@ -71,12 +81,23 @@ QString CSystemPreviewViewer::tryLoadFile(const QString& path)
 	return {};
 }
 
+bool CSystemPreviewViewer::event(QEvent* event)
+{
+	if (event->type() == QEvent::DevicePixelRatioChange && thumbnailOutgrown())
+		_growthTimer.start();
+
+	return CFileViewer::event(event);
+}
+
 void CSystemPreviewViewer::resizeEvent(QResizeEvent* event)
 {
 	CFileViewer::resizeEvent(event);
 	_previewer->setGeometry(rect());
 	_thumbnailView->setGeometry(rect());
 	_placeholder->setGeometry(rect());
+
+	if (thumbnailOutgrown())
+		_growthTimer.start();
 }
 
 void CSystemPreviewViewer::loadPendingFile()
@@ -85,7 +106,7 @@ void CSystemPreviewViewer::loadPendingFile()
 
 	if (!CSystemPreviewer::canPreview(_pendingPath))
 	{
-		requestThumbnail(std::exchange(_pendingPath, {}));
+		requestThumbnail(std::exchange(_pendingPath, {}), false);
 		return;
 	}
 
@@ -100,44 +121,75 @@ void CSystemPreviewViewer::loadPendingFile()
 		_placeholder->hide();
 }
 
-void CSystemPreviewViewer::requestThumbnail(const QString& path)
+void CSystemPreviewViewer::requestThumbnail(const QString& path, const bool ofDisplayedFile)
 {
-	const auto request = std::make_shared<CImageViewerWidget::PendingImage>(_thumbnailView->expectImage());
+	const auto request = std::make_shared<ThumbnailRequest>();
+	if (!ofDisplayedFile)
+		request->newFile = _thumbnailView->expectImage(false); // The zoom and pan carry over between files, as in the image viewer
 	_thumbnailRequest = request;
 
-	// Sized for the viewer as it is now: a thumbnail is not requested again when the viewer grows.
-	// At most MaxCachedThumbnailSize: the system thumbnail cache stores no larger size, so a larger request is extracted again on every view (measured).
-	const int requestedSize = std::min(static_cast<int>(std::max({ width(), height(), MinThumbnailSize }) * devicePixelRatioF()), MaxCachedThumbnailSize);
+	const int requestedSize = _thumbnailRequestedSize = wantedThumbnailSize();
 	_proxy.enqueue([this, proxy = &_proxy, path, requestedSize, weakRequest = std::weak_ptr{ request }] {
 		// Superseded while queued: the extraction would only hold the file and a pool thread
 		if (weakRequest.expired())
 			return;
 
 		QImage thumbnail = CSystemPreviewer::thumbnail(path, requestedSize);
-		proxy->execOnUiThread([this, path, weakRequest, thumbnail = std::move(thumbnail)] {
+		proxy->execOnUiThread([this, path, requestedSize, weakRequest, thumbnail = std::move(thumbnail)] {
 			// The viewer holds the only lasting reference: a live request means this viewer is alive and still wants it
 			const auto pendingRequest = weakRequest.lock();
 			if (!pendingRequest)
 				return;
 
 			_thumbnailRequest.reset();
+			// Measured on cover art and small DNG previews: a request larger than the source returns the source's own size
+			_noLargerThumbnail = std::max(thumbnail.width(), thumbnail.height()) < requestedSize;
+			if (!pendingRequest->newFile)
+			{
+				const QSize displayedSize = _thumbnailView->sourceImage().size();
+				if (std::max(thumbnail.width(), thumbnail.height()) > std::max(displayedSize.width(), displayedSize.height()))
+					_thumbnailView->replaceImageResolution(thumbnail);
+				return;
+			}
+
 			if (thumbnail.isNull())
 			{
 				showPlaceholder(tr("The system has no thumbnail for this file"));
 				return;
 			}
 
-			pendingRequest->showFinal({ thumbnail, QFileInfo(path).suffix(), {} });
+			pendingRequest->newFile->showFinal({ thumbnail, QFileInfo(path).suffix(), {} });
+			_thumbnailPath = path;
 			_thumbnailView->show();
 			_placeholder->hide();
+			if (thumbnailOutgrown()) // The viewer grew during the extraction
+				_growthTimer.start();
 		});
 	});
+}
+
+int CSystemPreviewViewer::wantedThumbnailSize() const
+{
+	// At most MaxCachedThumbnailSize: the system thumbnail cache stores no larger size, so a larger request is extracted again on every view (measured)
+	return std::min(static_cast<int>(std::max({ width(), height(), MinThumbnailSize }) * devicePixelRatioF()), MaxCachedThumbnailSize);
+}
+
+bool CSystemPreviewViewer::thumbnailOutgrown() const
+{
+	if (_thumbnailPath.isEmpty() || _noLargerThumbnail)
+		return false;
+
+	const QSize displayedSize = _thumbnailView->sourceImage().size();
+	return wantedThumbnailSize() > std::max({ displayedSize.width(), displayedSize.height(), _thumbnailRequestedSize });
 }
 
 void CSystemPreviewViewer::unloadPreview()
 {
 	_loadTimer.stop();
+	_growthTimer.stop();
 	_pendingPath.clear();
+	_thumbnailPath.clear();
+	_noLargerThumbnail = false;
 	_thumbnailRequest.reset();
 	_thumbnailView->hide();
 	_previewer->unload();
