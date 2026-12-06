@@ -101,6 +101,12 @@ invalidates the reason given.
 - Space does not start a video in the Quick Look preview: a click gives the keyboard to Quick Look's view, not to the
   player inside it. The player's own button starts playback.
 
+## macOS application
+
+- An AppleScript `quit` fails with "User cancelled" (-128), and the app still quits: Qt answers the termination
+  request with a cancel even when it accepts it, then exits from its own event loop. Every Qt app does this (measured
+  with Qt 6.12). Scripts can treat -128 as success.
+
 ## Locking
 
 - `CPanel::setPath` holds the panel mutex while arming the watcher, a blocking call: see [threading.md](threading.md).

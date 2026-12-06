@@ -586,18 +586,15 @@ void CMainWindow::closeEvent(QCloseEvent *e)
 		return;
 	}
 
-	if (e->type() == QCloseEvent::Close)
-	{
-		// Every tab's sort and columns; the panels own that store.
-		ui->leftPanel->saveTabViewStates();
-		ui->rightPanel->saveTabViewStates();
+	// Every tab's sort and columns; the panels own that store.
+	ui->leftPanel->saveTabViewStates();
+	ui->rightPanel->saveTabViewStates();
 
-		// Close all other top-level windows (incl. the plugins), otherwise the app won't exit.
-		for (QWindow* w : QApplication::topLevelWindows())
-		{
-			if (w)
-				w->close();
-		}
+	// Close all other top-level windows (incl. the plugins), otherwise the app won't exit.
+	for (QWindow* w : QApplication::topLevelWindows())
+	{
+		if (w)
+			w->close();
 	}
 
 	QMainWindow::closeEvent(e);
