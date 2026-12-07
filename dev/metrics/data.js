@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796601164802,
+  "lastUpdate": 1796642290884,
   "repoUrl": "https://github.com/VioletGiraffe/file-commander",
   "entries": {
     "File Commander metrics": [
@@ -44104,6 +44104,95 @@ window.BENCHMARK_DATA = {
           {
             "name": "Section .data",
             "value": 48.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .reloc",
+            "value": 16.5,
+            "unit": "KB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "committer": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "distinct": true,
+          "id": "7c8e2079520b51ec298ade89803eca857e60efd4",
+          "message": "A polled folder's listing no longer makes an eject fail on Windows: the poller lists under thin_io's volume_eject_guard. thin_io updated",
+          "timestamp": "2026-12-07T13:04:17+02:00",
+          "tree_id": "e95d5f8a6b75609c6cf31b23f1c3e2caf9a83e46",
+          "url": "https://github.com/VioletGiraffe/file-commander/commit/7c8e2079520b51ec298ade89803eca857e60efd4"
+        },
+        "date": 1796642287810,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Lines of code (app)",
+            "value": 30194,
+            "unit": "LOC"
+          },
+          {
+            "name": "Lines of code (libs)",
+            "value": 41848,
+            "unit": "LOC"
+          },
+          {
+            "name": "FileCommander.exe size",
+            "value": 3594,
+            "unit": "KB"
+          },
+          {
+            "name": "fcterm.exe size",
+            "value": 1269.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_imageviewer.dll size",
+            "value": 3499.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_textviewer.dll size",
+            "value": 1967.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_csvviewer.dll size",
+            "value": 361,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rdata",
+            "value": 1794.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .text",
+            "value": 1583.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .pdata",
+            "value": 75.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rsrc",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .data",
+            "value": 49,
             "unit": "KB"
           },
           {
