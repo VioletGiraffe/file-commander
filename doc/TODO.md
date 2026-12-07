@@ -39,7 +39,7 @@ Open decisions, to settle before building:
 ## Panels and file list
 
 - A grid of thumbnails, and a brief view with the names in several columns. Thumbnails in the rows exist already.
-- Thumbnails on Linux: `CThumbnailProvider` has no source there.
+- Thumbnails on Linux: making the missing ones with the system's thumbnailers. Only cached ones show now.
 - Colours by file type or name mask.
 - Mark the differences between the panels: select the items that are newer or missing on the other side.
 - Swap the panels. Open the folder under the cursor in the other panel.

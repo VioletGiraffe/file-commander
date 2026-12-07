@@ -31,7 +31,7 @@ RESTORE_COMPILER_WARNINGS
 class CFileSystemObject;
 
 // The OS's thumbnails of files for the file list, made on a pool of its own and cached. Every public method belongs to the UI thread.
-// Windows and macOS only: elsewhere there are none.
+// Linux and FreeBSD: only the thumbnails already in the freedesktop.org cache.
 class CThumbnailProvider
 {
 public:

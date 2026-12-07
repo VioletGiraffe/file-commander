@@ -22,7 +22,7 @@ owners. Filesystem and panel access goes through `CController`.
 | Favorites | `src/favoritelocationseditor/`: the popup the star button and Ctrl+D open, and the editor. The list is the core's `CFavoriteLocations` |
 | File-operation UI | `src/progressdialogs/` (launch, confirmation); the dialogs are in `file-operations/fileoperationsui/` |
 | Search, tools, and settings | `src/filessearchdialog/`, `src/tools/`, `src/settings/` |
-| File and volume icons, thumbnails | `src/iconprovider/`; the app's glyphs replace the OS's default folder icon and its unknown-type icon. `CThumbnailProvider` serves the OS's thumbnails to file lists that show them; Linux has none yet |
+| File and volume icons, thumbnails | `src/iconprovider/`; the app's glyphs replace the OS's default folder icon and its unknown-type icon. `CThumbnailProvider` serves the OS's thumbnails to file lists that show them; on Linux and FreeBSD, only those already in the freedesktop.org cache |
 | Themes | `src/themes/`; the app-independent parts are in `qtutils/theme/` |
 | Desktop entry of the Linux AppImage | qtutils `appimage/appimagedesktopentry.h`, on the AppImage's own `installer/linux/file_commander.desktop`; `main()` sets its file ID |
 

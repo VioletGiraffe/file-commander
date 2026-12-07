@@ -44,6 +44,7 @@ SOURCES += \
 	main.cpp \
 	filelistmodeltests.cpp \
 	filelistupdatetests.cpp \
+	thumbnailcachetests.cpp \
 	../../src/iconprovider/ciconprovider.cpp \
 	../../src/iconprovider/ciconproviderimpl.cpp \
 	../../src/iconprovider/cthumbnailprovider.cpp \

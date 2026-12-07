@@ -7,10 +7,7 @@
 #include "assert/advanced_assert.h"
 #include "hash/wheathash.hpp"
 #include "threading/thread_helpers.h"
-
-#if defined _WIN32 || defined __APPLE__
 #include "utils/systemthumbnail.h"
-#endif
 
 
 DISABLE_COMPILER_WARNINGS
@@ -39,18 +36,16 @@ static constexpr size_t maxRememberedFilesWithoutThumbnail = 32768;
 	return std::clamp(CpuCount::get().physicalCoreCount(), minCount, 4u);
 }
 
-#if defined _WIN32 || defined __APPLE__
 // Null if the file has no thumbnail
 [[nodiscard]] static QImage makeThumbnail(const QString& path, const int pixelSize)
 {
 	const QImage image = systemThumbnail(path, pixelSize, ThumbnailSource::CacheOrExtract);
-	// Windows returns the size its cache stores, which can be larger
+	// Windows' cache and the freedesktop.org cache return the size they store, which can be larger
 	if (image.width() <= pixelSize && image.height() <= pixelSize)
 		return image;
 
 	return image.scaled(pixelSize, pixelSize, Qt::KeepAspectRatio, Qt::SmoothTransformation);
 }
-#endif
 
 CThumbnailProvider::CThumbnailProvider() :
 	_thumbnailByKey{ cacheBudgetBytes },
@@ -79,7 +74,6 @@ QIcon CThumbnailProvider::cachedThumbnail(const CFileSystemObject& object, const
 
 void CThumbnailProvider::requestThumbnail(const CFileSystemObject& object, const int pixelSize)
 {
-#if defined _WIN32 || defined __APPLE__
 	if (!object.isFile() || pixelSize <= 0)
 		return;
 
@@ -106,10 +100,6 @@ void CThumbnailProvider::requestThumbnail(const CFileSystemObject& object, const
 	}
 
 	_pool.enqueue([this] { makeNewestRequestedThumbnail(); });
-#else
-	(void)object;
-	(void)pixelSize;
-#endif
 }
 
 void CThumbnailProvider::dropCache()
@@ -160,7 +150,6 @@ void CThumbnailProvider::makeNewestRequestedThumbnail()
 	}
 
 	MadeThumbnail made{ .key = request.key, .fileKey = request.fileKey, .objectHash = request.objectHash };
-#if defined _WIN32 || defined __APPLE__
 	// Contained, so that the request is cleared on the UI thread: allocating an image can throw
 	try
 	{
@@ -170,7 +159,6 @@ void CThumbnailProvider::makeNewestRequestedThumbnail()
 	{
 		assert_unconditional_r(std::string{ "Exception making a thumbnail: " } + e.what());
 	}
-#endif
 
 	{
 		std::lock_guard locker{ _queueMutex };
