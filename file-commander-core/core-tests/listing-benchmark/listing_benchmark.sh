@@ -38,11 +38,14 @@ fi
 COMMAND="${1:-}"
 [ $# -gt 0 ] && shift
 
-# Finds the loop devices by image: every remount is a separate run of this script
+# Finds the loop devices by image: every remount is a separate run of this script.
+# Unmounts each device wherever it is mounted: a killed run leaves the image mounted at its own temporary mount point.
 release_image()
 {
-	mountpoint -q "${MOUNT_POINT}" && umount "${MOUNT_POINT}"
 	for device in $(losetup --noheadings --output NAME --associated "${IMAGE}"); do
+		for target in $(findmnt --noheadings --output TARGET --source "${device}"); do
+			umount "${target}"
+		done
 		losetup --detach "${device}"
 	done
 }
@@ -123,6 +126,7 @@ cold)
 		mkfs.ext4 -q -N "${IMAGE_INODES}" "${IMAGE}" || exit 1
 	fi
 
+	release_image
 	mount_image rw
 	# Folders that already exist are kept, so an interrupted run can simply be repeated
 	"${BENCHMARK}" --generate "${MOUNT_POINT}" || exit 1

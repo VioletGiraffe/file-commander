@@ -56,9 +56,11 @@ function Get-VolumeRoot([string]$vhdx)
 	Fail "$vhdx has no volume with a drive letter"
 }
 
+# Dismounts first: that discards the volume's cache, and an interrupted run can leave the VHDX attached with the other access
 function Mount-Vhdx([string]$vhdx, [string]$access)
 {
-	if (-not (Get-DiskImage -ImagePath $vhdx).Attached) { Mount-DiskImage -ImagePath $vhdx -Access $access | Out-Null }
+	Dismount-Vhdx $vhdx
+	Mount-DiskImage -ImagePath $vhdx -Access $access | Out-Null
 	return Get-VolumeRoot $vhdx
 }
 
@@ -100,8 +102,7 @@ if ($Remount)
 {
 	if ($VhdxPath.Count -ne 1) { Fail '-Remount takes one VHDX.' }
 
-	# Dismounting discards everything cached for the volume; read-only, so that the listing writes nothing back
-	Dismount-Vhdx $VhdxPath[0]
+	# Read-only, so that the listing writes nothing back
 	Mount-Vhdx $VhdxPath[0] 'ReadOnly'
 	exit 0
 }
