@@ -4,10 +4,13 @@
 #include "filesystemhelperfunctions.h"
 
 
+// Submodule includes
+#include "qtcore_helpers/xdgkeyfile.hpp"
+
+
 DISABLE_COMPILER_WARNINGS
 #include <QDir>
 #include <QDirIterator>
-#include <QFile>
 #include <QFileInfo>
 #include <QHash>
 #include <QLocale>
@@ -27,8 +30,6 @@ RESTORE_COMPILER_WARNINGS
 using namespace XdgApplications;
 
 namespace {
-
-using KeyGroup = QHash<QString, QString>; // Key -> raw value
 
 struct InstalledEntry
 {
@@ -77,146 +78,49 @@ Environment XdgApplications::currentEnvironment()
 	};
 }
 
-// Group name -> its keys. Empty when the file cannot be read.
-static std::map<QString, KeyGroup> readKeyFile(const QString& path)
-{
-	QFile file{ path };
-	if (!file.open(QIODevice::ReadOnly))
-		return {};
-
-	std::map<QString, KeyGroup> groups;
-	KeyGroup* group = nullptr; // Null before the first group header: keys there belong to no group
-	for (const QString& line : QString::fromUtf8(file.readAll()).split('\n'))
-	{
-		const QStringView trimmed = QStringView{ line }.trimmed();
-		if (trimmed.isEmpty() || trimmed.startsWith('#'))
-			continue;
-
-		if (trimmed.startsWith('[') && trimmed.endsWith(']'))
-			group = &groups[trimmed.sliced(1, trimmed.size() - 2).toString()];
-		else if (const qsizetype equals = trimmed.indexOf('='); group && equals > 0)
-			group->insert(trimmed.first(equals).trimmed().toString(), trimmed.sliced(equals + 1).trimmed().toString());
-	}
-
-	return groups;
-}
-
-static std::optional<QChar> unescapedChar(const QChar escaped)
-{
-	switch (escaped.unicode())
-	{
-	case 's': return QChar{ ' ' };
-	case 'n': return QChar{ '\n' };
-	case 't': return QChar{ '\t' };
-	case 'r': return QChar{ '\r' };
-	case '\\': return QChar{ '\\' };
-	case ';': return QChar{ ';' }; // Only meaningful in a list
-	default: return std::nullopt;
-	}
-}
-
-// An unknown escape is kept as written
-static QString unescapedString(const QStringView raw)
-{
-	QString value;
-	value.reserve(raw.size());
-	for (qsizetype i = 0; i < raw.size(); ++i)
-	{
-		if (raw[i] == '\\' && i + 1 < raw.size())
-		{
-			if (const std::optional<QChar> c = unescapedChar(raw[i + 1]))
-			{
-				value += *c;
-				++i;
-				continue;
-			}
-		}
-
-		value += raw[i];
-	}
-
-	return value;
-}
-
-// A list value's entries, split at the semicolons that are not escaped. Empty entries are dropped.
-static QStringList unescapedList(const QStringView raw)
-{
-	QStringList values;
-	qsizetype start = 0;
-	for (qsizetype i = 0; i <= raw.size(); ++i)
-	{
-		if (i + 1 < raw.size() && raw[i] == '\\')
-		{
-			++i; // The escaped character is no separator
-			continue;
-		}
-
-		if (i == raw.size() || raw[i] == ';')
-		{
-			if (i > start)
-				values.push_back(unescapedString(raw.sliced(start, i - start)));
-			start = i + 1;
-		}
-	}
-
-	return values;
-}
-
-static QString localizedValue(const KeyGroup& group, const QString& key, const QString& localeName)
-{
-	const QString language = localeName.section('_', 0, 0);
-	for (const QString& localizedKey : { QString{ key % '[' % localeName % ']' }, QString{ key % '[' % language % ']' } })
-	{
-		if (const auto value = group.constFind(localizedKey); value != group.cend())
-			return unescapedString(*value);
-	}
-
-	return unescapedString(group.value(key));
-}
-
 // Empty for an entry that is no application, is hidden, has no command line, or whose TryExec program is missing.
 // NoDisplay does not exclude an entry: it hides the entry from menus, not from file associations.
 static std::optional<InstalledEntry> readEntry(const QString& path, QString id, const QString& localeName)
 {
-	const std::map<QString, KeyGroup> groups = readKeyFile(path);
+	const std::map<QString, XdgKeyFile::Group> groups = XdgKeyFile::read(path);
 	const auto group = groups.find(QStringLiteral("Desktop Entry"));
 	if (group == groups.end())
 		return std::nullopt;
 
-	const KeyGroup& keys = group->second;
+	const XdgKeyFile::Group& keys = group->second;
 	if (keys.value(QStringLiteral("Type")) != QStringLiteral("Application") || keys.value(QStringLiteral("Hidden")) == QStringLiteral("true"))
 		return std::nullopt;
 
-	QString exec = unescapedString(keys.value(QStringLiteral("Exec")));
+	QString exec = XdgKeyFile::unescapedString(keys.value(QStringLiteral("Exec")));
 	if (exec.isEmpty())
 		return std::nullopt;
 
-	if (const QString tryExec = unescapedString(keys.value(QStringLiteral("TryExec"))); !tryExec.isEmpty() && QStandardPaths::findExecutable(tryExec).isEmpty())
+	if (const QString tryExec = XdgKeyFile::unescapedString(keys.value(QStringLiteral("TryExec"))); !tryExec.isEmpty() && QStandardPaths::findExecutable(tryExec).isEmpty())
 		return std::nullopt;
 
 	return InstalledEntry{
 		.application = {
 			.id = std::move(id),
 			.desktopFilePath = path,
-			.name = localizedValue(keys, QStringLiteral("Name"), localeName),
-			.icon = localizedValue(keys, QStringLiteral("Icon"), localeName),
+			.name = XdgKeyFile::localizedValue(keys, QStringLiteral("Name"), localeName),
+			.icon = XdgKeyFile::localizedValue(keys, QStringLiteral("Icon"), localeName),
 			.exec = std::move(exec),
-			.workingDir = unescapedString(keys.value(QStringLiteral("Path"))),
+			.workingDir = XdgKeyFile::unescapedString(keys.value(QStringLiteral("Path"))),
 			.terminal = keys.value(QStringLiteral("Terminal")) == QStringLiteral("true"),
 		},
-		.mimeTypes = unescapedList(keys.value(QStringLiteral("MimeType"))),
+		.mimeTypes = XdgKeyFile::unescapedList(keys.value(QStringLiteral("MimeType"))),
 	};
 }
 
 static Associations readAssociations(const QString& path)
 {
-	const std::map<QString, KeyGroup> groups = readKeyFile(path);
+	const std::map<QString, XdgKeyFile::Group> groups = XdgKeyFile::read(path);
 	const auto lists = [&groups](const QString& groupName) {
 		QHash<QString, QStringList> idsByType;
 		if (const auto group = groups.find(groupName); group != groups.end())
 		{
 			for (auto key = group->second.cbegin(); key != group->second.cend(); ++key)
-				idsByType.insert(key.key(), unescapedList(key.value()));
+				idsByType.insert(key.key(), XdgKeyFile::unescapedList(key.value()));
 		}
 		return idsByType;
 	};
