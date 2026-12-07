@@ -6,6 +6,7 @@
 #include "directoryscan/thinioqstring.h"
 #include "paths/pathsyntax.h"
 #include "qtcore_helpers/qstring_helpers.hpp"
+#include "system/shellwords.hpp"
 
 
 DISABLE_COMPILER_WARNINGS
@@ -28,7 +29,9 @@ RESTORE_COMPILER_WARNINGS
 
 #include <algorithm>
 #include <iterator>
+#include <string>
 #include <utility>
+#include <vector>
 
 QString toNativeSeparators(QString path)
 {
@@ -181,70 +184,15 @@ QString shellQuotedPath(QString path)
 
 std::optional<QStringList> splitShellWords(const QString& text)
 {
-	QStringList words;
-	QString word;
-	bool inWord = false; // Set by a quote too: '' is an empty word
-	enum class Quote { None, Single, Double } quote = Quote::None;
-
-	for (qsizetype i = 0; i < text.size(); ++i)
-	{
-		const QChar c = text[i];
-		if (quote == Quote::Single)
-		{
-			if (c == '\'')
-				quote = Quote::None;
-			else
-				word += c;
-		}
-		else if (c == '\\')
-		{
-			if (++i == text.size())
-				return std::nullopt;
-
-			const QChar escaped = text[i];
-			if (escaped == '\n')
-				continue; // Line continuation
-
-			// Inside double quotes a backslash escapes only these, and is literal before anything else
-			static constexpr QStringView escapableInDoubleQuotes = u"$`\"\\";
-			if (quote == Quote::Double && !escapableInDoubleQuotes.contains(escaped))
-				word += '\\';
-
-			word += escaped;
-			inWord = true;
-		}
-		else if (quote == Quote::Double)
-		{
-			if (c == '\"')
-				quote = Quote::None;
-			else
-				word += c;
-		}
-		else if (c == '\'' || c == '\"')
-		{
-			quote = c == '\'' ? Quote::Single : Quote::Double;
-			inWord = true;
-		}
-		else if (c == ' ' || c == '\t' || c == '\n')
-		{
-			if (inWord)
-				words.push_back(std::exchange(word, {}));
-			inWord = false;
-		}
-		else
-		{
-			word += c;
-			inWord = true;
-		}
-	}
-
-	if (quote != Quote::None)
+	const std::optional<std::vector<std::string>> words = splitShellWords(text.toStdString());
+	if (!words)
 		return std::nullopt;
 
-	if (inWord)
-		words.push_back(std::move(word));
-
-	return words;
+	QStringList result;
+	result.reserve(static_cast<qsizetype>(words->size()));
+	for (const std::string& word : *words)
+		result.push_back(QString::fromStdString(word));
+	return result;
 }
 
 #ifndef _WIN32

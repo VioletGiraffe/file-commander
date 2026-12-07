@@ -41,7 +41,7 @@ RESTORE_COMPILER_WARNINGS
 // A %VAR% still expands on Windows: cmd does that inside double quotes too, out of reach of quoting.
 [[nodiscard]] QString shellQuotedPath(QString path);
 
-// Splits text into words by sh's quoting and escaping rules, with no expansion: undoes shellQuotedPath outside Windows.
+// cpputils' splitShellWords for a QString: sh's quoting and escaping rules, no expansion. Undoes shellQuotedPath outside Windows.
 // Empty when a quote or an escape is left unfinished.
 [[nodiscard]] std::optional<QStringList> splitShellWords(const QString& text);
 

@@ -55,39 +55,6 @@ TEST_CASE("shellQuotedPath quotes a path with a space and drops the trailing sep
 #endif
 }
 
-TEST_CASE("splitShellWords splits on runs of whitespace", "[splitShellWords]")
-{
-	CHECK(splitShellWords(QStringLiteral("  a\tb \n c  ")) == QStringList{ QStringLiteral("a"), QStringLiteral("b"), QStringLiteral("c") });
-	CHECK(splitShellWords(QString{}) == QStringList{});
-	CHECK(splitShellWords(QStringLiteral("   ")) == QStringList{});
-}
-
-TEST_CASE("splitShellWords keeps single-quoted text literal", "[splitShellWords]")
-{
-	CHECK(splitShellWords(QStringLiteral("'a  b' '$x\\' '\"'")) == QStringList{ QStringLiteral("a  b"), QStringLiteral("$x\\"), QStringLiteral("\"") });
-}
-
-TEST_CASE("splitShellWords applies backslash escapes", "[splitShellWords]")
-{
-	CHECK(splitShellWords(QStringLiteral("a\\ b \\' \\\\")) == QStringList{ QStringLiteral("a b"), QStringLiteral("'"), QStringLiteral("\\") });
-	CHECK(splitShellWords(QStringLiteral("a\\\nb")) == QStringList{ QStringLiteral("ab") });
-	// Inside double quotes only $ ` " \ are escapable
-	CHECK(splitShellWords(QStringLiteral("\"\\$ \\` \\\" \\\\ \\x '\"")) == QStringList{ QStringLiteral("$ ` \" \\ \\x '") });
-}
-
-TEST_CASE("splitShellWords joins adjacent pieces and keeps empty quoted words", "[splitShellWords]")
-{
-	CHECK(splitShellWords(QStringLiteral("a'b'\"c\"d")) == QStringList{ QStringLiteral("abcd") });
-	CHECK(splitShellWords(QStringLiteral("'' \"\"")) == QStringList{ QString{}, QString{} });
-}
-
-TEST_CASE("splitShellWords fails on an unfinished quote or escape", "[splitShellWords]")
-{
-	CHECK(!splitShellWords(QStringLiteral("a 'b")));
-	CHECK(!splitShellWords(QStringLiteral("a \"b")));
-	CHECK(!splitShellWords(QStringLiteral("a\\")));
-}
-
 #ifndef _WIN32
 TEST_CASE("splitShellWords undoes shellQuotedPath", "[splitShellWords][shellQuotedPath]")
 {
