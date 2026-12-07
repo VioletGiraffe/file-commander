@@ -171,7 +171,7 @@ Panels watch their folder with `thin_io::directory_watcher` (`src/filesystemwatc
 
 | Area | Source and boundary |
 |------|---------------------|
-| Volumes | `diskenumerator/`; periodic enumeration with UI-queued delivery |
+| Volumes | `diskenumerator/`; polled every second with UI-queued delivery. A poll lists the volumes without reading them, reads the free space of those holding the active tabs' folders, and reads only new volumes in full; every 10th poll reads them all in full |
 | File list rules | `filelist/`; the display name, sort order, name filter and totals of a panel's rows; `SortedFileList` keeps the rows in display order for a UI's list |
 | Search | `filesearchengine/`; cancellable traversal with a bounded content-search pool |
 | Comparison | `filecomparator/`; threaded wrappers over `file-operations/foldercomparison/`, for one file and for two folders |

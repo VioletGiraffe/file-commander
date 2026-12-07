@@ -267,6 +267,15 @@ void CController::uiThreadTimerTick()
 			tab->uiThreadTimerTick();
 	}
 
+	// The front ends show the free space of the active tabs' volumes
+	std::vector<QString> activeTabPaths;
+	for (const auto& tabList : _panels)
+	{
+		if (!tabList.tabs.empty())
+			activeTabPaths.push_back(tabList.tabs[tabList.activeTab]->currentDirPathPosix());
+	}
+	_volumeEnumerator.setVolumesRefreshedEveryPoll(std::move(activeTabPaths));
+
 	_uiQueue.exec(CExecutionQueue::execAll);
 }
 
@@ -1081,53 +1090,12 @@ std::vector<VolumeInfo> CController::volumes() const
 
 std::optional<VolumeInfo> CController::currentVolumeInfo(Panel p) const
 {
-	const auto currentDirectoryObject = CFileSystemObject(panel(p).currentDirPathNative());
-	return volumeInfoForObject(currentDirectoryObject);
+	return _volumeEnumerator.volumeForPath(panel(p).currentDirPathPosix());
 }
 
 std::optional<VolumeInfo> CController::volumeInfoForObject(const CFileSystemObject &object) const noexcept
 {
-	const auto volumes = _volumeEnumerator.volumes();
-	const QString path = object.fullAbsolutePath();
-#ifdef _WIN32
-	// By spelling: a substituted drive shares its volume's identity, and reading an identity opens the drive.
-	const auto infoIt = std::find_if(cbegin_to_end(volumes), [&path](const VolumeInfo& item) {
-		const QString root = item.rootObjectInfo.fullAbsolutePath();
-		return !root.isEmpty() && path.startsWith(root, Qt::CaseInsensitive);
-	});
-
-	if (infoIt == volumes.cend())
-		return {};
-
-	return *infoIt;
-#else
-	// By device: a path reached through a link into another mount belongs to that mount's volume.
-	const auto device = deviceIdForPath(path);
-	if (!device)
-		return {};
-
-	// Volumes can share a device, as the "home" shortcut does with the root: the deepest one holding the path wins.
-	const VolumeInfo* match = nullptr;
-	qsizetype matchedRootLength = -1;
-	for (const VolumeInfo& item : volumes)
-	{
-		const QString root = item.rootObjectInfo.fullAbsolutePath();
-		if (deviceIdForPath(root) != device)
-			continue;
-
-		const qsizetype rootLength = path.startsWith(root) ? root.length() : 0;
-		if (rootLength > matchedRootLength)
-		{
-			match = &item;
-			matchedRootLength = rootLength;
-		}
-	}
-
-	if (!match)
-		return {};
-
-	return *match;
-#endif
+	return _volumeEnumerator.volumeForPath(object.fullAbsolutePath());
 }
 
 std::optional<VolumeInfo> CController::volumeInfoById(uint64_t id) const

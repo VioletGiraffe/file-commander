@@ -1,4 +1,5 @@
 #include "cvolumeenumerator.h"
+#include "filesystemhelperfunctions.h"
 
 // Submodule includes
 #include "assert/advanced_assert.h"
@@ -10,6 +11,65 @@ DISABLE_COMPILER_WARNINGS
 RESTORE_COMPILER_WARNINGS
 
 #include <algorithm>
+#include <utility>
+
+// Null when no volume holds the path
+static const VolumeInfo* volumeHoldingPath(const std::vector<VolumeInfo>& volumes, const QString& path)
+{
+#ifdef _WIN32
+	// By spelling: a substituted drive shares its volume's identity, and reading an identity opens the drive.
+	const auto volume = std::ranges::find_if(volumes, [&path](const VolumeInfo& item) {
+		const QString& root = item.rootObjectInfo.fullAbsolutePath();
+		return !root.isEmpty() && path.startsWith(root, Qt::CaseInsensitive);
+	});
+	return volume != volumes.end() ? &*volume : nullptr;
+#else
+	// By device: a path reached through a link into another mount belongs to that mount's volume.
+	const auto device = deviceIdForPath(path);
+	if (!device)
+		return nullptr;
+
+	// Volumes can share a device, as the "home" shortcut does with the root: the deepest one holding the path wins.
+	const VolumeInfo* match = nullptr;
+	qsizetype matchedRootLength = -1;
+	for (const VolumeInfo& item : volumes)
+	{
+		if (item.deviceId != device)
+			continue;
+
+		const QString& root = item.rootObjectInfo.fullAbsolutePath();
+		const qsizetype rootLength = path.startsWith(root) ? root.length() : 0;
+		if (rootLength > matchedRootLength)
+		{
+			match = &item;
+			matchedRootLength = rootLength;
+		}
+	}
+
+	return match;
+#endif
+}
+
+CVolumeEnumerator::PollPlan::PollPlan(const std::vector<VolumeInfo>& previousVolumes, std::vector<uint64_t> idsRefreshedEveryPoll, const bool fullPoll) noexcept :
+	_previousVolumes{ previousVolumes },
+	_idsRefreshedEveryPoll{ std::move(idsRefreshedEveryPoll) },
+	_fullPoll{ fullPoll }
+{
+}
+
+const VolumeInfo* CVolumeEnumerator::PollPlan::previousVolume(const CFileSystemObject& root) const noexcept
+{
+	const auto volume = std::ranges::find(_previousVolumes, root.hash(), &VolumeInfo::id);
+	return volume != _previousVolumes.end() ? &*volume : nullptr;
+}
+
+CVolumeEnumerator::VolumeQuery CVolumeEnumerator::PollPlan::query(const VolumeInfo* previousVolume) const noexcept
+{
+	if (_fullPoll || !previousVolume || !previousVolume->isReady)
+		return VolumeQuery::Full;
+
+	return std::ranges::find(_idsRefreshedEveryPoll, previousVolume->id()) != _idsRefreshedEveryPoll.end() ? VolumeQuery::FreeSpace : VolumeQuery::None;
+}
 
 // A notification replaces a pending one of the same significance only, so an insignificant change cannot discard a significant one
 enum {
@@ -58,6 +118,22 @@ std::optional<VolumeInfo> CVolumeEnumerator::volumeById(uint64_t id) const noexc
 	return {};
 }
 
+std::optional<VolumeInfo> CVolumeEnumerator::volumeForPath(const QString& path) const
+{
+	// Matched on a copy: outside Windows the match stats the path, which can block on a network volume
+	const auto volumes = this->volumes();
+	if (const VolumeInfo* volume = volumeHoldingPath(volumes, path))
+		return *volume;
+
+	return {};
+}
+
+void CVolumeEnumerator::setVolumesRefreshedEveryPoll(std::vector<QString> paths)
+{
+	std::lock_guard lock{ _pathsRefreshedEveryPollMutex };
+	_pathsRefreshedEveryPoll = std::move(paths);
+}
+
 void CVolumeEnumerator::updateSynchronously()
 {
 	enumerateVolumes(false);
@@ -82,17 +158,42 @@ void CVolumeEnumerator::shutdown()
 // Refresh the list of available volumes
 void CVolumeEnumerator::enumerateVolumes(bool async)
 {
+	const bool fullPoll = !async || ++_pollsSinceFullPoll >= _fullPollInterval;
+	if (fullPoll)
+		_pollsSinceFullPoll = 0;
+
+	// Only this function writes _volumes, so the copy stays the previous poll's result
+	const std::vector<VolumeInfo> previousVolumes = volumes();
+	std::vector<QString> pathsRefreshedEveryPoll;
+	{
+		std::lock_guard lock{ _pathsRefreshedEveryPollMutex };
+		pathsRefreshedEveryPoll = _pathsRefreshedEveryPoll;
+	}
+
+	std::vector<uint64_t> idsRefreshedEveryPoll;
+	for (const QString& path : pathsRefreshedEveryPoll)
+	{
+		if (const VolumeInfo* volume = volumeHoldingPath(previousVolumes, path))
+			idsRefreshedEveryPoll.push_back(volume->id());
+	}
+
 	std::vector<QString> failureMessages;
-	auto newDrives = enumerateVolumesImpl(failureMessages);
+	auto newDrives = enumerateVolumesImpl(PollPlan{ previousVolumes, std::move(idsRefreshedEveryPoll), fullPoll }, failureMessages);
 
 	std::lock_guard lock{ _mutexForDrives };
 
-	for (const QString& message : failureMessages)
+	for (QString& message : failureMessages)
 	{
-		if (std::ranges::find(_lastFailureMessages, message) == _lastFailureMessages.end())
-			qInfo().noquote() << message;
+		if (std::ranges::find(_lastFailureMessages, message) != _lastFailureMessages.end())
+			continue;
+
+		qInfo().noquote() << message;
+		// Between full polls a failure is kept until the next one: the volumes skipped meanwhile report nothing
+		if (!fullPoll)
+			_lastFailureMessages.push_back(std::move(message));
 	}
-	_lastFailureMessages = std::move(failureMessages);
+	if (fullPoll)
+		_lastFailureMessages = std::move(failureMessages);
 
 	VolumeInfo::ComparisonResult levelOfChange = newDrives.size() != _volumes.size() ? VolumeInfo::DifferentObject : VolumeInfo::Equal;
 	if (levelOfChange == VolumeInfo::Equal)

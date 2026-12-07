@@ -1,5 +1,6 @@
 #include "cvolumeenumerator.h"
 #include "volumeinfohelper.hpp"
+#include "filesystemhelperfunctions.h"
 
 
 // Submodule includes
@@ -13,6 +14,7 @@ RESTORE_COMPILER_WARNINGS
 #include <CoreFoundation/CoreFoundation.h>
 #include <DiskArbitration/DiskArbitration.h>
 
+#include <algorithm>
 #include <string.h>
 
 // session: null when DASessionCreate() failed
@@ -61,29 +63,36 @@ static VolumeInfo::Kind volumeKind(const struct statfs& volume, DASessionRef ses
 	return VolumeInfo::Kind::Internal;
 }
 
-std::vector<VolumeInfo> CVolumeEnumerator::enumerateVolumesImpl(std::vector<QString>& failureMessages)
+std::vector<VolumeInfo> CVolumeEnumerator::enumerateVolumesImpl(const PollPlan& plan, std::vector<QString>& failureMessages)
 {
 	std::vector<VolumeInfo> volumes;
 
-	DASessionRef session = ::DASessionCreate(kCFAllocatorDefault);
-	EXEC_ON_SCOPE_EXIT([session] { if (session) ::CFRelease(session); });
+	DASessionRef session = nullptr;
+	EXEC_ON_SCOPE_EXIT([&session] { if (session) ::CFRelease(session); });
 
 	for (const QString& volumeName: QDir("/Volumes/").entryList(QDir::NoDotAndDotDot | QDir::Dirs | QDir::Hidden | QDir::System))
 	{
-		const auto sys_info = volumeInfoForPath("/Volumes/" + volumeName, failureMessages);
-		if (!sys_info)
-			continue;
+		// By name: the root is known only from statfs(), which reads the volume. The boot volume's entry leads to "/".
+		const auto previous = std::ranges::find(plan.previousVolumes(), volumeName, &VolumeInfo::volumeLabel);
+		plan.appendVolume(volumes, previous != plan.previousVolumes().end() ? &*previous : nullptr, readVolumeSpace, [&]() -> VolumeInfo {
+			const auto sys_info = volumeInfoForPath("/Volumes/" + volumeName, &failureMessages);
+			if (!sys_info)
+				return {};
 
-		VolumeInfo info;
-		info.volumeLabel = volumeName;
-		info.isReady = true;
-		info.rootObjectInfo = sys_info->f_mntonname;
-		info.volumeSize = sys_info->f_bsize * sys_info->f_blocks;
-		info.freeSize = sys_info->f_bsize * sys_info->f_bavail;
-		info.fileSystemName = QString(sys_info->f_fstypename).toUpper();
-		info.kind = volumeKind(*sys_info, session);
+			if (!session)
+				session = ::DASessionCreate(kCFAllocatorDefault);
 
-		volumes.emplace_back(std::move(info));
+			VolumeInfo info;
+			info.volumeLabel = volumeName;
+			info.isReady = true;
+			info.rootObjectInfo = CFileSystemObject::unverifiedDirectory(QString::fromUtf8(sys_info->f_mntonname));
+			info.deviceId = deviceIdForPath(info.rootObjectInfo.fullAbsolutePath());
+			info.volumeSize = sys_info->f_bsize * sys_info->f_blocks;
+			info.freeSize = sys_info->f_bsize * sys_info->f_bavail;
+			info.fileSystemName = QString(sys_info->f_fstypename).toUpper();
+			info.kind = volumeKind(*sys_info, session);
+			return info;
+		});
 	}
 
 	return volumes;

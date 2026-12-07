@@ -1,9 +1,6 @@
 #include "cvolumeenumerator.h"
 #include "volumeinfohelper.hpp"
-
-
-// Submodule includes
-#include "paths/pathsyntax.h"
+#include "filesystemhelperfunctions.h"
 
 
 DISABLE_COMPILER_WARNINGS
@@ -81,8 +78,9 @@ VolumeInfo::Kind blockDeviceKind(const QString& devicePath)
 
 }
 
-std::vector<VolumeInfo> CVolumeEnumerator::enumerateVolumesImpl(std::vector<QString>& failureMessages)
+std::vector<VolumeInfo> CVolumeEnumerator::enumerateVolumesImpl(const PollPlan& plan, std::vector<QString>& failureMessages)
 {
+	// What the mount table tells about each volume, which reads none of them. A block device's kind is read on a full query.
 	std::vector<VolumeInfo> volumes;
 
 	const QString homePath = QDir::homePath();
@@ -90,7 +88,7 @@ std::vector<VolumeInfo> CVolumeEnumerator::enumerateVolumesImpl(std::vector<QStr
 	// "Home" is always shown as a convenience shortcut, even on setups where it isn't a mount point of its own.
 	{
 		VolumeInfo& homeInfo = volumes.emplace_back();
-		homeInfo.rootObjectInfo = withTrailingSeparator(homePath); // homePath() is "/" where HOME is unset
+		homeInfo.rootObjectInfo = CFileSystemObject::unverifiedDirectory(homePath); // homePath() is "/" where HOME is unset
 		homeInfo.volumeLabel = "home";
 		homeInfo.kind = VolumeInfo::Kind::Home;
 	}
@@ -137,16 +135,13 @@ std::vector<VolumeInfo> CVolumeEnumerator::enumerateVolumesImpl(std::vector<QStr
 			rootFound = rootFound || isRoot;
 
 			auto& info = volumes.emplace_back();
-			info.rootObjectInfo = isRoot ? mountPoint : mountPoint + '/';
+			info.rootObjectInfo = CFileSystemObject::unverifiedDirectory(mountPoint);
 			info.volumeLabel = isRoot ? QStringLiteral("root") : info.rootObjectInfo.fullName().toString();
 			info.fileSystemName = fsType.toUpper();
 			if (isKnownNetworkFilesystem(fsType))
 				info.kind = VolumeInfo::Kind::Network;
 			else
-			{
 				info.devicePath = QFileInfo{ device }.canonicalFilePath();
-				info.kind = blockDeviceKind(info.devicePath);
-			}
 		}
 
 		endmntent(mountsFile);
@@ -157,26 +152,38 @@ std::vector<VolumeInfo> CVolumeEnumerator::enumerateVolumesImpl(std::vector<QStr
 	if (!rootFound)
 	{
 		VolumeInfo& rootInfo = volumes.emplace_back();
-		rootInfo.rootObjectInfo = "/";
+		rootInfo.rootObjectInfo = CFileSystemObject::unverifiedDirectory(QStringLiteral("/"));
 		rootInfo.volumeLabel = "root";
 		rootInfo.fileSystemName = rootFsType.toUpper();
 	}
 
 	std::vector<VolumeInfo> queriedVolumes;
 	queriedVolumes.reserve(volumes.size());
-	for (VolumeInfo& info: volumes)
+	for (VolumeInfo& listed : volumes)
 	{
-		const auto sys_info = volumeInfoForPath(info.rootObjectInfo.fullAbsolutePath(), failureMessages);
-		if (!sys_info)
-			continue;
+		const VolumeInfo* previousVolume = plan.previousVolume(listed.rootObjectInfo);
+		// Another filesystem mounted at the same place
+		if (previousVolume && (previousVolume->devicePath != listed.devicePath || previousVolume->fileSystemName != listed.fileSystemName))
+			previousVolume = nullptr;
 
-		info.volumeSize = sys_info->f_bsize * sys_info->f_blocks;
-		info.freeSize = sys_info->f_bsize * sys_info->f_bavail;
-		// TODO: canListDirectory()?
-		info.isReady = true;
+		plan.appendVolume(queriedVolumes, previousVolume, readVolumeSpace, [&listed, &failureMessages]() -> VolumeInfo {
+			VolumeInfo info = std::move(listed);
+			const auto sys_info = volumeInfoForPath(info.rootObjectInfo.fullAbsolutePath(), &failureMessages);
+			if (!sys_info)
+				return {};
 
-		if (info.volumeSize != 0) // A 0-size volume is junk like vmblock-fuse
-			queriedVolumes.push_back(std::move(info));
+			info.volumeSize = sys_info->f_bsize * sys_info->f_blocks;
+			info.freeSize = sys_info->f_bsize * sys_info->f_bavail;
+			if (info.volumeSize == 0) // A 0-size volume is junk like vmblock-fuse
+				return {};
+
+			// TODO: canListDirectory()?
+			info.isReady = true;
+			info.deviceId = deviceIdForPath(info.rootObjectInfo.fullAbsolutePath());
+			if (!info.devicePath.isEmpty())
+				info.kind = blockDeviceKind(info.devicePath);
+			return info;
+		});
 	}
 
 	return queriedVolumes;

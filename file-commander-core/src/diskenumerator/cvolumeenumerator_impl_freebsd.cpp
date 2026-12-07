@@ -1,19 +1,27 @@
 #include "cvolumeenumerator.h"
 #include "volumeinfohelper.hpp"
+#include "filesystemhelperfunctions.h"
 
-std::vector<VolumeInfo> CVolumeEnumerator::enumerateVolumesImpl(std::vector<QString>& failureMessages)
+std::vector<VolumeInfo> CVolumeEnumerator::enumerateVolumesImpl(const PollPlan& plan, std::vector<QString>& failureMessages)
 {
-	VolumeInfo info;
-	info.rootObjectInfo = "/";
-	info.volumeLabel = "root";
-	info.isReady = true;
+	CFileSystemObject root = CFileSystemObject::unverifiedDirectory(QStringLiteral("/"));
 
-	const auto sys_info = volumeInfoForPath(info.rootObjectInfo.fullAbsolutePath(), failureMessages);
-	if (!sys_info)
-		return {};
+	std::vector<VolumeInfo> volumes;
+	plan.appendVolume(volumes, plan.previousVolume(root), readVolumeSpace, [&]() -> VolumeInfo {
+		VolumeInfo info;
+		info.rootObjectInfo = std::move(root);
+		info.volumeLabel = "root";
+		info.isReady = true;
 
-	info.volumeSize = sys_info->f_bsize * sys_info->f_blocks;
-	info.freeSize = sys_info->f_bsize * sys_info->f_bavail;
+		const auto sys_info = volumeInfoForPath(info.rootObjectInfo.fullAbsolutePath(), &failureMessages);
+		if (!sys_info)
+			return {};
 
-	return std::vector<VolumeInfo>{std::move(info)};
+		info.deviceId = deviceIdForPath(info.rootObjectInfo.fullAbsolutePath());
+		info.volumeSize = sys_info->f_bsize * sys_info->f_blocks;
+		info.freeSize = sys_info->f_bsize * sys_info->f_bavail;
+		return info;
+	});
+
+	return volumes;
 }

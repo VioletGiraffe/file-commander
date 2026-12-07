@@ -3,6 +3,7 @@
 #include "cfilesystemobject.h"
 
 
+#include <optional>
 #include <stdint.h>
 
 struct VolumeInfo
@@ -21,6 +22,7 @@ struct VolumeInfo
 	QString volumeLabel;
 	QString fileSystemName;
 	QString devicePath; // Linux only: the block device, links resolved, e.g. /dev/sdb1. Empty for a network volume and the home folder.
+	std::optional<uint64_t> deviceId; // Outside Windows: the root's st_dev, for finding the volume that holds a path
 	uint64_t volumeSize = 0;
 	uint64_t freeSize = 0;
 	Kind kind = Kind::Internal;
@@ -30,7 +32,7 @@ struct VolumeInfo
 	[[nodiscard]] ComparisonResult compare(const VolumeInfo& other) const noexcept {
 		if (rootObjectInfo.hash() != other.rootObjectInfo.hash())
 			return DifferentObject;
-		else if (isReady != other.isReady || volumeLabel != other.volumeLabel || kind != other.kind || devicePath != other.devicePath) // Outside Windows the label is the volume's displayed name
+		else if (isReady != other.isReady || volumeLabel != other.volumeLabel || kind != other.kind || devicePath != other.devicePath || deviceId != other.deviceId) // Outside Windows the label is the volume's displayed name
 			return SignificantChange;
 		else if (freeSize != other.freeSize || volumeSize != other.volumeSize || fileSystemName != other.fileSystemName)
 			return InsignificantChange;

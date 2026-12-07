@@ -71,44 +71,48 @@ static VolumeInfo::Kind volumeKind(const QString& rootPath)
 	return VolumeInfo::Kind::Internal;
 }
 
-static VolumeInfo volumeInfoForDriveLetter(const QString& driveLetter, std::vector<QString>& failureMessages)
+// rootPath: "X:\". False on failure, with the reason in GetLastError().
+static bool readVolumeSpace(const QString& rootPath, VolumeInfo& info) noexcept
 {
-	if (!canListDirectory(driveLetter))
+	ULARGE_INTEGER totalSpace, freeSpace;
+	if (GetDiskFreeSpaceExW(reinterpret_cast<const WCHAR*>(rootPath.utf16()), &freeSpace, &totalSpace, nullptr) == 0)
+		return false;
+
+	info.volumeSize = totalSpace.QuadPart;
+	info.freeSize = freeSpace.QuadPart;
+	return true;
+}
+
+// rootPath: "X:\"
+static VolumeInfo volumeInfoForDriveLetter(CFileSystemObject root, const QString& rootPath, std::vector<QString>& failureMessages)
+{
+	if (!canListDirectory(rootPath))
 		return {};
 
 	WCHAR volumeName[256], filesystemName[256];
-	const DWORD error = GetVolumeInformationW(reinterpret_cast<const WCHAR*>(driveLetter.utf16()), volumeName, 256, nullptr, nullptr, nullptr, filesystemName, 256) != 0 ? 0 : GetLastError();
+	const DWORD error = GetVolumeInformationW(reinterpret_cast<const WCHAR*>(rootPath.utf16()), volumeName, 256, nullptr, nullptr, nullptr, filesystemName, 256) != 0 ? 0 : GetLastError();
 
 	if (error != 0 && error != ERROR_NOT_READY)
 	{
-		failureMessages.push_back(QStringLiteral("GetVolumeInformationW() failed for ") + driveLetter + QStringLiteral(": ") + QString::fromStdString(ErrorStringFromLastError()));
+		failureMessages.push_back(QStringLiteral("GetVolumeInformationW() failed for ") + rootPath + QStringLiteral(": ") + QString::fromStdString(ErrorStringFromLastError()));
 		return {};
 	}
 
 	VolumeInfo info;
 	info.isReady = error != ERROR_NOT_READY;
 
-	info.rootObjectInfo = driveLetter;
-	info.kind = volumeKind(driveLetter);
+	info.rootObjectInfo = std::move(root);
+	info.kind = volumeKind(rootPath);
 
-	if (info.isReady)
-	{
-		ULARGE_INTEGER totalSpace, freeSpace;
-		if (GetDiskFreeSpaceExW(reinterpret_cast<const WCHAR*>(driveLetter.utf16()), &freeSpace, &totalSpace, nullptr) != 0)
-		{
-			info.volumeSize = totalSpace.QuadPart;
-			info.freeSize = freeSpace.QuadPart;
-		}
-		else
-			failureMessages.push_back(QStringLiteral("GetDiskFreeSpaceExW() failed for ") + driveLetter + QStringLiteral(": ") + QString::fromStdString(ErrorStringFromLastError()));
-	}
+	if (info.isReady && !readVolumeSpace(rootPath, info))
+		failureMessages.push_back(QStringLiteral("GetDiskFreeSpaceExW() failed for ") + rootPath + QStringLiteral(": ") + QString::fromStdString(ErrorStringFromLastError()));
 
 	info.volumeLabel = QString::fromWCharArray(volumeName);
 	info.fileSystemName = QString::fromWCharArray(filesystemName);
 	return info;
 }
 
-std::vector<VolumeInfo> CVolumeEnumerator::enumerateVolumesImpl(std::vector<QString>& failureMessages)
+std::vector<VolumeInfo> CVolumeEnumerator::enumerateVolumesImpl(const PollPlan& plan, std::vector<QString>& failureMessages)
 {
 	std::vector<VolumeInfo> volumes;
 
@@ -127,14 +131,17 @@ std::vector<VolumeInfo> CVolumeEnumerator::enumerateVolumesImpl(std::vector<QStr
 		if ((drives & 0x1) == 0)
 			continue;
 
+		const QString rootPath = QString(driveLetter) + QStringLiteral(":\\");
+		CFileSystemObject root = CFileSystemObject::unverifiedDirectory(rootPath);
+		const VolumeInfo* previousVolume = plan.previousVolume(root);
+
 		CTimeElapsed timer{ true };
-		auto volumeInfo = volumeInfoForDriveLetter(QString(driveLetter) + QStringLiteral(":\\"), failureMessages);
+		plan.appendVolume(volumes, previousVolume,
+			[&rootPath](VolumeInfo& info) { return readVolumeSpace(rootPath, info); },
+			[&] { return volumeInfoForDriveLetter(std::move(root), rootPath, failureMessages); });
 		const auto elapsedMs = timer.elapsed();
 		if (elapsedMs > 100)
-			qInfo() << "volumeInfoForDriveLetter for" << QString(driveLetter) + QStringLiteral(":\\") << "took" << elapsedMs << "ms";
-
-		if (!volumeInfo.isEmpty())
-			volumes.emplace_back(std::move(volumeInfo));
+			qInfo() << "Querying" << rootPath << "took" << elapsedMs << "ms";
 	}
 
 	return volumes;
