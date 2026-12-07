@@ -3,6 +3,7 @@
 #include "csystempreviewer.h"
 
 #include "plugininterface/cpluginproxy.h"
+#include "settings.h"
 
 
 // Submodule includes
@@ -17,6 +18,7 @@ DISABLE_COMPILER_WARNINGS
 #include <QImage>
 #include <QLabel>
 #include <QPointer>
+#include <QSettings>
 RESTORE_COMPILER_WARNINGS
 
 #include <algorithm>
@@ -131,12 +133,14 @@ void CSystemPreviewViewer::requestThumbnail(const QString& path, const bool ofDi
 	_thumbnailRequest = request;
 
 	const int requestedSize = _thumbnailRequestedSize = wantedThumbnailSize();
-	_proxy.enqueue([this, proxy = &_proxy, path, requestedSize, weakRequest = std::weak_ptr{ request }] {
+	const ThumbnailSource source = QSettings{}.value(KEY_INTERFACE_STORE_THUMBNAILS, INTERFACE_STORE_THUMBNAILS_DEFAULT).toBool()
+		? ThumbnailSource::CacheOrExtract : ThumbnailSource::CacheOrExtractWithoutStoring;
+	_proxy.enqueue([this, proxy = &_proxy, path, requestedSize, source, weakRequest = std::weak_ptr{ request }] {
 		// Superseded while queued: the extraction would only hold the file and a pool thread
 		if (weakRequest.expired())
 			return;
 
-		QImage thumbnail = systemThumbnail(path, requestedSize, ThumbnailSource::CacheOrExtract);
+		QImage thumbnail = systemThumbnail(path, requestedSize, source);
 		proxy->execOnUiThread([this, path, requestedSize, weakRequest, thumbnail = std::move(thumbnail)] {
 			// The viewer holds the only lasting reference: a live request means this viewer is alive and still wants it
 			const auto pendingRequest = weakRequest.lock();

@@ -87,6 +87,16 @@
         </property>
        </widget>
       </item>
+      <item>
+       <widget class="QCheckBox" name="_cbStoreThumbnails">
+        <property name="toolTip">
+         <string>Other programs, such as the file manager, can then show these thumbnails without making them again.</string>
+        </property>
+        <property name="text">
+         <string>Save the thumbnails made for File Commander in the system's thumbnail cache</string>
+        </property>
+       </widget>
+      </item>
      </layout>
     </widget>
    </item>

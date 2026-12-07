@@ -73,6 +73,11 @@ CSettingsPageInterface::CSettingsPageInterface(QWidget *parent) :
 	ui->_cbRespectLastCursorPos->setChecked(s.value(KEY_INTERFACE_RESPECT_LAST_CURSOR_POS, INTERFACE_RESPECT_LAST_CURSOR_POS_DEFAULT).toBool());
 	ui->_cbDecoratedFolderIcons->setChecked(s.value(KEY_INTERFACE_SHOW_SPECIAL_FOLDER_ICONS, false).toBool());
 	ui->_cbColumnSeparators->setChecked(s.value(KEY_INTERFACE_SHOW_COLUMN_SEPARATORS, INTERFACE_SHOW_COLUMN_SEPARATORS_DEFAULT).toBool());
+	ui->_cbStoreThumbnails->setChecked(s.value(KEY_INTERFACE_STORE_THUMBNAILS, INTERFACE_STORE_THUMBNAILS_DEFAULT).toBool());
+#ifdef __APPLE__
+	// Quick Look stores every thumbnail it makes: it has no request without storing
+	ui->_cbStoreThumbnails->hide();
+#endif
 
 	ui->_colorScheme->setCurrentIndex(colorSchemeIndex(_initialThemeSelection.schemePreference));
 	connect(ui->_colorScheme, &QComboBox::currentIndexChanged, this, [](int index) {
@@ -109,6 +114,7 @@ void CSettingsPageInterface::acceptSettings()
 		s.setValue(KEY_INTERFACE_FILE_LIST_FONT, _fileListFont.toString());
 	s.setValue(KEY_INTERFACE_SHOW_SPECIAL_FOLDER_ICONS, ui->_cbDecoratedFolderIcons->isChecked());
 	s.setValue(KEY_INTERFACE_SHOW_COLUMN_SEPARATORS, ui->_cbColumnSeparators->isChecked());
+	s.setValue(KEY_INTERFACE_STORE_THUMBNAILS, ui->_cbStoreThumbnails->isChecked());
 }
 
 void CSettingsPageInterface::rejectSettings()

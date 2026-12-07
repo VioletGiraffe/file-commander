@@ -52,6 +52,9 @@ public:
 	// Forgets every thumbnail and every file known to have none, and has the listeners repaint. The requests in flight stay.
 	void dropCache();
 
+	// Rereads whether a thumbnail made on a cache miss is stored in the system's cache
+	void settingsChanged();
+
 	void addThumbnailsChangedListener(IconsChangedListener* listener);
 	void removeThumbnailsChangedListener(IconsChangedListener* listener);
 
@@ -100,6 +103,7 @@ private:
 	std::deque<Request> _pendingRequests; // The newest last
 	std::vector<MadeThumbnail> _madeThumbnails;
 	std::atomic_bool _cancelThumbnails{ false }; // Set by the destructor
+	std::atomic_bool _storeThumbnails{ true }; // Read by the pool's tasks
 
 	// Last: destroyed first, its tasks use the members above
 	CThreadPool _pool;

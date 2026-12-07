@@ -35,6 +35,7 @@ Shortcuts are given for Windows and Linux; on macOS, use Cmd in place of Ctrl.
   the desktop's file manager has made, and the installed thumbnailers make the rest, sandboxed when bubblewrap is
   installed.
   Choose the size in View > Thumbnails, or hold Ctrl (Cmd on macOS) and turn the mouse wheel over the list.
+  On Windows and Linux, the thumbnails made for File Commander are saved in the system's thumbnail cache; turn this off in Settings > Interface.
 - The window title shows the folder names of both panels.
 
 ## Tabs

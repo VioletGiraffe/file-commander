@@ -100,6 +100,8 @@
 #define KEY_INTERFACE_SHOW_SPECIAL_FOLDER_ICONS QSL("Interface/View/ShowSpecialFolderIcons")
 #define KEY_INTERFACE_SHOW_COLUMN_SEPARATORS QSL("Interface/View/ShowColumnSeparators")
 #define INTERFACE_SHOW_COLUMN_SEPARATORS_DEFAULT true
+#define KEY_INTERFACE_STORE_THUMBNAILS QSL("Interface/View/StoreThumbnailsInSystemCache")
+#define INTERFACE_STORE_THUMBNAILS_DEFAULT true
 
 // Operations
 #define KEY_OPERATIONS_ASK_FOR_COPY_MOVE_CONFIRMATION QSL("Operations/CopyMove/AskForConfirmation")

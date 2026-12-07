@@ -1548,6 +1548,7 @@ void CMainWindow::reportBug()
 void CMainWindow::settingsChanged()
 {
 	_iconProvider.settingsChanged();
+	_thumbnailProvider.settingsChanged();
 	ui->leftPanel->onSettingsChanged();
 	ui->rightPanel->onSettingsChanged();
 }

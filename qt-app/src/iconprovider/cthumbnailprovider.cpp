@@ -1,6 +1,7 @@
 #include "cthumbnailprovider.h"
 
 #include "cfilesystemobject.h"
+#include "settings.h"
 
 
 // Submodule includes
@@ -12,6 +13,7 @@
 
 DISABLE_COMPILER_WARNINGS
 #include <QPixmap>
+#include <QSettings>
 RESTORE_COMPILER_WARNINGS
 
 #include <algorithm>
@@ -37,9 +39,9 @@ static constexpr size_t maxRememberedFilesWithoutThumbnail = 32768;
 }
 
 // Null if the file has no thumbnail
-[[nodiscard]] static QImage makeThumbnail(const QString& path, const int pixelSize, const std::atomic_bool& cancelled)
+[[nodiscard]] static QImage makeThumbnail(const QString& path, const int pixelSize, const ThumbnailSource source, const std::atomic_bool& cancelled)
 {
-	const QImage image = systemThumbnail(path, pixelSize, ThumbnailSource::CacheOrExtract, &cancelled);
+	const QImage image = systemThumbnail(path, pixelSize, source, &cancelled);
 	// Windows' cache and the freedesktop.org cache return the size they store, which can be larger
 	if (image.width() <= pixelSize && image.height() <= pixelSize)
 		return image;
@@ -51,6 +53,7 @@ CThumbnailProvider::CThumbnailProvider() :
 	_thumbnailByKey{ cacheBudgetBytes },
 	_pool{ workerCount(), "Thumbnail pool" }
 {
+	settingsChanged();
 }
 
 CThumbnailProvider::~CThumbnailProvider()
@@ -110,6 +113,11 @@ void CThumbnailProvider::dropCache()
 	_thumbnailsChangedListeners.invokeCallback(&IconsChangedListener::onAllIconsChanged);
 }
 
+void CThumbnailProvider::settingsChanged()
+{
+	_storeThumbnails = QSettings{}.value(KEY_INTERFACE_STORE_THUMBNAILS, INTERFACE_STORE_THUMBNAILS_DEFAULT).toBool();
+}
+
 void CThumbnailProvider::addThumbnailsChangedListener(IconsChangedListener* listener)
 {
 	_thumbnailsChangedListeners.addSubscriber(listener);
@@ -154,7 +162,8 @@ void CThumbnailProvider::makeNewestRequestedThumbnail()
 	// Contained, so that the request is cleared on the UI thread: allocating an image can throw
 	try
 	{
-		made.image = makeThumbnail(request.path, request.pixelSize, _cancelThumbnails);
+		const ThumbnailSource source = _storeThumbnails ? ThumbnailSource::CacheOrExtract : ThumbnailSource::CacheOrExtractWithoutStoring;
+		made.image = makeThumbnail(request.path, request.pixelSize, source, _cancelThumbnails);
 	}
 	catch (const std::exception& e)
 	{
