@@ -474,7 +474,8 @@ static std::vector<Case> partCases(const QString& root)
 			uint64_t files = 0;
 			for (const QString& folder : *folders)
 			{
-				for (const auto& entry : listDirectoryWithDetails(folder).value())
+				const auto entries = listDirectoryWithDetails(folder).value();
+				for (const auto& entry : entries)
 					files += FileSystemEntryView{ folder, entry }.isFile();
 			}
 			return files;
@@ -483,7 +484,8 @@ static std::vector<Case> partCases(const QString& root)
 			uint64_t files = 0;
 			for (const QString& folder : *folders)
 			{
-				for (const auto& entry : listDirectoryWithDetails(folder).value())
+				const auto entries = listDirectoryWithDetails(folder).value();
+				for (const auto& entry : entries)
 					files += CFileSystemObject{ folder, entry }.isFile();
 			}
 			return files;
@@ -493,7 +495,8 @@ static std::vector<Case> partCases(const QString& root)
 			stats.largestFiles.reserve(CFileStatisticsScan::LargestFilesCount + 1);
 			for (const QString& folder : *folders)
 			{
-				for (const auto& entry : listDirectoryWithDetails(folder).value())
+				const auto entries = listDirectoryWithDetails(folder).value();
+				for (const auto& entry : entries)
 				{
 					const CFileSystemObject item{ folder, entry };
 					if (item.isFile())
