@@ -98,7 +98,8 @@ thread if that finds it stale first.
   also retires whatever was already in flight.
 - `CThumbnailProvider` keeps its own queue of requests: every pool task takes the newest one, so the rows on screen come
   first, and a request dropped from a full queue leaves a task that finds nothing. Pool tasks never touch `QPixmap` or
-  `QIcon`; the UI thread builds them on delivery. Destruction empties the queue and waits for the thumbnails being made.
+  `QIcon`; the UI thread builds them on delivery. Destruction empties the queue, sets the flag that kills the running
+  thumbnailers (Linux, FreeBSD), and waits for the thumbnails being made.
 - `CFileSearchEngine` retains a raw listener; its owner must wait for the search to finish before destruction.
 - `CShellOperationRunner` is owned outside the main window and drains UI events while waiting at shutdown. This
   preserves the native owner window and avoids deadlocking shell work that still marshals through the UI thread.

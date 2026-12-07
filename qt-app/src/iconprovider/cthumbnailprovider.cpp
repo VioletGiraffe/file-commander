@@ -37,9 +37,9 @@ static constexpr size_t maxRememberedFilesWithoutThumbnail = 32768;
 }
 
 // Null if the file has no thumbnail
-[[nodiscard]] static QImage makeThumbnail(const QString& path, const int pixelSize)
+[[nodiscard]] static QImage makeThumbnail(const QString& path, const int pixelSize, const std::atomic_bool& cancelled)
 {
-	const QImage image = systemThumbnail(path, pixelSize, ThumbnailSource::CacheOrExtract);
+	const QImage image = systemThumbnail(path, pixelSize, ThumbnailSource::CacheOrExtract, &cancelled);
 	// Windows' cache and the freedesktop.org cache return the size they store, which can be larger
 	if (image.width() <= pixelSize && image.height() <= pixelSize)
 		return image;
@@ -55,6 +55,7 @@ CThumbnailProvider::CThumbnailProvider() :
 
 CThumbnailProvider::~CThumbnailProvider()
 {
+	_cancelThumbnails = true;
 	// The pool's queued tasks then find nothing to do; its destructor waits for the running ones
 	std::lock_guard locker{ _queueMutex };
 	_pendingRequests.clear();
@@ -153,7 +154,7 @@ void CThumbnailProvider::makeNewestRequestedThumbnail()
 	// Contained, so that the request is cleared on the UI thread: allocating an image can throw
 	try
 	{
-		made.image = makeThumbnail(request.path, request.pixelSize);
+		made.image = makeThumbnail(request.path, request.pixelSize, _cancelThumbnails);
 	}
 	catch (const std::exception& e)
 	{

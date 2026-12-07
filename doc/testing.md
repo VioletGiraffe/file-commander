@@ -10,7 +10,7 @@ test:
 - `file-operations/tests/`: the file-operation engine, its dialogs, and folder comparison; also the transfer benchmark,
   documented in `file-operations/doc/testing.md`.
 - `qt-app/gui-tests/fileoperations/`: launching file operations from the UI.
-- `qt-app/gui-tests/filelist/`: the file-list model, and the thumbnail cache lookup on Linux.
+- `qt-app/gui-tests/filelist/`: the file-list model, and the Linux thumbnails: cache lookup and thumbnailers.
 - `plugins/viewer/csvviewer/tests/`: the CSV viewer.
 - `tui/tests/`: the terminal UI. It drives the real `fcterm`, so `core-tests.pro` builds `fcterm` too.
 
@@ -99,7 +99,7 @@ the shell script also falls back to a `qmake` already on PATH.
 | `xdgapplications_test` | The applications freedesktop.org entries and MIME associations register for file types, and their command lines; on fixture folders. The lookup by the files' MIME types; a launch (Linux, macOS) |
 | `fileoperationlaunch_test` | File-operation launch: destination intent, the confirmation field's prefill, request construction, deletion backend |
 | `fileoperations_gui_test` | Launched operations routed to the dialog or the native shell, end to end |
-| `filelist_test` | File list from `qt-app/src`, on rows built in memory: the model's display, filtering, lookups, row-by-row updates and changes applied in place under Qt's model contract; the view's rename editor and scroll position through updates. On Linux and FreeBSD, qtutils' `systemThumbnail` in a freedesktop.org thumbnail cache built in a temporary folder |
+| `filelist_test` | File list from `qt-app/src`, on rows built in memory: the model's display, filtering, lookups, row-by-row updates and changes applied in place under Qt's model contract; the view's rename editor and scroll position through updates. On Linux and FreeBSD, qtutils' `systemThumbnail` with a freedesktop.org thumbnail cache and a scripted thumbnailer built in a temporary folder |
 | `csvviewer_test` | CSV viewer: parser, table model, comment list model |
 | `tui_test` | Terminal UI: the status rows, the menus, activating a row by double click, tabs, the start folder, the column header and the columns a narrow panel keeps, the file commands and their dialogs, selection by pattern and by extension, finding files by name and by contents, sorting the results and going to a result, batch renaming and its undo, occupied space and each folder's size, favorites and the folder history, all files below a folder, jumping to the first file, folder comparison, the viewer's encodings, wrapping, hex and search, quick view, copying paths over SSH, hidden files, the settings dialog and the settings it edits, and handing the terminal to the editor, a program and the shell |
 

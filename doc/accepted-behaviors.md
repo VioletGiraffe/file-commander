@@ -111,10 +111,17 @@ invalidates the reason given.
   released when the call returns. None of the handlers measured does this (Edge's PDF, RTF, MHTML, fonts).
 - Exit waits for a system thumbnail extraction that is running, hundreds of ms for a video: Windows cannot cancel one,
   and the task runs the plugin's code, so the plugin's unload waits for it. The file list's thumbnails also wait, for at
-  most one extraction per thumbnail pool worker.
+  most one extraction per thumbnail pool worker. On Linux and FreeBSD, exit kills a running thumbnailer instead.
 - A delete or rename right after a file is selected in the system preview can coincide with its thumbnail extraction.
   Measured: renames during extraction succeeded for MP4 and camera raw files; the photo provider appears to hold a raw
   file without delete sharing for a few ms while reading it, too short a window to hit in testing.
+
+## Linux thumbnails
+
+- A thumbnailer in bubblewrap's sandbox can still connect to the user's Unix sockets: the session and system D-Bus, the
+  Wayland socket, an ssh agent. A read-only bind does not stop `connect()`, and the inherited environment names the
+  sockets. Over the session bus, a compromised thumbnailer could have the user's systemd run a command outside the
+  sandbox. The sandbox stays as decided: the whole file system read-only.
 
 ## macOS system preview
 

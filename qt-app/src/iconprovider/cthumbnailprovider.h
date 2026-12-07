@@ -21,6 +21,7 @@ DISABLE_COMPILER_WARNINGS
 #include <QString>
 RESTORE_COMPILER_WARNINGS
 
+#include <atomic>
 #include <deque>
 #include <functional>
 #include <mutex>
@@ -31,12 +32,12 @@ RESTORE_COMPILER_WARNINGS
 class CFileSystemObject;
 
 // The OS's thumbnails of files for the file list, made on a pool of its own and cached. Every public method belongs to the UI thread.
-// Linux and FreeBSD: only the thumbnails already in the freedesktop.org cache.
+// Linux and FreeBSD: the freedesktop.org cache, and the installed thumbnailers for the missing ones.
 class CThumbnailProvider
 {
 public:
 	CThumbnailProvider();
-	// Waits for the thumbnails being made: no OS can cancel one
+	// Kills the running thumbnailers on Linux and FreeBSD, then waits for the thumbnails being made: Windows and macOS cannot cancel one
 	~CThumbnailProvider();
 
 	CThumbnailProvider(const CThumbnailProvider&) = delete;
@@ -98,6 +99,7 @@ private:
 	std::mutex _queueMutex;
 	std::deque<Request> _pendingRequests; // The newest last
 	std::vector<MadeThumbnail> _madeThumbnails;
+	std::atomic_bool _cancelThumbnails{ false }; // Set by the destructor
 
 	// Last: destroyed first, its tasks use the members above
 	CThreadPool _pool;

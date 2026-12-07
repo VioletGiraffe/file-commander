@@ -32,7 +32,8 @@ Shortcuts are given for Windows and Linux; on macOS, use Cmd in place of Ctrl.
   - Esc returns from the path editor to the list.
 - The panels refresh automatically when the folder changes on disk. Ctrl+R refreshes manually, including the icons and thumbnails.
 - **Thumbnails**: a tab can show the thumbnails Explorer or Finder shows, 64 to 256 pixels in size. On Linux, the ones
-  other programs, such as the desktop's file manager, have already made.
+  the desktop's file manager has made, and the installed thumbnailers make the rest, sandboxed when bubblewrap is
+  installed.
   Choose the size in View > Thumbnails, or hold Ctrl (Cmd on macOS) and turn the mouse wheel over the list.
 - The window title shows the folder names of both panels.
 
