@@ -9,7 +9,7 @@
 #include "threading/thread_helpers.h"
 
 #if defined _WIN32 || defined __APPLE__
-#include "system/systemthumbnail.hpp"
+#include "utils/systemthumbnail.h"
 #endif
 
 
@@ -43,14 +43,10 @@ static constexpr size_t maxRememberedFilesWithoutThumbnail = 32768;
 // Null if the file has no thumbnail
 [[nodiscard]] static QImage makeThumbnail(const QString& path, const int pixelSize)
 {
-	const auto thumbnail = systemThumbnail(std::filesystem::path{ path.toStdU16String() }.make_preferred(), static_cast<uint32_t>(pixelSize), ThumbnailSource::CacheOrExtract);
-	if (!thumbnail)
-		return {};
-
-	const QImage image{ reinterpret_cast<const uchar*>(thumbnail->pixels.data()), static_cast<int>(thumbnail->width), static_cast<int>(thumbnail->height), QImage::Format_ARGB32_Premultiplied };
-	// Copied either way: the image does not own the pixels. Windows returns the size its cache stores, which can be larger.
+	const QImage image = systemThumbnail(path, pixelSize, ThumbnailSource::CacheOrExtract);
+	// Windows returns the size its cache stores, which can be larger
 	if (image.width() <= pixelSize && image.height() <= pixelSize)
-		return image.copy();
+		return image;
 
 	return image.scaled(pixelSize, pixelSize, Qt::KeepAspectRatio, Qt::SmoothTransformation);
 }

@@ -8,11 +8,13 @@
 // Submodule includes
 #include "assert/advanced_assert.h"
 #include "resize/qimage_resize.h"
+#include "utils/systemthumbnail.h"
 
 
 DISABLE_COMPILER_WARNINGS
 #include <QEvent>
 #include <QFileInfo>
+#include <QImage>
 #include <QLabel>
 #include <QPointer>
 RESTORE_COMPILER_WARNINGS
@@ -134,7 +136,7 @@ void CSystemPreviewViewer::requestThumbnail(const QString& path, const bool ofDi
 		if (weakRequest.expired())
 			return;
 
-		QImage thumbnail = CSystemPreviewer::thumbnail(path, requestedSize);
+		QImage thumbnail = systemThumbnail(path, requestedSize, ThumbnailSource::CacheOrExtract);
 		proxy->execOnUiThread([this, path, requestedSize, weakRequest, thumbnail = std::move(thumbnail)] {
 			// The viewer holds the only lasting reference: a live request means this viewer is alive and still wants it
 			const auto pendingRequest = weakRequest.lock();

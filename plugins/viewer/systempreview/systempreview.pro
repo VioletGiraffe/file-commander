@@ -34,7 +34,6 @@ HEADERS += \
 	src/csystempreviewviewer.h
 
 SOURCES += \
-	src/csystempreviewer.cpp \
 	src/csystempreviewplugin.cpp \
 	src/csystempreviewviewer.cpp
 
