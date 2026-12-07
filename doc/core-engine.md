@@ -146,6 +146,7 @@ Panels watch their folder with `thin_io::directory_watcher` (`src/filesystemwatc
 - The watch ends when its volume is ejected, with no refresh and no re-arming: either would touch the volume during the
   eject. The removal itself refreshes the panel: on Windows the main window's device-removal message, elsewhere the
   volume list change. On Windows an eject that another program blocks reports lost events, and the panel lists again.
+  On Windows the poller lists only between ejects (`thin_io::volume_eject_guard`), so its listing cannot make an eject fail.
 - A flattened view watches its tree recursively and applies the changed paths in place, rereading each on disk:
   [threading.md](threading.md) has the ordering rules. A lost event, a polled change or a re-armed watch lists the tree
   again. The poll covers only the top folder. In-place updates start at most every 250 ms: the GUI's relayout after

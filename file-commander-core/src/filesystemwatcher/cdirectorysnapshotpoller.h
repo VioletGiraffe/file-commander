@@ -4,6 +4,7 @@
 #include "compiler/compiler_warnings_control.h"
 #include "directory_snapshot.hpp" // thin_io
 #include "threading/cperiodicexecutionthread.h"
+#include "volume_eject_guard.hpp" // thin_io
 
 
 DISABLE_COMPILER_WARNINGS
@@ -11,12 +12,14 @@ DISABLE_COMPILER_WARNINGS
 RESTORE_COMPILER_WARNINGS
 
 #include <atomic>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <stdint.h>
 
 // Detects changes in one folder by comparing periodic snapshots, for folders where change notifications may be incomplete.
 // The polling thread starts on the first path to watch.
+// Windows: the folder is not listed while its volume is being ejected, nor after the eject completed: see thin_io::volume_eject_guard.
 class CDirectorySnapshotPoller
 {
 public:
@@ -54,6 +57,7 @@ private:
 	std::mutex _mutex;
 	QString _pathToWatch;
 	uint64_t _pathGeneration = 0;
+	std::shared_ptr<thin_io::volume_eject_guard> _volumeGuard; // Null when _pathToWatch is empty. A listing in progress holds it too.
 
 	std::atomic_bool _bChangeDetected = false;
 };
