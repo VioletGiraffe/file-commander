@@ -60,6 +60,14 @@ invalidates the reason given.
   (`fileContentsMatches`): a regex match has no bounded length, and a query that long is not a real use. One subject per
   file and PCRE2 partial matching were considered and declined.
 
+## Folder comparison
+
+- On Windows, a volume that reports named streams (`FILE_NAMED_STREAMS`) but rejects the stream listing as unsupported
+  reads as holding none (thin_io `alternate_streams()`). An identical file with streams on the other side then compares
+  as different (`compareAlternateStreams()`) and is replaced at every comparison: no such filesystem is known, and the
+  comparison replaces whatever it cannot prove identical.
+- The stream comparison has no test on an SMB share.
+
 ## Tabs
 
 - Closing a tab does not cancel its tasks cooperatively: not worth the complexity at this app's scale.
