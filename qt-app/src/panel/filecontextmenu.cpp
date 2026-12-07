@@ -12,13 +12,13 @@
 // Submodule includes
 #include "fileoperationsui/usermessagebox.h"
 #include "shelloperations/cshelloperationrunner.h"
+#include "utils/desktopservices.h"
 #include "widgets/widgetutils.h"
 
 
 DISABLE_COMPILER_WARNINGS
 #include <QCoreApplication>
 #include <QCursor>
-#include <QDesktopServices>
 #include <QDir>
 #include <QFileIconProvider>
 #include <QFileInfo>
@@ -104,9 +104,10 @@ static void addFileManagerActions(QMenu& menu, const QStringList& targets, const
 	{
 		// The folder opens in the desktop's default application for folders, with nothing selected. Properties has no such fallback.
 		const QString folder = selectItems ? QFileInfo{ QDir::cleanPath(targets.front()) }.absolutePath() : targets.front();
-		menu.addAction(QCoreApplication::translate("FileContextMenu", "Show in File Manager"), [folder, parent] {
-			if (!QDesktopServices::openUrl(QUrl::fromLocalFile(folder))) // QDesktopServices reports no reason
+		menu.addAction(QCoreApplication::translate("FileContextMenu", "Show in File Manager"), [folder, parent = QPointer{ parent }] {
+			openUrl(QUrl::fromLocalFile(folder), [folder, parent] { // QDesktopServices reports no reason
 				showUserMessage(parent, { MessageSeverity::Error, QCoreApplication::translate("FileContextMenu", "Failed to show the folder in the file manager"), folder });
+			});
 		});
 		return;
 	}

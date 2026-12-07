@@ -42,6 +42,10 @@ Keep comments terse, and challenge whether the code can carry the meaning instea
   clicked or tabbed into, whatever its own policy. `setFocus()` ignores the policy, so focusing it from code still
   works and hides the defect. Give the proxy the policy the widget needs.
 
+- **Open URLs from a menu action or a dialog button with qtutils' `openUrl`, not `QDesktopServices::openUrl`.** On
+  Wayland, Qt launches only after the focus window receives an activation token, and the launch is lost if the menu or
+  dialog is destroyed first.
+
 - **Reading files where thin_io is available:** prefer `thin_io::buffered_reader` for small reads that are scattered or
   step back (container metadata, headers, format probing): it serves them from bytes already read, where `QFile` refills
   its 16 KB buffer on any backward seek. The window size is a constructor argument: pick one that fits the reads.
