@@ -101,6 +101,11 @@ public:
 		return _root.filePath(QStringLiteral("cache/thumbnails/") + folder + '/' + QString::fromLatin1(QCryptographicHash::hash(uri, QCryptographicHash::Md5).toHex()) + QStringLiteral(".png"));
 	}
 
+	[[nodiscard]] QString failureRecordPath(const QByteArray& uri) const
+	{
+		return cachePath(uri, QStringLiteral("fail/qtutils-thumbnail-factory-1"));
+	}
+
 	// A thumbnailer for mimeType that runs `script` in sh with the arguments size, input path, URI, output path
 	// thumbnail-<size>.png in the temporary folder, made by makeThumbnailerOutput, is there for the script to copy
 	void installThumbnailer(const QString& mimeType, const QString& script) const
@@ -278,6 +283,56 @@ TEST_CASE("A cancelled thumbnailer is killed", "[thumbnails]")
 	canceller.join();
 	CHECK(thumbnail.isNull());
 	CHECK(elapsed.elapsed() < 5000);
+	CHECK(!QFileInfo::exists(cache.failureRecordPath(cache.uriOf("notes.txt"))));
+}
+
+TEST_CASE("A file the thumbnailer fails on is recorded; no thumbnailer runs for it again until it changes", "[thumbnails]")
+{
+	const ThumbnailCache cache;
+	const QString file = cache.createFile(QStringLiteral("notes.txt"));
+	const QByteArray uri = cache.uriOf("notes.txt");
+	cache.installThumbnailer(QStringLiteral("text/plain"), QStringLiteral("exit 1\n"));
+	cache.makeThumbnailerOutput(128);
+
+	CHECK(systemThumbnail(file, 128, ThumbnailSource::CacheOrExtract).isNull());
+	const QString record = cache.failureRecordPath(uri);
+	const QImage recordImage{ record };
+	REQUIRE(!recordImage.isNull());
+	CHECK(recordImage.text(QStringLiteral("Thumb::URI")) == QString::fromUtf8(uri));
+	CHECK(recordImage.text(QStringLiteral("Thumb::MTime")).toLongLong() == modificationTime(file));
+	CHECK(QFileInfo{ record }.permissions() == (QFile::ReadOwner | QFile::WriteOwner | QFile::ReadUser | QFile::WriteUser));
+	CHECK(QFileInfo{ QFileInfo{ record }.absolutePath() }.permissions() == (QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner | QFile::ReadUser | QFile::WriteUser | QFile::ExeUser));
+
+	// A thumbnailer that would succeed now is not run
+	cache.installThumbnailer(QStringLiteral("text/plain"), copyingScript(cache, uri));
+	CHECK(systemThumbnail(file, 128, ThumbnailSource::CacheOrExtract).isNull());
+
+	QFile changedFile{ file };
+	REQUIRE(changedFile.open(QIODevice::ReadWrite));
+	REQUIRE(changedFile.setFileTime(QFileInfo{ file }.lastModified().addSecs(60), QFileDevice::FileModificationTime));
+	changedFile.close();
+	CHECK(systemThumbnail(file, 128, ThumbnailSource::CacheOrExtract).width() == 128);
+}
+
+TEST_CASE("A thumbnailer that succeeds without making an image is recorded as failed", "[thumbnails]")
+{
+	const ThumbnailCache cache;
+	const QString file = cache.createFile(QStringLiteral("notes.txt"));
+	cache.installThumbnailer(QStringLiteral("text/plain"), QStringLiteral("exit 0\n"));
+
+	CHECK(systemThumbnail(file, 128, ThumbnailSource::CacheOrExtract).isNull());
+	CHECK(QFileInfo::exists(cache.failureRecordPath(cache.uriOf("notes.txt"))));
+}
+
+TEST_CASE("A failure is not recorded without storing", "[thumbnails]")
+{
+	const ThumbnailCache cache;
+	const QString file = cache.createFile(QStringLiteral("notes.txt"));
+	const QByteArray uri = cache.uriOf("notes.txt");
+	cache.installThumbnailer(QStringLiteral("text/plain"), QStringLiteral("exit 1\n"));
+
+	CHECK(systemThumbnail(file, 128, ThumbnailSource::CacheOrExtractWithoutStoring).isNull());
+	CHECK(!QFileInfo::exists(cache.failureRecordPath(uri)));
 }
 
 #endif
