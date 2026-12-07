@@ -23,6 +23,7 @@ DISABLE_COMPILER_WARNINGS
 RESTORE_COMPILER_WARNINGS
 
 #include <algorithm>
+#include <functional>
 #include <optional>
 
 
@@ -361,6 +362,8 @@ void CPanel::itemsRenamed(const std::vector<std::pair<QString, QString>>& rename
 		if (rename.first.endsWith('/'))
 			renamedFolders.push_back(&rename);
 	}
+	// Longest first: the first match is then the nearest renamed ancestor, whose new path includes the renames above it
+	std::ranges::sort(renamedFolders, std::greater{}, [](const std::pair<QString, QString>* rename) { return rename->first.size(); });
 
 	{
 		std::lock_guard locker(_fileListAndCurrentDirMutex);

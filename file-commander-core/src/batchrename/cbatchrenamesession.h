@@ -99,7 +99,8 @@ public:
 	// Requires canRun(step). The items to rename with batchRename(), on any thread: the session is not used meanwhile.
 	[[nodiscard]] std::vector<BatchRenameItem> startStep(Step step);
 	// Requires a started step. results: batchRename()'s, for the items startStep() returned. The rows then show the outcomes.
-	// Returns the old and new path of each item renamed, as CFileSystemObject::fullAbsolutePath(): see CController::itemsRenamed().
+	// The rows under a renamed folder move with it.
+	// Returns the path before the step and the path now of each item renamed, as CFileSystemObject::fullAbsolutePath(): see CController::itemsRenamed().
 	std::vector<std::pair<QString, QString>> finishStep(const std::vector<std::optional<InlineRenameResult>>& results);
 
 private:

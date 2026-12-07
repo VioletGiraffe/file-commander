@@ -13,6 +13,7 @@ DISABLE_COMPILER_WARNINGS
 #include <QFile>
 RESTORE_COMPILER_WARNINGS
 
+#include <algorithm>
 #include <chrono>
 #include <functional>
 #include <initializer_list>
@@ -201,6 +202,61 @@ TEST_CASE("Batch rename session - a renamed folder stays a folder and its name h
 
 	CHECK(runStep(session, Session::Step::Undo, always) == RenamedPaths{ { tree.path(QSL("folder.v2_x/")), folder + '/' } });
 	CHECK(session.rows()[0].newName == QSL("folder.v2_x"));
+}
+
+TEST_CASE("Batch rename session - items under a renamed folder move with it; undo restores them", "[batchrename]")
+{
+	TempTree tree;
+	const QString folder = tree.makeDir(QSL("dir"));
+	const QString file = tree.makeFile(QSL("dir/inner.txt"));
+	QStringList paths{ folder, file };
+
+	SECTION("the folder before the item under it") {}
+	SECTION("the folder after the item under it") { std::ranges::reverse(paths); }
+
+	Session session{ itemsAt(paths) };
+	const auto rowAt = [&session](const QString& name) -> const Session::Row& {
+		const auto row = std::ranges::find_if(session.rows(), [&name](const Session::Row& r) { return r.source.name == name; });
+		REQUIRE(row != session.rows().end());
+		return *row;
+	};
+
+	using RenamedPaths = std::vector<std::pair<QString, QString>>;
+	session.setRules(nameMask(QSL("[N]_x")));
+	CHECK(runStep(session, Session::Step::Apply, always) == RenamedPaths{
+		{ folder + '/', tree.path(QSL("dir_x/")) },
+		{ file, tree.path(QSL("dir_x/inner_x.txt")) },
+	});
+	CHECK(QFile::exists(tree.path(QSL("dir_x/inner_x.txt"))));
+	CHECK(rowAt(QSL("dir_x")).outcome == Session::Outcome::Renamed);
+	CHECK(rowAt(QSL("inner_x")).path.value() == tree.path(QSL("dir_x/inner_x.txt")));
+	CHECK(rowAt(QSL("inner_x")).source.parentFolderName == QSL("dir_x"));
+
+	CHECK(runStep(session, Session::Step::Undo, always) == RenamedPaths{
+		{ tree.path(QSL("dir_x/")), folder + '/' },
+		{ tree.path(QSL("dir_x/inner_x.txt")), file },
+	});
+	CHECK(QFile::exists(file));
+	CHECK(rowAt(QSL("inner")).outcome == Session::Outcome::Renamed);
+	CHECK(rowAt(QSL("inner")).path.value() == file);
+}
+
+TEST_CASE("Batch rename session - an item the rules leave unchanged moves with its renamed folder", "[batchrename]")
+{
+	TempTree tree;
+	const QString folder = tree.makeDir(QSL("dir"));
+	const QString file = tree.makeFile(QSL("dir/inner.txt"));
+	Session session{ itemsAt({ file, folder }) };
+
+	BatchRenameRules rules;
+	rules.find = QSL("dir");
+	rules.replaceWith = QSL("folder");
+	session.setRules(rules);
+	REQUIRE(session.rows()[0].state == Session::PreviewState::Unchanged);
+
+	runStep(session, Session::Step::Apply, always);
+	CHECK(session.rows()[0].path.value() == tree.path(QSL("folder/inner.txt")));
+	CHECK(session.rows()[0].source.parentFolderName == QSL("folder"));
 }
 
 TEST_CASE("Batch rename session - a renamed file keeps its modification time and takes the new extension", "[batchrename]")

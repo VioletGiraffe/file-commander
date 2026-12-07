@@ -18,6 +18,7 @@ DISABLE_COMPILER_WARNINGS
 RESTORE_COMPILER_WARNINGS
 
 #include <algorithm>
+#include <numeric>
 #include <utility>
 
 [[nodiscard]] static BatchRenameSource sourceOf(const CFileSystemObject& item, const CEntryPath& path)
@@ -52,6 +53,23 @@ static void setNameAfterRename(CBatchRenameSession::Row& row, const QString& nam
 	const CFileSystemObject renamedItem{ CFileSystemObjectProperties{ .fullPath = fullAbsolutePathOf(row), .type = row.type } };
 	row.source.name = renamedItem.name().toString();
 	row.source.extension = renamedItem.extension().toString();
+}
+
+// Moves the row to where its nearest moved ancestor is now. movedRows: path before the step -> path now.
+static void followMovedAncestor(CBatchRenameSession::Row& row, const QHash<QString, CEntryPath>& movedRows)
+{
+	for (CEntryPath ancestor = row.path.parent(); ; ancestor = ancestor.parent())
+	{
+		if (const auto moved = movedRows.constFind(ancestor.value()); moved != movedRows.cend())
+		{
+			row.path = row.path.withAncestorReplaced(ancestor, *moved);
+			row.source.parentFolderName = row.path.parent().name();
+			return;
+		}
+
+		if (ancestor.isRoot())
+			return;
+	}
 }
 
 CBatchRenameSession::CBatchRenameSession(const std::vector<CFileSystemObject>& items)
@@ -173,8 +191,7 @@ std::vector<std::pair<QString, QString>> CBatchRenameSession::finishStep(const s
 	const auto [step, renames] = *std::exchange(_startedStep, std::nullopt);
 	assert_and_return_r(results.size() == renames.size(), {});
 
-	RowRenames renamed;
-	std::vector<std::pair<QString, QString>> renamedPaths;
+	std::vector<const QString*> newNames(_rows.size(), nullptr); // Set for the rows renamed
 	for (size_t i = 0; i < results.size(); ++i)
 	{
 		const auto& [rowIndex, name] = renames[i];
@@ -185,11 +202,8 @@ std::vector<std::pair<QString, QString>> CBatchRenameSession::finishStep(const s
 			row.outcome = Outcome::Cancelled;
 		else if (result->status == InlineRenameStatus::Renamed)
 		{
-			renamed.emplace_back(rowIndex, row.path.name());
-			QString oldPath = fullAbsolutePathOf(row);
-			setNameAfterRename(row, name);
 			row.outcome = Outcome::Renamed;
-			renamedPaths.emplace_back(std::move(oldPath), fullAbsolutePathOf(row));
+			newNames[rowIndex] = &name;
 		}
 		else if (result->status == InlineRenameStatus::NothingToDo)
 			row.outcome = Outcome::Unchanged;
@@ -198,6 +212,33 @@ std::vector<std::pair<QString, QString>> CBatchRenameSession::finishStep(const s
 			row.outcome = Outcome::Failed;
 			row.failure = *result;
 		}
+	}
+
+	std::vector<size_t> rowOrder(_rows.size());
+	std::iota(rowOrder.begin(), rowOrder.end(), size_t{ 0 });
+	// Shallowest first, separators counted: a row moves with its renamed ancestors before setNameAfterRename() reads the disk at its path
+	std::ranges::stable_sort(rowOrder, {}, [this](const size_t row) { return _rows[row].path.value().count(u'/'); });
+
+	RowRenames renamed;
+	std::vector<std::pair<QString, QString>> renamedPaths;
+	QHash<QString, CEntryPath> movedRows; // Path before this step -> path now
+	for (const size_t rowIndex : rowOrder)
+	{
+		Row& row = _rows[rowIndex];
+		const CEntryPath oldPath = row.path;
+		QString oldFullPath = fullAbsolutePathOf(row);
+		if (!movedRows.empty())
+			followMovedAncestor(row, movedRows);
+
+		if (const QString* newName = newNames[rowIndex])
+		{
+			renamed.emplace_back(rowIndex, oldPath.name());
+			setNameAfterRename(row, *newName);
+			renamedPaths.emplace_back(std::move(oldFullPath), fullAbsolutePathOf(row));
+		}
+
+		if (row.path != oldPath)
+			movedRows.insert(oldPath.value(), row.path);
 	}
 
 	if (step == Step::Apply)

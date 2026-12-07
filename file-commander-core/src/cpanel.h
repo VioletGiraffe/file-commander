@@ -138,6 +138,7 @@ public:
 	// A view its watch does not keep current (watchKeepsViewCurrent()) lists again, once.
 	// Each pair is an old and a new path, as CFileSystemObject::fullAbsolutePath().
 	// Old paths are as before the whole batch: a chain (a->b, b->c) moves the result a to b, not to c.
+	// New paths are as after the whole batch: an item renamed inside a renamed folder has the folder's new path.
 	void itemsRenamed(const std::vector<std::pair<QString, QString>>& renamedPaths);
 	[[nodiscard]] CurrentDisplayMode displayMode() const;
 	// False for search results, and for a flattened view whose notifications may miss a change. UI thread only.

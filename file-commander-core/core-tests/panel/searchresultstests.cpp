@@ -102,6 +102,33 @@ TEST_CASE("CPanel - search results follow a batch of renames including a chain a
 	CHECK(shownNames(h.panel()) == QStringList{ QStringLiteral("b.txt"), QStringLiteral("c.txt") });
 }
 
+TEST_CASE("CPanel - search results under nested renamed folders follow the nearest one", "[panel][searchresults]")
+{
+	TempTree tree;
+	const QString outer = searchResultPath(tree.makeDir(QStringLiteral("a")));
+	const QString inner = searchResultPath(tree.makeDir(QStringLiteral("a/b")));
+	const QString file = tree.makeFile(QStringLiteral("a/b/file.txt"));
+
+	PanelHarness h;
+	REQUIRE(h.panel().setPath(tree.path(), refreshCauseOther) == FileOperationResultCode::Ok);
+	h.panel().setActive(true);
+	h.panel().setSorting(FileListSortField::Name, Qt::AscendingOrder);
+	h.settle();
+
+	h.panel().showSearchResults({ outer, inner, file });
+	h.settle();
+
+	// As a batch renames them: the inner folder first, while its path is valid
+	REQUIRE(QDir{}.rename(tree.path(QStringLiteral("a/b")), tree.path(QStringLiteral("a/b2"))));
+	REQUIRE(QDir{}.rename(tree.path(QStringLiteral("a")), tree.path(QStringLiteral("a2"))));
+	h.panel().itemsRenamed({
+		{ outer, searchResultPath(tree.path(QStringLiteral("a2"))) },
+		{ inner, searchResultPath(tree.path(QStringLiteral("a2/b2"))) },
+	});
+	h.settle();
+	CHECK(shownNames(h.panel()) == QStringList{ QStringLiteral("a2"), native(QStringLiteral("a2/b2")), native(QStringLiteral("a2/b2/file.txt")) });
+}
+
 TEST_CASE("CPanel - new search results in the same folder replace the old ones at once with nothing selected", "[panel][searchresults]")
 {
 	TempTree tree;
