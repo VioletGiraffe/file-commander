@@ -16,6 +16,9 @@ invalidates the reason given.
 - A folder renamed away and replaced under its name keeps the watch on the old folder when the watch cannot follow the
   folder's own name (Windows: an unreadable parent; Linux: an unreadable ancestor moved). Coverage is partial there, so
   the poller follows the path: the panel stays correct, with polling latency, until it leaves the folder.
+- A watched folder that left its path is watched again once it is back (`CFileSystemWatcher::rewatchIfFolderIsBack()`).
+  If its notifications then fail to set up, they are retried at every check, with no polling meanwhile: the folder has
+  no automatic refresh until a retry succeeds or the panel enters it again.
 - Navigating to a polled folder lists it twice, for the poller's baseline (`captureBaselineState()`) and for the
   panel: sharing one listing needs a new thin_io API and a second way to set the baseline, and a polled folder is
   listed every 2 s anyway.
@@ -40,6 +43,13 @@ invalidates the reason given.
   view does not cut that short (`interpret()` in thin_io's `directory_watcher_fsevents.cpp`).
 - On Windows, a folder link replaced in place while a walk is cut short by the eject of another link's volume keeps its
   watch on the old target. Coverage is partial from then on.
+- On Windows, lost events reported in the same read as the eject of a followed link's volume walk the tree again, and
+  that walk can reach the link and touch the volume during its eject, which can make the eject fail.
+- On Windows, running out of memory while a watch follows a folder link can leave a pending read writing into freed
+  memory, or end the app (`unfollowLinks()` is `noexcept` and allocates): out of memory, any part of the app can fail.
+- On Windows, a followed link's eject notification can be registered on a handle value that another open reused after an
+  eject closed the link's handle (`registerLinkVolumeNotification()`). That other device's eject then also closes the
+  links to the link's volume: they are watched again if the eject fails, and stay unwatched if it completes.
 - On Windows, an eject blocked on another volume of the same disk ends the watch, and the polling, of a volume it had
   already locked, which then stays unwatched until the panel enters it again: the locked volume gets the lock and unlock
   of a completed eject.
