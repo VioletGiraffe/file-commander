@@ -1,5 +1,6 @@
 #pragma once
 
+#include "cfilelistinteraction.h"
 #include "panel/columns.h"
 
 
@@ -8,7 +9,6 @@
 
 
 DISABLE_COMPILER_WARNINGS
-#include <QItemSelection>
 #include <QPersistentModelIndex>
 #include <QTreeView>
 RESTORE_COMPILER_WARNINGS
@@ -19,37 +19,20 @@ RESTORE_COMPILER_WARNINGS
 #include <utility>
 #include <vector>
 
-// Qt signals/slots system doesn't apply here because there should be a list of observers, and the signal shall not go further once it's been consumed by a listener
-
-struct FileListViewEventObserver {
-	virtual ~FileListViewEventObserver() = default;
-
-	virtual bool fileListReturnPressed() = 0;
-	virtual bool fileListReturnPressOrDoubleClickPerformed(const QModelIndex& index) = 0;
-	// Tab or Shift+Tab out of the list. Unconsumed: focus moves along the window's focus chain.
-	virtual bool fileListTabNavigation() { return false; }
-};
-
-struct FileListReturnPressedObserver : FileListViewEventObserver {
-	inline bool fileListReturnPressOrDoubleClickPerformed(const QModelIndex&) override { return false; }
-};
-
-struct FileListReturnPressOrDoubleClickObserver : FileListViewEventObserver {
-	inline bool fileListReturnPressed() override { return false; }
-};
-
 class CFileListItemDelegate;
 struct FileListLook;
 class QMouseEvent;
 class QFocusEvent;
 class QHeaderView;
-class CFileListView final : public QTreeView
+// The details view of a panel's file list: a row per item, a column per property
+class CFileListView final : public QTreeView, public CFileListInteraction::View
 {
 	Q_OBJECT
 
 public:
 	explicit CFileListView(QWidget *parent = nullptr);
-	void addEventObserver(FileListViewEventObserver* observer);
+	// Required before the view receives input or focus. The interaction must outlive the view.
+	void setInteraction(CFileListInteraction& interaction);
 
 	// Column widths and order, independent of the view's width
 	struct ColumnLayout
@@ -62,11 +45,6 @@ public:
 	[[nodiscard]] const ColumnLayout& columnLayout() const;
 	// Requires a model: the header has no sections before. The column widths follow the header's width from here on.
 	void applyColumnLayout(const ColumnLayout& layout);
-
-	// Preserves item's selection state
-	void moveCursorToItem(const QModelIndex &index, bool invertSelection = false);
-
-	void modelAboutToBeReset();
 
 	[[nodiscard]] bool editingInProgress() const;
 
@@ -92,26 +70,19 @@ public:
 	// Not derived from keyboard focus: the active panel stays active while the command line or a dialog has it.
 	void setShownAsActivePanel(bool active);
 
-signals:
-	void contextMenuRequested();
-	void ctrlEnterPressed();
-	void ctrlShiftEnterPressed();
-	void itemMiddleClicked(const QModelIndex& index);
-	void keyPressed(QString keyText, int key, Qt::KeyboardModifiers modifiers);
-	void shiftStateChanged(bool shiftPressed);
+	// CFileListInteraction::View
+	[[nodiscard]] QAbstractItemView& itemView() override;
+	[[nodiscard]] QModelIndex cursorTarget(int key) const override;
+	bool editItem(const QModelIndex& index, EditTrigger trigger, QEvent* event) override;
 
 protected:
-	// For controlling selection
+	// The input handlers pass the events to the interaction
 	void mousePressEvent(QMouseEvent *e) override;
 	void mouseMoveEvent(QMouseEvent *e) override;
-	// For showing context menu and managing single click actions
 	void mouseReleaseEvent(QMouseEvent *event) override;
-	// Leaves the selection as the press found it: the press can select the dragged item, and the release that clears it goes to the drop target
 	void startDrag(Qt::DropActions supportedActions) override;
-	// For managing selection and cursor
 	void keyPressEvent(QKeyEvent * event) override;
 	void keyReleaseEvent(QKeyEvent * event) override;
-	// Keep the bottom command buttons' Shift captions in sync across focus changes, when key events aren't delivered here (e. g. while a dialog spawned by a command is open)
 	void focusInEvent(QFocusEvent * event) override;
 	void focusOutEvent(QFocusEvent * event) override;
 	bool focusNextPrevChild(bool next) override;
@@ -126,11 +97,6 @@ protected:
 	void paintEvent(QPaintEvent* event) override;
 
 private:
-	void moveCursorToNextItem(bool invertSelection = false);
-	void moveCursorToPreviousItem(bool invertSelection = false);
-	void pgUp(bool invertSelection = false);
-	void pgDn(bool invertSelection = false);
-
 	[[nodiscard]] int numRowsVisible() const;
 
 	// Sets the palette's Base: the look's active background in the active panel, inherited otherwise
@@ -147,27 +113,19 @@ private:
 	void paintRowBandsAndLines(const QRect& area);
 	// Over the rows around the active panel's bar cursor. Only called while painting.
 	void paintCursorGlow();
-	// The fill of the active panel's cursor
-	[[nodiscard]] QColor activeCursorColor() const;
 	// The viewport's band of the row at `index`, extended by the cursor's glow
 	[[nodiscard]] QRect cursorRowUpdateRect(const QModelIndex& index) const;
 	// Of the first row, which every row shares; of a row without content while the list is empty
 	[[nodiscard]] int uniformRowHeight() const;
 
 private:
-	std::vector<FileListViewEventObserver*> _eventObservers;
+	CFileListInteraction*               _interaction = nullptr;
 	CFileListItemDelegate*              _itemDelegate;
 
-	QPersistentModelIndex               _currentItemBeforeMouseClick;
-	QItemSelection                      _selectionBeforeMousePress; // Held only from a press until its release or drag
 	std::optional<std::chrono::steady_clock::time_point> _timeToNextPaintStart;
 	ColumnLayout                        _columnLayout; // The section sizes are fitted to it; only the user's header edits update it from them
 
 	bool                                _applyingColumnLayout = false; // Keeps storeColumnLayoutFromHeader() from recording this view's own changes
-	QPoint                              _singleMouseClickPos;
-	bool                                _singleMouseClickValid = false;
-	bool                                _shiftPressedItemSelected = false;
-	bool                                _currentItemShouldBeSelectedOnMouseClick = false;
 	bool                                _shownAsActivePanel = false;
 	bool                                _columnSeparatorsShown = true;
 };

@@ -6,6 +6,10 @@ DISABLE_COMPILER_WARNINGS
 #include <QColor>
 RESTORE_COMPILER_WARNINGS
 
+class QPainter;
+class QPalette;
+class QRectF;
+
 // The shape of the file list's rows. The colours come from the widget palette, except those given here.
 struct FileListLook
 {
@@ -57,3 +61,19 @@ struct FileListLook
 	// The Ext column in the names' colour. Otherwise it is dimmer, as the other columns are.
 	bool extensionInNameColor = false;
 };
+
+// How the selection and the cursor show on an item, behind its content
+struct FileListItemHighlight
+{
+	QColor fill;    // Invalid: none
+	QColor outline; // Invalid: none
+	qreal outlineWidth = 0;
+	QColor text;    // The item's text colour on the fill. Invalid: the item's own colours.
+};
+
+// activePanel: the item's list is the active panel's
+[[nodiscard]] FileListItemHighlight itemHighlight(const FileListLook& look, const QPalette& palette, bool selected, bool cursor, bool activePanel);
+// The fill of the active panel's cursor
+[[nodiscard]] QColor activeCursorColor(const FileListLook& look, const QPalette& palette);
+// The fill covers area, and the outline runs inside it
+void paintItemHighlight(QPainter& painter, const FileListItemHighlight& highlight, const QRectF& area, qreal radius);

@@ -120,6 +120,7 @@ CPanelWidget::CPanelWidget(QWidget *parent) noexcept :
 	ui(new Ui::CPanelWidget)
 {
 	ui->setupUi(this);
+	ui->_list->setInteraction(_fileListInteraction);
 	setAttribute(Qt::WA_StyledBackground); // A QWidget subclass paints no stylesheet background or border without it
 
 	ui->_infoLabel->clear();
@@ -157,9 +158,9 @@ CPanelWidget::CPanelWidget(QWidget *parent) noexcept :
 	}));
 	assert_r(connect(ui->_breadcrumbBar, &CBreadcrumbBar::folderMenuRequested, this, &CPanelWidget::fillFolderMenu));
 
-	assert_r(connect(ui->_list, &CFileListView::contextMenuRequested, this, &CPanelWidget::showContextMenuForItems));
-	assert_r(connect(ui->_list, &CFileListView::keyPressed, this, &CPanelWidget::fileListViewKeyPressed));
-	assert_r(connect(ui->_list, &CFileListView::itemMiddleClicked, this, &CPanelWidget::onItemMiddleClicked));
+	assert_r(connect(&_fileListInteraction, &CFileListInteraction::contextMenuRequested, this, &CPanelWidget::showContextMenuForItems));
+	assert_r(connect(&_fileListInteraction, &CFileListInteraction::keyPressed, this, &CPanelWidget::fileListViewKeyPressed));
+	assert_r(connect(&_fileListInteraction, &CFileListInteraction::itemMiddleClicked, this, &CPanelWidget::onItemMiddleClicked));
 
 	const auto showFavoritesUnderButton = [this] { showFavoriteLocationsPopup(ui->_btnFavs->mapToGlobal(ui->_btnFavs->rect().bottomLeft())); };
 	assert_r(connect(ui->_driveInfoLabel, &CClickableLabel::doubleClicked, this, &CPanelWidget::showFavoriteLocationsPopup));
@@ -172,7 +173,7 @@ CPanelWidget::CPanelWidget(QWidget *parent) noexcept :
 	assert_r(connect(_filterDialog, &CFileListFilterDialog::filterTextConfirmed, this, &CPanelWidget::filterTextConfirmed));
 	ui->_list->installEventFilter(_filterDialog);
 
-	ui->_list->addEventObserver(this);
+	_fileListInteraction.addEventObserver(this);
 
 	_oldFrameHoldTimer = new QTimer{ this };
 	_oldFrameHoldTimer->setSingleShot(true);
@@ -212,6 +213,8 @@ CPanelWidget::~CPanelWidget() noexcept
 	if (_thumbnailProvider)
 		_thumbnailProvider->removeThumbnailsChangedListener(this);
 
+	// The list calls into _fileListInteraction, which is destroyed before QWidget deletes the children
+	delete ui->_list;
 	delete ui;
 }
 
@@ -433,7 +436,7 @@ int CPanelWidget::appendTab(const qulonglong tabId, const TabViewState& viewStat
 	});
 	assert_r(connect(tab.model, &CFileListModel::itemEdited, this, &CPanelWidget::renameItem));
 	assert_r(connect(tab.model, &CFileListModel::thumbnailMissing, this, &CPanelWidget::requestThumbnailAfterDwell));
-	assert_r(connect(tab.model, &QAbstractItemModel::modelAboutToBeReset, ui->_list, &CFileListView::modelAboutToBeReset));
+	assert_r(connect(tab.model, &QAbstractItemModel::modelAboutToBeReset, &_fileListInteraction, &CFileListInteraction::modelAboutToBeReset));
 	assert_r(connect(tab.model, &CFileListModel::sorted, ui->_list, [this](){
 		ui->_list->scrollTo(ui->_list->currentIndex());
 	}));
@@ -808,7 +811,7 @@ void CPanelWidget::placeCursorAfterFill(const FileListRefreshCause operation, co
 {
 	if (const QModelIndex cursorTarget = takeListedCursorTarget(); cursorTarget.isValid())
 	{
-		ui->_list->moveCursorToItem(cursorTarget);
+		moveCursorToItem(cursorTarget);
 		return;
 	}
 
@@ -817,7 +820,7 @@ void CPanelWidget::placeCursorAfterFill(const FileListRefreshCause operation, co
 		// The cursor follows its item; when the item is gone, it stays on the item's row
 		const QModelIndex currentIndex = _selectionModel->currentIndex();
 		if (!currentIndex.isValid() || _model->itemHash(currentIndex) != previousHash)
-			ui->_list->moveCursorToItem(_model->index(std::min(std::max(previousRow, 0), _model->rowCount() - 1), 0));
+			moveCursorToItem(_model->index(std::min(std::max(previousRow, 0), _model->rowCount() - 1), 0));
 		return;
 	}
 
@@ -840,7 +843,7 @@ void CPanelWidget::placeCursorAfterFill(const FileListRefreshCause operation, co
 		}
 	}
 
-	ui->_list->moveCursorToItem(indexUnderCursor);
+	moveCursorToItem(indexUnderCursor);
 }
 
 QModelIndex CPanelWidget::takeListedCursorTarget()
@@ -941,7 +944,7 @@ void CPanelWidget::invertCurrentItemSelection()
 	if (item.isValid())
 		_selectionModel->select(item, QItemSelectionModel::Toggle | QItemSelectionModel::Rows);
 	if (next.isValid())
-		ui->_list->moveCursorToItem(next);
+		moveCursorToItem(next);
 }
 
 void CPanelWidget::selectionChanged(const QItemSelection& selected, const QItemSelection& deselected)
@@ -1050,7 +1053,7 @@ void CPanelWidget::onCurrentItemChanged(Panel p, qulonglong tabId, const QString
 	// The item is often not listed yet: fillFromList() then places the cursor once it is
 	activeTab().cursorTargetHash = currentItemHash;
 	if (const QModelIndex cursorTarget = takeListedCursorTarget(); cursorTarget.isValid())
-		ui->_list->moveCursorToItem(cursorTarget);
+		moveCursorToItem(cursorTarget);
 }
 
 void CPanelWidget::renameItem(const qulonglong hash, const QString& newName)
@@ -1131,7 +1134,7 @@ void CPanelWidget::filterTextEdited(const QString& filterText)
 	if (!_selectionModel->currentIndex().isValid())
 	{
 		if (const QModelIndex current = _model->indexByHash(panel.currentItem().hash()); current.isValid())
-			ui->_list->moveCursorToItem(current);
+			moveCursorToItem(current);
 	}
 }
 
@@ -1492,9 +1495,14 @@ bool CPanelWidget::displaysTab(Panel p, qulonglong tabId) const
 	return p == _panelPosition && tabId == tabIdAt(_activeTab);
 }
 
-CFileListView *CPanelWidget::fileListView() const
+CFileListInteraction& CPanelWidget::fileListInteraction()
 {
-	return ui->_list;
+	return _fileListInteraction;
+}
+
+void CPanelWidget::moveCursorToItem(const QModelIndex& index)
+{
+	_fileListInteraction.moveCursorToItem(*ui->_list, index);
 }
 
 QAbstractItemModel * CPanelWidget::model() const
@@ -1529,7 +1537,7 @@ void CPanelWidget::moveCursorToFirstFile()
 {
 	const int row = _model->firstFileRow();
 	if (row >= 0)
-		ui->_list->moveCursorToItem(_model->index(row, 0));
+		moveCursorToItem(_model->index(row, 0));
 }
 
 void CPanelWidget::sortBy(const FileListSortField field)

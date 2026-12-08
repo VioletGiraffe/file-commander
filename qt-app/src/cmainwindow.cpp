@@ -2,7 +2,7 @@
 
 #include "panel/cpanelwidget.h"
 #include "panel/columns.h"
-#include "panel/filelistwidget/cfilelistview.h"
+#include "panel/filelistwidget/cfilelistinteraction.h"
 
 #include "iconprovider/ciconprovider.h"
 #include "iconprovider/cthumbnailprovider.h"
@@ -342,8 +342,8 @@ void CMainWindow::initButtons()
 		{ ui->btnDelete,    ui->btnDelete->label(),    tr("Delete permanently") }
 	};
 
-	connect(ui->leftPanel->fileListView(),  &CFileListView::shiftStateChanged, this, &CMainWindow::setShiftCaptions);
-	connect(ui->rightPanel->fileListView(), &CFileListView::shiftStateChanged, this, &CMainWindow::setShiftCaptions);
+	connect(&ui->leftPanel->fileListInteraction(),  &CFileListInteraction::shiftStateChanged, this, &CMainWindow::setShiftCaptions);
+	connect(&ui->rightPanel->fileListInteraction(), &CFileListInteraction::shiftStateChanged, this, &CMainWindow::setShiftCaptions);
 }
 
 void CMainWindow::setShiftCaptions(bool shifted)
@@ -1604,10 +1604,10 @@ void CMainWindow::initCore()
 	_currentFileList = ui->leftPanel;
 	_otherFileList = ui->rightPanel;
 
-	connect(ui->leftPanel->fileListView(), &CFileListView::ctrlEnterPressed, this, [this] { appendCurrentItemToCommandLine(false); });
-	connect(ui->rightPanel->fileListView(), &CFileListView::ctrlEnterPressed, this, [this] { appendCurrentItemToCommandLine(false); });
-	connect(ui->leftPanel->fileListView(), &CFileListView::ctrlShiftEnterPressed, this, [this] { appendCurrentItemToCommandLine(true); });
-	connect(ui->rightPanel->fileListView(), &CFileListView::ctrlShiftEnterPressed, this, [this] { appendCurrentItemToCommandLine(true); });
+	connect(&ui->leftPanel->fileListInteraction(), &CFileListInteraction::ctrlEnterPressed, this, [this] { appendCurrentItemToCommandLine(false); });
+	connect(&ui->rightPanel->fileListInteraction(), &CFileListInteraction::ctrlEnterPressed, this, [this] { appendCurrentItemToCommandLine(false); });
+	connect(&ui->leftPanel->fileListInteraction(), &CFileListInteraction::ctrlShiftEnterPressed, this, [this] { appendCurrentItemToCommandLine(true); });
+	connect(&ui->rightPanel->fileListInteraction(), &CFileListInteraction::ctrlShiftEnterPressed, this, [this] { appendCurrentItemToCommandLine(true); });
 
 	connect(ui->leftPanel, &CPanelWidget::currentItemChangedSignal, this, &CMainWindow::currentItemChanged);
 	connect(ui->rightPanel, &CPanelWidget::currentItemChangedSignal, this, &CMainWindow::currentItemChanged);
@@ -1624,8 +1624,8 @@ void CMainWindow::initCore()
 	connect(ui->leftPanel, &CPanelWidget::activeTabChanged, this, [onActiveTabChanged] { onActiveTabChanged(Panel::LeftPanel); });
 	connect(ui->rightPanel, &CPanelWidget::activeTabChanged, this, [onActiveTabChanged] { onActiveTabChanged(Panel::RightPanel); });
 
-	ui->leftPanel->fileListView()->addEventObserver(this);
-	ui->rightPanel->fileListView()->addEventObserver(this);
+	ui->leftPanel->fileListInteraction().addEventObserver(this);
+	ui->rightPanel->fileListInteraction().addEventObserver(this);
 
 	initButtons();
 	initActions();

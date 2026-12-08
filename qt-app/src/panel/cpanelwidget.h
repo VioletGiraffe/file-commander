@@ -1,5 +1,6 @@
 #pragma once
 
+#include "filelistwidget/cfilelistinteraction.h"
 #include "filelistwidget/cfilelistview.h"
 #include "iconprovider/ciconprovider.h"
 #include "tabviewstates.h"
@@ -97,7 +98,7 @@ public:
 	void onIconsChanged(const std::vector<qulonglong>& objectHashes) override;
 	void onAllIconsChanged() override;
 
-	[[nodiscard]] CFileListView* fileListView() const;
+	[[nodiscard]] CFileListInteraction& fileListInteraction();
 	[[nodiscard]] QAbstractItemModel* model() const;
 
 // Selection: the active tab's CPanel owns it, the view shows a copy
@@ -163,6 +164,8 @@ private:
 	void placeCursorAfterFill(FileListRefreshCause operation, bool modelReset, int previousRow, qulonglong previousHash);
 	// The active tab's cursor target once the model lists it, consuming the target; invalid until then
 	[[nodiscard]] QModelIndex takeListedCursorTarget();
+	// Preserves the item's selection state
+	void moveCursorToItem(const QModelIndex& index);
 	// Stores the cursor's item in the core and signals a change of it
 	void recordCurrentItem(const QModelIndex& current);
 	void fillHistory();
@@ -243,6 +246,7 @@ private:
 	void requestThumbnailAfterDwell(qulonglong itemHash);
 
 private:
+	CFileListInteraction            _fileListInteraction;
 	CFileListFilterDialog          * _filterDialog = nullptr;
 	QPointer<CFavoriteLocationsPopup> _favoritesPopup; // See showFavoriteLocationsPopup()
 	Ui::CPanelWidget              * ui = nullptr;

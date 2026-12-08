@@ -1,28 +1,20 @@
 #include "cfilelistitemdelegate.h"
 
 #include "panel/columns.h"
-#include "panel/filelistwidget/model/cfilelistmodel.h"
 
 
 // Submodule includes
 #include "assert/advanced_assert.h"
 #include "theme/colorutils.h"
-#include "theme/ctintedsvgiconengine.h"
 
 
 DISABLE_COMPILER_WARNINGS
 #include <QAbstractItemView>
-#include <QApplication>
 #include <QHeaderView>
-#include <QKeyEvent>
-#include <QLineEdit>
 #include <QPainter>
 #include <QPalette>
-#include <QPlainTextEdit>
 #include <QStyle>
-#include <QTextEdit>
 #include <QTreeView>
-#include <QVariant>
 RESTORE_COMPILER_WARNINGS
 
 #include <algorithm>
@@ -63,16 +55,6 @@ constexpr int marginLineGap = 12;
 
 } // namespace
 
-void CFileListItemDelegate::setLook(const FileListLook& look)
-{
-	_look = look;
-}
-
-const FileListLook& CFileListItemDelegate::look() const
-{
-	return _look;
-}
-
 QRect CFileListItemDelegate::rowFillRect(const QRect& row) const
 {
 	return row.adjusted(_look.rowFillInset, 0, -_look.rowFillInset, -_look.rowFillGap);
@@ -86,36 +68,6 @@ int CFileListItemDelegate::marginLineX(const QStyleOptionViewItem& nameCell) con
 	QStyleOptionViewItem content = nameCell;
 	content.rect = cellContentRect(nameCell.rect, *view->header(), NameColumn, _look);
 	return nameAreaLeft(content, *view) + marginLineGap / 2;
-}
-
-// Item rename handling
-QWidget* CFileListItemDelegate::createEditor(QWidget* parent, const QStyleOptionViewItem& option, const QModelIndex& index) const
-{
-	QWidget* editor = QStyledItemDelegate::createEditor(parent, option, index);
-	QStyledItemDelegate::setEditorData(editor, index);
-	auto* lineEditor = dynamic_cast<QLineEdit*>(editor);
-	assert_and_return_r(lineEditor && index.isValid(), editor);
-
-	auto* model = dynamic_cast<const CFileListModel*>(index.model());
-	assert_and_return_message_r(model, "Something has changed in the model hierarchy", editor);
-
-	if (model->rowAt(index).type() == File)
-	{
-		const QString itemName = lineEditor->text();
-		const auto dot = static_cast<int>(itemName.lastIndexOf('.'));
-		if (dot != -1)
-		{
-			QMetaObject::invokeMethod(lineEditor, [=]() {
-				lineEditor->setSelection(0, dot);
-			}, Qt::QueuedConnection);
-		}
-	}
-
-	return editor;
-}
-
-void CFileListItemDelegate::setEditorData(QWidget* /*editor*/, const QModelIndex& /*index*/) const
-{
 }
 
 void CFileListItemDelegate::updateEditorGeometry(QWidget* editor, const QStyleOptionViewItem& option, const QModelIndex& index) const
@@ -187,28 +139,12 @@ void CFileListItemDelegate::paint(QPainter* painter, const QStyleOptionViewItem&
 
 void CFileListItemDelegate::initStyleOption(QStyleOptionViewItem* option, const QModelIndex& index) const
 {
-	QStyledItemDelegate::initStyleOption(option, index);
-
-	if (const QVariant glyph = index.data(FileGlyphRole); glyph.isValid())
-		option->icon = glyphIcon(static_cast<FileGlyph>(glyph.toInt()), option->palette.color(QPalette::Text));
+	CFileListDelegateBase::initStyleOption(option, index);
 
 	// Rows sized for thumbnails give every icon the whole square, which the base class shrinks to the icon's own size:
 	// the names line up whatever the icon's size or shape
 	if (const QSize thumbnailSize = thumbnailIconSize(*option); thumbnailSize.isValid() && option->features.testFlag(QStyleOptionViewItem::HasDecoration))
 		option->decorationSize = thumbnailSize;
-}
-
-QIcon CFileListItemDelegate::glyphIcon(const FileGlyph glyph, const QColor& color) const
-{
-	static constexpr qsizetype maxCachedIcons = 16;
-	if (_glyphIconByColor.size() >= maxCachedIcons)
-		_glyphIconByColor.clear(); // the colours of earlier themes
-
-	const std::pair key{ static_cast<int>(glyph), color.rgba() };
-	auto it = _glyphIconByColor.constFind(key);
-	if (it == _glyphIconByColor.constEnd())
-		it = _glyphIconByColor.insert(key, tintedSvgIcon(fileGlyphResource(glyph), [color] { return color; }));
-	return *it;
 }
 
 QSize CFileListItemDelegate::sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const
@@ -221,75 +157,4 @@ QSize CFileListItemDelegate::sizeHint(const QStyleOptionViewItem& option, const 
 	else
 		hint.setHeight(std::max(hint.height(), option.fontMetrics.height() + 2 * _look.contentVMargin) + _look.rowFillGap);
 	return hint;
-}
-
-bool CFileListItemDelegate::eventFilter(QObject * object, QEvent * event)
-{
-	QWidget *editor = qobject_cast<QWidget*>(object);
-	if (!editor)
-		return QStyledItemDelegate::eventFilter(object, event);
-
-	if (event->type() == QEvent::KeyPress)
-	{
-		switch (static_cast<QKeyEvent *>(event)->key())
-		{
-		case Qt::Key_Tab:
-			emit closeEditor(editor, EditNextItem);
-			return true;
-		case Qt::Key_Backtab:
-			emit closeEditor(editor, EditPreviousItem);
-			return true;
-		case Qt::Key_Enter: // Numpad Enter
-		case Qt::Key_Return:
-			// don't filter enter key events for QTextEdit
-			if (!qobject_cast<QTextEdit *>(editor) && !qobject_cast<QPlainTextEdit*>(editor))
-			{
-				// commit data
-				emit commitData(editor);
-				emit closeEditor(editor);
-				return true;
-			}
-
-			return QStyledItemDelegate::eventFilter(object, event);
-		case Qt::Key_Escape:
-			// don't commit data
-			emit closeEditor(editor, QAbstractItemDelegate::RevertModelCache);
-			return true;
-		case Qt::Key_Up:
-		case Qt::Key_Down:
-			// don't commit data
-			emit closeEditor(editor, QAbstractItemDelegate::RevertModelCache);
-			// Don't consume the event so that the TreeView will handle this event and highlight the next item properly
-			return QStyledItemDelegate::eventFilter(object, event);
-		default:
-			return QStyledItemDelegate::eventFilter(object, event);
-		}
-	}
-	else if (event->type() == QEvent::FocusOut || (event->type() == QEvent::Hide && editor->isWindow()))
-	{
-		//the Hide event will take care of he editors that are in fact complete dialogs
-		if (!editor->isActiveWindow() || (QApplication::focusWidget() != editor))
-		{
-			QWidget *w = QApplication::focusWidget();
-			while (w)
-			{ // don't worry about focus changes internally in the editor
-				if (w == editor)
-					return QStyledItemDelegate::eventFilter(object, event);
-
-				w = w->parentWidget();
-			}
-
-			emit closeEditor(editor, NoHint);
-		}
-	}
-	else if (event->type() == QEvent::ShortcutOverride)
-	{
-		if (static_cast<QKeyEvent*>(event)->key() == Qt::Key_Escape)
-		{
-			event->accept();
-			return true;
-		}
-	}
-
-	return QStyledItemDelegate::eventFilter(object, event);
 }

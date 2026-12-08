@@ -7,31 +7,26 @@
 // Submodule includes
 #include "assert/advanced_assert.h"
 #include "math/math.hpp"
-#include "theme/colorutils.h"
 #include "utils/painterutils.h"
 
 
 DISABLE_COMPILER_WARNINGS
-#include <QApplication>
 #include <QColor>
 #include <QDebug>
 #include <QFont>
 #include <QHeaderView>
-#include <QKeyEvent>
-#include <QMouseEvent>
 #include <QPaintEvent>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPalette>
-#include <QPen>
 #include <QRegion>
 #include <QResizeEvent>
 #include <QScopedValueRollback>
 #include <QScrollBar>
 #include <QStyleOptionViewItem>
-#include <QTimer>
 RESTORE_COMPILER_WARNINGS
 
+#include <algorithm>
 #include <utility>
 
 CFileListView::CFileListView(QWidget *parent) :
@@ -40,16 +35,6 @@ CFileListView::CFileListView(QWidget *parent) :
 {
 	setMouseTracking(true);
 	setItemDelegate(_itemDelegate);
-	assert_r(connect(this, &QTreeView::doubleClicked, [this](const QModelIndex &idx) {
-		_currentItemBeforeMouseClick = QModelIndex();
-		_singleMouseClickValid = false;
-
-		for(FileListViewEventObserver* observer: _eventObservers)
-		{
-			if (observer->fileListReturnPressOrDoubleClickPerformed(idx))
-				break;
-		}
-	}));
 
 	QHeaderView * headerView = header();
 	assert_r(headerView);
@@ -79,9 +64,10 @@ void CFileListView::updateBackground()
 	setPalette(listPalette);
 }
 
-void CFileListView::addEventObserver(FileListViewEventObserver* observer)
+void CFileListView::setInteraction(CFileListInteraction& interaction)
 {
-	_eventObservers.push_back(observer);
+	_interaction = &interaction;
+	interaction.attachView(*this);
 }
 
 std::optional<CFileListView::ColumnLayout> CFileListView::columnLayoutOf(const QHeaderView& header)
@@ -121,30 +107,6 @@ void CFileListView::applyColumnLayout(const ColumnLayout& layout)
 		headerView->moveSection(headerView->visualIndex(layout.visualOrder[(size_t)visual]), visual);
 
 	fitColumnsToWidth(headerView->width());
-}
-
-// Preserves item's selection state
-void CFileListView::moveCursorToItem(const QModelIndex& index, bool invertSelection)
-{
-	if (index.isValid() && selectionModel()->model()->hasIndex(index.row(), index.column()))
-	{
-		const QModelIndex normalizedTargetIndex = model()->index(index.row(), index.column()); // There was some problem with using the index directly, like it was from the wrong model or something
-		const QModelIndex currentIdx = currentIndex();
-		if (invertSelection && currentIdx.isValid())
-		{
-			for (int row = std::min(currentIdx.row(), normalizedTargetIndex.row()), endRow = std::max(currentIdx.row(), normalizedTargetIndex.row()); row <= endRow; ++row)
-				selectionModel()->setCurrentIndex(model()->index(row, 0), (_shiftPressedItemSelected ? QItemSelectionModel::Deselect : QItemSelectionModel::Select) | QItemSelectionModel::Rows);
-		}
-
-		selectionModel()->setCurrentIndex(normalizedTargetIndex, QItemSelectionModel::Current | QItemSelectionModel::Rows);
-		scrollTo(normalizedTargetIndex);
-	}
-}
-
-void CFileListView::modelAboutToBeReset()
-{
-	_currentItemBeforeMouseClick = QModelIndex();
-	_singleMouseClickValid = false;
 }
 
 bool CFileListView::editingInProgress() const
@@ -219,212 +181,97 @@ void CFileListView::setLook(const FileListLook& look)
 	viewport()->update();
 }
 
-// For managing selection and cursor
+QAbstractItemView& CFileListView::itemView()
+{
+	return *this;
+}
+
+QModelIndex CFileListView::cursorTarget(const int key) const
+{
+	const int rowCount = model()->rowCount();
+	const QModelIndex current = currentIndex();
+	switch (key)
+	{
+	case Qt::Key_Down:
+		if (!current.isValid())
+			return model()->index(0, 0);
+		return current.row() + 1 < rowCount ? model()->index(current.row() + 1, 0) : QModelIndex{};
+	case Qt::Key_Up:
+		if (!current.isValid())
+			return model()->index(0, 0);
+		return current.row() > 0 ? model()->index(current.row() - 1, 0) : QModelIndex{};
+	case Qt::Key_Home:
+		return model()->index(0, 0);
+	case Qt::Key_End:
+		return model()->index(rowCount - 1, 0);
+	case Qt::Key_PageUp:
+	case Qt::Key_PageDown:
+	{
+		const int numItemsVisible = numRowsVisible();
+		if (!current.isValid() || numItemsVisible <= 0)
+			return {};
+
+		return model()->index(key == Qt::Key_PageUp ? std::max(current.row() - numItemsVisible, 0) : std::min(current.row() + numItemsVisible, rowCount - 1), 0);
+	}
+	default:
+		return {};
+	}
+}
+
+bool CFileListView::editItem(const QModelIndex& index, const EditTrigger trigger, QEvent* event)
+{
+	return edit(index, trigger, event);
+}
+
 void CFileListView::mousePressEvent(QMouseEvent *e)
 {
-	_singleMouseClickValid = !_singleMouseClickValid && e->modifiers() == Qt::NoModifier;
-	_currentItemBeforeMouseClick = currentIndex();
-	_selectionBeforeMousePress = selectionModel()->selection();
-	const bool selectionWasEmpty = selectionModel()->selectedRows().empty();
-
-	// Always let Qt process this event
-	QTreeView::mousePressEvent(e);
-
-	if (_currentItemShouldBeSelectedOnMouseClick && e->modifiers() == Qt::ControlModifier && selectionWasEmpty && _currentItemBeforeMouseClick.isValid())
-	{
-		_currentItemShouldBeSelectedOnMouseClick = false;
-		selectionModel()->select(_currentItemBeforeMouseClick, QItemSelectionModel::Rows | QItemSelectionModel::Select);
-	}
+	_interaction->mousePressEvent(*this, e, [this, e] { QTreeView::mousePressEvent(e); });
 }
 
 void CFileListView::mouseMoveEvent(QMouseEvent * e)
 {
-	if (_singleMouseClickValid && (e->pos() - _singleMouseClickPos).manhattanLength() > 15)
-	{
-		_singleMouseClickValid = false;
-		_currentItemBeforeMouseClick = QModelIndex();
-	}
-
+	_interaction->mouseMoveEvent(e);
 	QTreeView::mouseMoveEvent(e);
 }
 
-// For showing context menu
 void CFileListView::mouseReleaseEvent(QMouseEvent *event)
 {
-	_selectionBeforeMousePress.clear();
-
-	if (event->button() == Qt::RightButton)
-	{
-		// Selecting an item that was clicked upon
-		const auto index = indexAt(event->pos());
-		if (!index.isValid())
-			clearSelection(); // clearing selection if there wasn't any item under cursor
-
-		// Calling a context menu
-		emit contextMenuRequested();
-	}
-	else if (event->button() == Qt::LeftButton)
-	{
-		const QModelIndex itemClicked = indexAt(event->pos());
-		if (_currentItemBeforeMouseClick == itemClicked && _singleMouseClickValid && event->modifiers() == Qt::NoModifier)
-		{
-			_singleMouseClickPos = event->pos();
-			QTimer::singleShot(QApplication::doubleClickInterval() + 50, this, [this]() {
-				if (_singleMouseClickValid)
-				{
-					edit(model()->index(currentIndex().row(), 0), AllEditTriggers, nullptr);
-					_currentItemBeforeMouseClick = QModelIndex();
-					_singleMouseClickValid = false;
-				}
-			});
-		}
-
-		// Bug fix for #49 - preventing item selection with a single LMB click
-		if (event->modifiers() == Qt::NoModifier && itemClicked.isValid())
-			selectionModel()->clearSelection();
-	}
-	else if (event->button() == Qt::MiddleButton)
-	{
-		const QModelIndex itemClicked = indexAt(event->pos());
-		if (itemClicked.isValid())
-			emit itemMiddleClicked(itemClicked);
-	}
-
-	// Always let Qt process this event
+	_interaction->mouseReleaseEvent(*this, event);
 	QTreeView::mouseReleaseEvent(event);
 }
 
 void CFileListView::startDrag(const Qt::DropActions supportedActions)
 {
-	QTreeView::startDrag(supportedActions); // Returns when the drop or cancellation ends the drag
-	selectionModel()->select(_selectionBeforeMousePress, QItemSelectionModel::ClearAndSelect);
-	_selectionBeforeMousePress.clear();
+	QTreeView::startDrag(supportedActions);
+	_interaction->restoreSelectionAfterDrag(*this);
 }
 
-// For managing selection and cursor
 void CFileListView::keyPressEvent(QKeyEvent *event)
 {
-	if (event->key() == Qt::Key_Control)
-		_currentItemShouldBeSelectedOnMouseClick = true;
-
-	if (event->key() == Qt::Key_Down || event->key() == Qt::Key_Up ||
-		event->key() == Qt::Key_PageDown || event->key() == Qt::Key_PageUp ||
-		event->key() == Qt::Key_Home || event->key() == Qt::Key_End)
-	{
-		if ((event->modifiers() & ~Qt::KeypadModifier & ~Qt::ShiftModifier) == Qt::NoModifier)
-		{
-			const bool shiftPressed = (event->modifiers() & Qt::ShiftModifier) != 0;
-			if (event->key() == Qt::Key_Down)
-				moveCursorToNextItem(shiftPressed);
-			else if (event->key() == Qt::Key_Up)
-				moveCursorToPreviousItem(shiftPressed);
-			else if (event->key() == Qt::Key_Home)
-				moveCursorToItem(model()->index(0, 0), shiftPressed);
-			else if (event->key() == Qt::Key_End)
-				moveCursorToItem(model()->index(model()->rowCount()-1, 0), shiftPressed);
-			else if (event->key() == Qt::Key_PageUp)
-				pgUp(shiftPressed);
-			else if (event->key() == Qt::Key_PageDown)
-				pgDn(shiftPressed);
-
-			event->accept();
-			return;
-		}
-	}
-	else if (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter)
-	{
-		const auto modifiers = event->modifiers() & ~Qt::KeypadModifier;
-		if (modifiers == Qt::NoModifier)
-		{
-			bool returnPressConsumed = false;
-			for(FileListViewEventObserver* observer: _eventObservers)
-			{
-				returnPressConsumed = observer->fileListReturnPressed();
-				if (returnPressConsumed)
-					break;
-			}
-
-			if (!returnPressConsumed)
-				for (FileListViewEventObserver* observer: _eventObservers)
-				{
-					if (currentIndex().isValid())
-					{
-						returnPressConsumed = observer->fileListReturnPressOrDoubleClickPerformed(currentIndex());
-						if (returnPressConsumed)
-							break;
-					}
-				}
-		}
-		else if (modifiers == Qt::ControlModifier)
-			emit ctrlEnterPressed();
-		else if (modifiers == (Qt::ControlModifier | Qt::ShiftModifier))
-			emit ctrlShiftEnterPressed();
-
-		return;
-	}
-	else if (event->key() == Qt::Key_Shift)
-	{
-		_shiftPressedItemSelected = currentIndex().isValid() ? selectionModel()->isSelected(currentIndex()) : false;
-		emit shiftStateChanged(true);
-	}
-#ifdef __APPLE__ // TODO: Probably a Qt bug; remove this code when it's fixed
-	else if (event->key() == Qt::Key_F2 && event->modifiers() == Qt::NoModifier)
-	{
-		edit(currentIndex(), QAbstractItemView::EditKeyPressed, event);
-	}
-#endif
-	else
-		emit keyPressed(event->text(), event->key(), event->modifiers());
-
-	QTreeView::keyPressEvent(event);
-
-#ifdef __linux__
-	// FIXME: find out why this hack is necessary
-	if (event->key() == Qt::Key_Down || event->key() == Qt::Key_Up ||
-		event->key() == Qt::Key_PageDown || event->key() == Qt::Key_PageUp ||
-		event->key() == Qt::Key_Home || event->key() == Qt::Key_End)
-		if ((event->modifiers() & Qt::ShiftModifier) != 0)
-			scrollTo(currentIndex());
-#endif
+	_interaction->keyPressEvent(*this, event, [this, event] { QTreeView::keyPressEvent(event); });
 }
 
 void CFileListView::keyReleaseEvent(QKeyEvent * event)
 {
-	if (event->key() == Qt::Key_Control)
-		_currentItemShouldBeSelectedOnMouseClick = false;
-	else if (event->key() == Qt::Key_Shift)
-	{
-		_shiftPressedItemSelected = false;
-		emit shiftStateChanged(false);
-	}
-
+	_interaction->keyReleaseEvent(event);
 	QTreeView::keyReleaseEvent(event);
 }
 
 void CFileListView::focusInEvent(QFocusEvent * event)
 {
 	QTreeView::focusInEvent(event);
-
-	// Shift may have been pressed or released while a dialog (or another window) held focus and no key event reached us, so re-sync the captions with the live state.
-	emit shiftStateChanged((QGuiApplication::queryKeyboardModifiers() & Qt::ShiftModifier) != 0);
+	_interaction->focusIn();
 }
 
 void CFileListView::focusOutEvent(QFocusEvent * event)
 {
-	emit shiftStateChanged(false);
-
+	_interaction->focusOut();
 	QTreeView::focusOutEvent(event);
 }
 
 bool CFileListView::focusNextPrevChild(const bool next)
 {
-	for (FileListViewEventObserver* observer : _eventObservers)
-	{
-		if (observer->fileListTabNavigation())
-			return true;
-	}
-
-	return QTreeView::focusNextPrevChild(next);
+	return _interaction->tabNavigationConsumed() || QTreeView::focusNextPrevChild(next);
 }
 
 bool CFileListView::edit(const QModelIndex & index, QAbstractItemView::EditTrigger trigger, QEvent * event)
@@ -460,13 +307,6 @@ QRect CFileListView::cursorRowUpdateRect(const QModelIndex& index) const
 	return QRect{ 0, cell.y(), viewport()->width(), cell.height() }.adjusted(0, -glow, 0, glow);
 }
 
-QColor CFileListView::activeCursorColor() const
-{
-	const QColor& lookColor = _itemDelegate->look().cursorColor;
-	// The colours of an active window, by design: the panels look the same while a dialog is open
-	return lookColor.isValid() ? lookColor : palette().color(QPalette::Active, QPalette::Accent);
-}
-
 void CFileListView::paintCursorGlow()
 {
 	const FileListLook& look = _itemDelegate->look();
@@ -481,65 +321,26 @@ void CFileListView::paintCursorGlow()
 
 	QPainter painter{ viewport() };
 	painter.setClipRegion(QRegion{ viewport()->rect() } - bar);
-	paintGlow(painter, outline, activeCursorColor(), look.cursorGlowRadius, 0.41);
+	paintGlow(painter, outline, activeCursorColor(look, palette()), look.cursorGlowRadius, 0.41);
 }
 
 void CFileListView::drawRow(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const
 {
 	const FileListLook& look = _itemDelegate->look();
-	const bool selected = selectionModel()->isSelected(index);
-	const bool cursor = index.row() == currentIndex().row();
-	if (!selected && !cursor)
+	const FileListItemHighlight highlight = itemHighlight(look, option.palette, selectionModel()->isSelected(index), index.row() == currentIndex().row(), _shownAsActivePanel);
+	paintItemHighlight(*painter, highlight, _itemDelegate->rowFillRect(QRect{ 0, option.rect.y(), viewport()->width(), option.rect.height() }), look.rowFillRadius);
+
+	if (!highlight.text.isValid())
 	{
 		QTreeView::drawRow(painter, option, index);
 		return;
 	}
 
-	const QRectF fill = _itemDelegate->rowFillRect(QRect{ 0, option.rect.y(), viewport()->width(), option.rect.height() });
-	const int radius = look.rowFillRadius;
-	// The colours of an active window, by design: the panels look the same while a dialog is open
-	const auto color = [&option](const QPalette::ColorRole role) { return option.palette.color(QPalette::Active, role); };
-	const QColor cursorColor = activeCursorColor();
-	const bool barCursor = cursor && _shownAsActivePanel && look.cursor == FileListLook::Cursor::Bar;
-	const QColor inactiveCursor = look.inactiveCursorColor.isValid() ? look.inactiveCursorColor : ColorUtils::mix(color(QPalette::Base), color(QPalette::Text), 0.3f);
-	const bool inactiveCursorFill = cursor && !selected && !_shownAsActivePanel && look.inactiveCursor == FileListLook::InactiveCursor::Fill;
-
-	painter->save();
-	painter->setRenderHint(QPainter::Antialiasing);
-
-	if (selected || _shownAsActivePanel || inactiveCursorFill)
-	{
-		const QColor fillColor = barCursor ? cursorColor : selected ? color(QPalette::Highlight)
-			: _shownAsActivePanel ? ColorUtils::mix(color(QPalette::Base), cursorColor, 0.15f) : inactiveCursor;
-		painter->setPen(Qt::NoPen);
-		painter->setBrush(fillColor);
-		painter->drawRoundedRect(fill, radius, radius);
-	}
-
-	if (cursor && !barCursor && !inactiveCursorFill)
-	{
-		const qreal width = _shownAsActivePanel ? 1.5 : 1.0;
-		painter->setPen(QPen{ _shownAsActivePanel ? cursorColor : inactiveCursor, width });
-		painter->setBrush(Qt::NoBrush);
-		// Inset by half the pen: the stroke stays inside the fill rect
-		const QRectF outline = fill.adjusted(width / 2, width / 2, -width / 2, -width / 2);
-		painter->drawRoundedRect(outline, radius, radius);
-	}
-
-	painter->restore();
-
-	if (!barCursor)
-	{
-		QTreeView::drawRow(painter, option, index);
-		return;
-	}
-
-	// The bar has one text colour: every role the delegate picks a cell's text colour from is set to it
-	QStyleOptionViewItem barOption = option;
-	const QColor barText = ColorUtils::readableTextOn(cursorColor, color(QPalette::Base));
+	// One text colour on the fill: every role the delegate picks a cell's text colour from is set to it
+	QStyleOptionViewItem textOption = option;
 	for (const QPalette::ColorRole role : { QPalette::Text, QPalette::HighlightedText, QPalette::PlaceholderText })
-		barOption.palette.setColor(role, barText);
-	QTreeView::drawRow(painter, barOption, index);
+		textOption.palette.setColor(role, highlight.text);
+	QTreeView::drawRow(painter, textOption, index);
 }
 
 void CFileListView::paintColumnSeparators(const QRect& area)
@@ -641,56 +442,6 @@ void CFileListView::paintEvent(QPaintEvent* event)
 	const auto elapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
 	if (elapsedMs >= 100)
 		qInfo() << "Displaying" << model()->rowCount() << "items took" << elapsedMs << "ms";
-}
-
-void CFileListView::moveCursorToNextItem(bool invertSelection)
-{
-	if (model()->rowCount() <= 0)
-		return;
-
-	const QModelIndex curIdx(currentIndex());
-	if (curIdx.isValid() && curIdx.row()+1 < model()->rowCount())
-		moveCursorToItem(model()->index(curIdx.row()+1, 0), invertSelection);
-	else if (!curIdx.isValid())
-		moveCursorToItem(model()->index(0, 0), invertSelection);
-}
-
-void CFileListView::moveCursorToPreviousItem(bool invertSelection)
-{
-	if (model()->rowCount() <= 0)
-		return;
-
-	const QModelIndex curIdx(currentIndex());
-	if (curIdx.isValid() && curIdx.row() > 0)
-		moveCursorToItem(model()->index(curIdx.row()-1, 0), invertSelection);
-	else if (!curIdx.isValid())
-		moveCursorToItem(model()->index(0, 0), invertSelection);
-}
-
-void CFileListView::pgUp(bool invertSelection)
-{
-	const QModelIndex curIdx(currentIndex());
-	if (!curIdx.isValid())
-		return;
-
-	const int numItemsVisible = numRowsVisible();
-	if (numItemsVisible <= 0)
-		return;
-
-	moveCursorToItem(model()->index(std::max(curIdx.row()-numItemsVisible, 0), 0), invertSelection);
-}
-
-void CFileListView::pgDn(bool invertSelection)
-{
-	const QModelIndex curIdx(currentIndex());
-	if (!curIdx.isValid())
-		return;
-
-	const int numItemsVisible = numRowsVisible();
-	if (numItemsVisible <= 0)
-		return;
-
-	moveCursorToItem(model()->index(std::min(curIdx.row()+numItemsVisible, model()->rowCount()-1), 0), invertSelection);
 }
 
 int CFileListView::numRowsVisible() const

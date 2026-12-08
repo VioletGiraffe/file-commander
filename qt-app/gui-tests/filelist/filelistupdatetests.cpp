@@ -277,7 +277,9 @@ TEST_CASE("An open editor keeps its row and its text through an update", "[filel
 		listing[row.fullPath] = row;
 	model.setRows(rowsOf(listing), itemsFolder);
 
+	CFileListInteraction interaction;
 	CFileListView view;
+	view.setInteraction(interaction);
 	view.setModel(&model);
 	view.show();
 
@@ -310,7 +312,9 @@ TEST_CASE("The rows on screen stay in place through an update", "[filelist][upda
 	}
 	model.setRows(rowsOf(listing), itemsFolder);
 
+	CFileListInteraction interaction;
 	CFileListView view;
+	view.setInteraction(interaction);
 	view.setModel(&model);
 	view.resize(400, 300);
 	view.show();
@@ -381,7 +385,9 @@ TEST_CASE("The file list paints its look's row bands / row lines / margin line",
 
 	CFileListModel model{ nullptr };
 	model.sort(NameColumn, Qt::AscendingOrder);
+	CFileListInteraction interaction;
 	CFileListView view;
+	view.setInteraction(interaction);
 	view.setModel(&model);
 	view.resize(400, 300);
 	view.setColumnSeparatorsShown(false);

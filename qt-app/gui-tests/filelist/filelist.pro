@@ -48,7 +48,10 @@ SOURCES += \
 	../../src/iconprovider/ciconprovider.cpp \
 	../../src/iconprovider/ciconproviderimpl.cpp \
 	../../src/iconprovider/cthumbnailprovider.cpp \
+	../../src/panel/filelistwidget/cfilelistinteraction.cpp \
 	../../src/panel/filelistwidget/cfilelistview.cpp \
+	../../src/panel/filelistwidget/filelistlook.cpp \
+	../../src/panel/filelistwidget/delegate/cfilelistdelegatebase.cpp \
 	../../src/panel/filelistwidget/delegate/cfilelistitemdelegate.cpp \
 	../../src/panel/filelistwidget/model/cfilelistmodel.cpp \
 	../../../file-operations/test-utils/src/crandomdatagenerator.cpp
@@ -61,7 +64,9 @@ HEADERS += \
 	../../src/iconprovider/cthumbnailprovider.h \
 	../../src/iconprovider/fileglyph.h \
 	../../src/iconprovider/iconsize.h \
+	../../src/panel/filelistwidget/cfilelistinteraction.h \
 	../../src/panel/filelistwidget/cfilelistview.h \
 	../../src/panel/filelistwidget/filelistlook.h \
+	../../src/panel/filelistwidget/delegate/cfilelistdelegatebase.h \
 	../../src/panel/filelistwidget/delegate/cfilelistitemdelegate.h \
 	../../src/panel/filelistwidget/model/cfilelistmodel.h

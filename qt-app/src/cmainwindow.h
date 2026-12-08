@@ -1,6 +1,6 @@
 #pragma once
 
-#include "panel/filelistwidget/cfilelistview.h"
+#include "panel/filelistwidget/cfilelistinteraction.h"
 #include "panel/cpaneldisplaycontroller.h"
 
 #include "ccontroller.h"

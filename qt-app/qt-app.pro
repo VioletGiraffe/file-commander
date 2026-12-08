@@ -51,10 +51,13 @@ SOURCES += \
 	src/panel/filecontextmenu.cpp \
 	src/panel/tabviewstates.cpp \
 	src/panel/filelistwidget/model/cfilelistmodel.cpp \
+	src/panel/filelistwidget/cfilelistinteraction.cpp \
 	src/panel/filelistwidget/cfilelistview.cpp \
+	src/panel/filelistwidget/filelistlook.cpp \
 	src/settings/csettingspageinterface.cpp \
 	src/settings/csettingspageedit.cpp \
 	src/settings/csettingspageother.cpp \
+	src/panel/filelistwidget/delegate/cfilelistdelegatebase.cpp \
 	src/panel/filelistwidget/delegate/cfilelistitemdelegate.cpp \
 	src/progressdialogs/cfileoperationconfirmationprompt.cpp \
 	src/progressdialogs/waitwithprogressdialog.cpp \
@@ -95,11 +98,13 @@ HEADERS += \
 	src/panel/tabviewstates.h \
 	src/panel/filelistwidget/model/cfilelistmodel.h \
 	src/panel/columns.h \
+	src/panel/filelistwidget/cfilelistinteraction.h \
 	src/panel/filelistwidget/cfilelistview.h \
 	src/panel/filelistwidget/filelistlook.h \
 	src/settings/csettingspageinterface.h \
 	src/settings/csettingspageedit.h \
 	src/settings/csettingspageother.h \
+	src/panel/filelistwidget/delegate/cfilelistdelegatebase.h \
 	src/panel/filelistwidget/delegate/cfilelistitemdelegate.h \
 	src/progressdialogs/cfileoperationconfirmationprompt.h \
 	src/progressdialogs/waitwithprogressdialog.h \
