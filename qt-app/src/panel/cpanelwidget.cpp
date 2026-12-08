@@ -504,8 +504,10 @@ int CPanelWidget::appendTab(const qulonglong tabId, const TabViewState& viewStat
 	tab.model = new CFileListModel(_iconProvider, {}, this);
 	tab.model->setThumbnailProvider(_thumbnailProvider);
 	tab.viewMode = viewState.viewMode;
-	tab.detailsThumbnailSize = viewState.detailsThumbnailSize;
-	tab.thumbnailViewSize = viewState.thumbnailViewSize;
+	// Stored sizes are not checked against the offered range
+	const auto withinOfferedRange = [](const int size) { return std::clamp(size, thumbnailSizes.front(), thumbnailSizes.back()); };
+	tab.detailsThumbnailSize = viewState.detailsThumbnailSize == 0 ? 0 : withinOfferedRange(viewState.detailsThumbnailSize);
+	tab.thumbnailViewSize = withinOfferedRange(viewState.thumbnailViewSize);
 	tab.model->setThumbnailSize(tab.viewMode == FileListViewMode::Details ? tab.detailsThumbnailSize : tab.thumbnailViewSize);
 	tab.model->setDropHandler([this](const QList<QUrl>& urls, Qt::DropAction action, const QString& destinationPath) {
 		return dropUrls(urls, action, destinationPath);
