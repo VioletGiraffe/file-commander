@@ -24,15 +24,15 @@ static constexpr int minimumNameLength = 20;
 QSize CFileBriefDelegate::minimumItemSize(const QSize& iconSize, const QFontMetrics& fontMetrics) const
 {
 	return {
-		_look.tileGap + 2 * _look.contentHMargin + iconSize.width() + minimumNameLength * fontMetrics.averageCharWidth(),
+		2 * (_look.rowFillInset + _look.contentHMargin) + iconSize.width() + minimumNameLength * fontMetrics.averageCharWidth(),
 		std::max(iconSize.height(), fontMetrics.height()) + 2 * _look.contentVMargin + _look.rowFillGap
 	};
 }
 
 QRect CFileBriefDelegate::itemFillRect(const QRect& item) const
 {
-	const int before = _look.tileGap / 2, after = _look.tileGap - before;
-	return item.adjusted(before, 0, -after, -_look.rowFillGap);
+	// As a details row's: the items at the view's left edge line up with its rows
+	return item.adjusted(_look.rowFillInset, 0, -_look.rowFillInset, -_look.rowFillGap);
 }
 
 QRect CFileBriefDelegate::contentRect(const QRect& item) const

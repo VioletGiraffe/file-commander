@@ -13,12 +13,13 @@ class QRectF;
 // The shape of the file list's rows and tiles. The colours come from the widget palette, except those given here.
 struct FileListLook
 {
-	// A row's selection or cursor fill is inset from the view's side edges and stops short of the next row
+	// A row's selection or cursor fill is inset from the view's side edges and stops short of the next row.
+	// A brief view item's is inset as much from its column's edges.
 	int rowFillInset = 6, rowFillGap = 1;
 	int rowFillRadius = 6;
 	// Between the fill's edges and the row's content
 	int contentHMargin = 6, contentVMargin = 4;
-	// Between the fills of neighbouring tiles in the thumbnail view, and of neighbouring columns in the brief view
+	// Between the fills of neighbouring tiles in the thumbnail view
 	int tileGap = 6;
 
 	// The active panel's cursor.
