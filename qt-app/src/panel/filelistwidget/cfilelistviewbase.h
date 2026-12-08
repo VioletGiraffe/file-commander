@@ -45,6 +45,8 @@ protected:
 	[[nodiscard]] virtual CFileListDelegateBase& fileListDelegate() const = 0;
 	// The part of the item that its selection or cursor fill covers, in viewport coordinates
 	[[nodiscard]] virtual QRect itemFillRect(const QModelIndex& index) const = 0;
+	// Vertical unless overridden
+	[[nodiscard]] virtual Qt::Orientation scrollOrientation() const;
 	// Under the items. Only called while painting.
 	virtual void paintUnderItems(const QRect& area);
 	// Runs a drag of the selected items; returns when the drop or cancellation ends it. QtView::startDrag() unless overridden.

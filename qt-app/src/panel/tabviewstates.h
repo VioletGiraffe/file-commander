@@ -8,12 +8,14 @@
 #include <utility>
 #include <vector>
 
-enum class FileListViewMode { Details, Thumbnails };
+// Persisted as the number: a new mode goes at the end
+enum class FileListViewMode { Details, Thumbnails, Brief };
 
 struct TabViewState {
 	CFileDetailsView::ColumnLayout columnLayout;
 	FileListViewMode viewMode = FileListViewMode::Details;
-	// CFileListModel::setThumbnailSize() in each view: 0 shows icons, which the thumbnail view never does
+	// CFileListModel::setThumbnailSize() in the details and the thumbnail view: 0 shows icons, which the thumbnail view never does.
+	// The brief view always shows icons.
 	int detailsThumbnailSize = 0, thumbnailViewSize = 128;
 };
 

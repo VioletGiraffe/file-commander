@@ -401,19 +401,24 @@ void CMainWindow::initActions()
 
 	// For the active panel's tab: the checks are set as the menu opens
 	auto* viewModeGroup = new QActionGroup{ ui->menu_View };
+	viewModeGroup->addAction(ui->actionBrief_view);
 	viewModeGroup->addAction(ui->actionDetails_view);
 	viewModeGroup->addAction(ui->actionThumbnail_view);
+	connect(ui->actionBrief_view, &QAction::triggered, this, [this] { _currentFileList->setViewMode(FileListViewMode::Brief); });
 	connect(ui->actionDetails_view, &QAction::triggered, this, [this] { _currentFileList->setViewMode(FileListViewMode::Details); });
 	connect(ui->actionThumbnail_view, &QAction::triggered, this, [this] { _currentFileList->setViewMode(FileListViewMode::Thumbnails); });
 #ifdef __APPLE__
 	// Cmd+Option+digit: Cmd+digit switches tabs
+	ui->actionBrief_view->setShortcut(QKeySequence{ QSL("Ctrl+Alt+1") });
 	ui->actionDetails_view->setShortcut(QKeySequence{ QSL("Ctrl+Alt+2") });
 	ui->actionThumbnail_view->setShortcut(QKeySequence{ QSL("Ctrl+Alt+3") });
 #endif
 	connect(ui->menu_View, &QMenu::aboutToShow, this, [this] {
 		const FileListViewMode mode = _currentFileList->viewMode();
+		ui->actionBrief_view->setChecked(mode == FileListViewMode::Brief);
 		ui->actionDetails_view->setChecked(mode == FileListViewMode::Details);
 		ui->actionThumbnail_view->setChecked(mode == FileListViewMode::Thumbnails);
+		ui->menuThumbnails->menuAction()->setEnabled(mode != FileListViewMode::Brief); // The brief view shows icons only
 	});
 
 	auto* thumbnailSizeGroup = new QActionGroup{ ui->menuThumbnails };

@@ -29,7 +29,8 @@ RESTORE_COMPILER_WARNINGS
 
 enum Role {
 	FullNameRole = Qt::UserRole+1,
-	FileGlyphRole // The FileGlyph, as an int, when the icon is one; a delegate draws it in the row's text colour
+	FileGlyphRole, // The FileGlyph, as an int, when the icon is one; a delegate draws it in the row's text colour
+	FullDisplayNameRole // The Name column's text with the extension: for a view without an Ext column
 };
 
 class CIconProvider;

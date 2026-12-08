@@ -80,9 +80,9 @@ public:
 
 	// The thumbnail sizes offered, in logical pixels, smallest first
 	static constexpr std::array<int, 5> thumbnailSizes{ 64, 96, 128, 192, 256 };
-	// The active tab's, in its view; 0 while the details view shows icons
+	// The active tab's, in its view; 0 while the details or the brief view shows icons
 	[[nodiscard]] int thumbnailSize() const;
-	// Requires a size from thumbnailSizes, or 0 in the details view
+	// Requires a size from thumbnailSizes, or 0 in the details view. Not in the brief view.
 	void setThumbnailSize(int size);
 
 	[[nodiscard]] QString currentDirPathNative() const;
@@ -221,11 +221,14 @@ private:
 		CFileListModel* model = nullptr;
 		QItemSelectionModel* selectionModel = nullptr;
 		FileListViewMode viewMode = FileListViewMode::Details;
-		int detailsThumbnailSize = 0, thumbnailViewSize = 0; // The model has the one of viewMode
-		CFileDetailsView::ColumnLayout columnLayout; // Saved while the tab is in the background or in the thumbnail view
+		int detailsThumbnailSize = 0, thumbnailViewSize = 0;
+		CFileDetailsView::ColumnLayout columnLayout; // Saved while the tab is in the background or in the flow view
 		std::optional<uint64_t> navigationId; // CPanel::navigationId() of the listing in the model; empty while it holds none
 		qulonglong cursorTargetHash = 0; // The item the core designated for the cursor, kept until a listing has it; 0 for none
 		IFileListView::ScrollPosition scrollPosition; // Saved while the tab is in the background
+
+		// The one of viewMode, which the model holds
+		[[nodiscard]] int shownThumbnailSize() const;
 	};
 	// Adds core tab tabId at the end of the tab bar, with its models sorted as the core tab is, without activating it. Returns its position.
 	int appendTab(qulonglong tabId, const TabViewState& viewState);
@@ -256,7 +259,7 @@ private:
 	void closeAllOtherTabs(int index);  // Tab context menu: closes every tab except 'index'
 	void switchToTabByPosition(int position); // Ctrl+1..9: jumps to the tab at this position (no-op if it doesn't exist)
 
-	// Ctrl+wheel: steps through thumbnailSizes, below the smallest of which the details view shows icons
+	// Ctrl+wheel: steps through thumbnailSizes, below the smallest of which the details view shows icons. Nothing in the brief view.
 	void stepThumbnailSize(int steps);
 	// Requests the item's thumbnail if the item is still on screen after a dwell, so that the items a scroll passes request nothing
 	void requestThumbnailAfterDwell(qulonglong itemHash);
@@ -267,7 +270,7 @@ private:
 
 private:
 	CFileListInteraction            _fileListInteraction;
-	IFileListView                 * _view = nullptr; // The active tab's: the details or the thumbnail view
+	IFileListView                 * _view = nullptr; // The active tab's: the details or the flow view
 	CFileListFilterDialog          * _filterDialog = nullptr;
 	QPointer<CFavoriteLocationsPopup> _favoritesPopup; // See showFavoriteLocationsPopup()
 	Ui::CPanelWidget              * ui = nullptr;

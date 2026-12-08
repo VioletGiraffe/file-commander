@@ -60,15 +60,16 @@ IFileListView::ScrollPosition CFileListViewBase<QtView>::scrollPosition() const
 	if (!model) // The view not on screen has none
 		return position;
 
-	const int viewportHeight = this->viewport()->height();
+	const bool horizontal = scrollOrientation() == Qt::Horizontal;
+	const int viewportEnd = horizontal ? this->viewport()->width() : this->viewport()->height();
 	for (int row = this->indexAt({ 0, 0 }).row(), rowCount = model->rowCount(); row >= 0 && row < rowCount; ++row)
 	{
 		const QModelIndex index = model->index(row, 0);
-		const int y = this->visualRect(index).top();
-		if (y >= viewportHeight)
+		const QPoint topLeft = this->visualRect(index).topLeft();
+		if ((horizontal ? topLeft.x() : topLeft.y()) >= viewportEnd)
 			break;
 
-		position.visibleItems.emplace_back(index, y);
+		position.visibleItems.emplace_back(index, topLeft);
 	}
 
 	return position;
@@ -79,22 +80,32 @@ bool CFileListViewBase<QtView>::restoreScrollPosition(const ScrollPosition& posi
 {
 	this->executeDelayedItemsLayout(); // Updates the scroll bar's range to the items changed since
 
+	const bool horizontal = scrollOrientation() == Qt::Horizontal;
 	for (size_t i = 0, numItems = position.visibleItems.size(); i < numItems; ++i)
 	{
-		const auto& [item, y] = position.visibleItems[i];
+		const auto& [item, topLeft] = position.visibleItems[i];
 		if (!item.isValid())
 			continue;
 
-		QScrollBar* scrollBar = this->verticalScrollBar();
-		if (this->verticalScrollMode() == QAbstractItemView::ScrollPerItem)
+		QScrollBar* scrollBar = horizontal ? this->horizontalScrollBar() : this->verticalScrollBar();
+		if ((horizontal ? this->horizontalScrollMode() : this->verticalScrollMode()) == QAbstractItemView::ScrollPerItem)
 			scrollBar->setValue(item.row() - (int)i); // The value is the topmost row, which was i rows above this one
 		else
-			scrollBar->setValue(scrollBar->value() + this->visualRect(item).top() - y);
+		{
+			const QPoint offset = this->visualRect(item).topLeft() - topLeft;
+			scrollBar->setValue(scrollBar->value() + (horizontal ? offset.x() : offset.y()));
+		}
 
 		return true;
 	}
 
 	return false;
+}
+
+template <class QtView>
+Qt::Orientation CFileListViewBase<QtView>::scrollOrientation() const
+{
+	return Qt::Vertical;
 }
 
 template <class QtView>

@@ -33,7 +33,9 @@ Shortcuts are given for Windows and Linux; on macOS, use Cmd in place of Ctrl.
 - The panels refresh automatically when the folder changes on disk. Ctrl+R refreshes manually, including the icons and thumbnails.
 - **Thumbnail view** (Ctrl+F3, Cmd+Option+3 on macOS): the files and folders as tiles that fill the panel's width, each with its thumbnail
   and its name. Ctrl+F2 (Cmd+Option+2) returns to the details view. Each tab keeps its view.
-- **Thumbnails**: both views can show the thumbnails Explorer or Finder shows, 64 to 256 pixels in size; the details view
+- **Brief view** (Ctrl+F1, Cmd+Option+1 on macOS): the names with their icons in columns that fill the panel's width and scroll
+  sideways.
+- **Thumbnails**: the details and thumbnail views can show the thumbnails Explorer or Finder shows, 64 to 256 pixels in size; the details view
   shows icons unless you choose a size. On Linux, the ones the desktop's file manager has made, and the installed
   thumbnailers make the rest, sandboxed when bubblewrap is installed.
   Choose the size in View > Thumbnail size, or hold Ctrl (Cmd on macOS) and turn the mouse wheel over the list. Each view

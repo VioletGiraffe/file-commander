@@ -18,7 +18,7 @@ struct FileListLook
 	int rowFillRadius = 6;
 	// Between the fill's edges and the row's content
 	int contentHMargin = 6, contentVMargin = 4;
-	// Between the fills of neighbouring tiles in the thumbnail view
+	// Between the fills of neighbouring tiles in the thumbnail view, and of neighbouring columns in the brief view
 	int tileGap = 6;
 
 	// The active panel's cursor.

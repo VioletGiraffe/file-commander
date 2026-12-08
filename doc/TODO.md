@@ -38,7 +38,6 @@ Open decisions, to settle before building:
 
 ## Panels and file list
 
-- A brief view with the names in several columns: `CFileThumbnailView`'s `QListView` with top-to-bottom flow. Ctrl+F1 is kept for it.
 - Colours by file type or name mask.
 - Mark the differences between the panels: select the items that are newer or missing on the other side.
 - Swap the panels. Open the folder under the cursor in the other panel.

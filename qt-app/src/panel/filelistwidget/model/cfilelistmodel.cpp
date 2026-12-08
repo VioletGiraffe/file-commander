@@ -35,15 +35,21 @@ static QString sizeText(uint64_t size, const FileListCellFormat& format)
 	return format.sizeText == FileListCellFormat::SizeText::Precise ? fileSizeToString(size) : compactFileSizeText(size, FileSizeUnitSpacing::Spaced);
 }
 
+// A folder's name in brackets; withExtension: a file's name with its extension
+static QString nameText(const CFileSystemObject& row, const QString& listedFolder, const bool withExtension)
+{
+	if (row.type() == Directory)
+		return QString("[" % fileListFolderPrefix(row, listedFolder) % row.fullName() % "]");
+	else
+		return QString(fileListFolderPrefix(row, listedFolder) % (withExtension ? row.fullName() : fileListDisplayName(row)));
+}
+
 static QVariant displayText(const CFileSystemObject& row, int column, const QString& listedFolder, const FileListCellFormat& format)
 {
 	switch (column)
 	{
 	case NameColumn:
-		if (row.type() == Directory)
-			return QString("[" % fileListFolderPrefix(row, listedFolder) % row.fullName() % "]");
-		else
-			return QString(fileListFolderPrefix(row, listedFolder) % fileListDisplayName(row));
+		return nameText(row, listedFolder, false);
 
 	case ExtColumn:
 		if (const QStringView extension = row.extension(); !extension.isEmpty())
@@ -307,6 +313,8 @@ QVariant CFileListModel::data(const QModelIndex& index, int role) const
 	case Qt::EditRole: [[fallthrough]];
 	case FullNameRole:
 		return row.fullName().toString();
+	case FullDisplayNameRole:
+		return nameText(row, _list.listedFolder(), true);
 	case Qt::DisplayRole:
 		if (index.column() == SizeColumn)
 		{

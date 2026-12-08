@@ -1,6 +1,6 @@
 #include "cfilethumbnaildelegate.h"
 
-#include "panel/filelistwidget/cfilethumbnailview.h"
+#include "panel/filelistwidget/cfileflowview.h"
 #include "panel/filelistwidget/model/cfilelistmodel.h"
 
 
@@ -85,7 +85,7 @@ CFileThumbnailDelegate::TileLayout CFileThumbnailDelegate::tileLayout(const QRec
 
 void CFileThumbnailDelegate::updateEditorGeometry(QWidget* editor, const QStyleOptionViewItem& option, const QModelIndex& /*index*/) const
 {
-	const auto* view = qobject_cast<const CFileThumbnailView*>(option.widget);
+	const auto* view = qobject_cast<const CFileFlowView*>(option.widget);
 	assert_and_return_r(view, );
 
 	// Over the name's first line, as wide as the fill
@@ -96,17 +96,11 @@ void CFileThumbnailDelegate::updateEditorGeometry(QWidget* editor, const QStyleO
 
 void CFileThumbnailDelegate::paint(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const
 {
-	const auto* view = qobject_cast<const CFileThumbnailView*>(option.widget);
+	const auto* view = qobject_cast<const CFileFlowView*>(option.widget);
 	assert_and_return_r(view, );
 
 	const TileLayout tile = tileLayout(option.rect, view->iconSize().width(), option.fontMetrics.height());
-	const bool selected = option.state.testFlag(QStyle::State_Selected);
-	// A drag image is painted off screen, without the cursor
-	const bool cursor = painter->device() == view->viewport() && index.row() == view->currentIndex().row();
-	const FileListItemHighlight highlight = itemHighlight(_look, option.palette, selected, cursor, view->shownAsActivePanel());
-	paintItemHighlight(*painter, highlight, tile.fill, _look.rowFillRadius);
-
-	const QColor textColor = highlight.text.isValid() ? highlight.text : option.palette.color(selected ? QPalette::HighlightedText : QPalette::Text);
+	const QColor textColor = paintHighlight(*painter, option, index, tile.fill, view->shownAsActivePanel());
 	QStyleOptionViewItem opt = option;
 	opt.palette.setColor(QPalette::Text, textColor); // The colour of a glyph icon
 	initStyleOption(&opt, index);

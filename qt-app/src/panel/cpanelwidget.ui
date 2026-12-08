@@ -216,7 +216,7 @@
        <bool>false</bool>
       </attribute>
      </widget>
-     <widget class="CFileThumbnailView" name="_thumbnailView">
+     <widget class="CFileFlowView" name="_flowView">
       <property name="focusPolicy">
        <enum>Qt::StrongFocus</enum>
       </property>
@@ -273,9 +273,9 @@
    <header>panel/filelistwidget/cfiledetailsview.h</header>
   </customwidget>
   <customwidget>
-   <class>CFileThumbnailView</class>
+   <class>CFileFlowView</class>
    <extends>QListView</extends>
-   <header>panel/filelistwidget/cfilethumbnailview.h</header>
+   <header>panel/filelistwidget/cfileflowview.h</header>
   </customwidget>
   <customwidget>
    <class>CTabStrip</class>

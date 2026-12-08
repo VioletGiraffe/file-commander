@@ -112,7 +112,7 @@ TabViewStates loadTabViewStates(const Panel side)
 			bool modeParsed = false, sizeParsed = false;
 			const int mode = fields[4].toInt(&modeParsed);
 			state.thumbnailViewSize = fields[5].toInt(&sizeParsed);
-			if (!modeParsed || (mode != (int)FileListViewMode::Details && mode != (int)FileListViewMode::Thumbnails) || !sizeParsed || state.thumbnailViewSize <= 0)
+			if (!modeParsed || mode < (int)FileListViewMode::Details || mode > (int)FileListViewMode::Brief || !sizeParsed || state.thumbnailViewSize <= 0)
 				continue;
 
 			state.viewMode = (FileListViewMode)mode;

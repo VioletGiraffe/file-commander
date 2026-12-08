@@ -7,7 +7,7 @@
 #include "fileclipboard.h"
 #include "filecontextmenu.h"
 #include "filelistwidget/cfilelistfilterdialog.h"
-#include "filelistwidget/cfilethumbnailview.h"
+#include "filelistwidget/cfileflowview.h"
 #include "filelistwidget/model/cfilelistmodel.h"
 #include "tabviewstates.h"
 
@@ -334,7 +334,7 @@ int CPanelWidget::thumbnailSize() const
 void CPanelWidget::setThumbnailSize(const int size)
 {
 	PanelTab& tab = activeTab();
-	assert_and_return_r(size > 0 || tab.viewMode == FileListViewMode::Details, );
+	assert_and_return_r(tab.viewMode != FileListViewMode::Brief && (size > 0 || tab.viewMode == FileListViewMode::Details), );
 	if (size == _model->thumbnailSize())
 		return;
 
@@ -347,6 +347,9 @@ void CPanelWidget::setThumbnailSize(const int size)
 
 void CPanelWidget::stepThumbnailSize(const int steps)
 {
+	if (viewMode() == FileListViewMode::Brief)
+		return;
+
 	// -1: icons, in the details view only
 	const int current = thumbnailSize();
 	const int position = current == 0 ? -1 : (int)(std::lower_bound(thumbnailSizes.begin(), thumbnailSizes.end(), current) - thumbnailSizes.begin());
@@ -508,7 +511,7 @@ int CPanelWidget::appendTab(const qulonglong tabId, const TabViewState& viewStat
 	const auto withinOfferedRange = [](const int size) { return std::clamp(size, thumbnailSizes.front(), thumbnailSizes.back()); };
 	tab.detailsThumbnailSize = viewState.detailsThumbnailSize == 0 ? 0 : withinOfferedRange(viewState.detailsThumbnailSize);
 	tab.thumbnailViewSize = withinOfferedRange(viewState.thumbnailViewSize);
-	tab.model->setThumbnailSize(tab.viewMode == FileListViewMode::Details ? tab.detailsThumbnailSize : tab.thumbnailViewSize);
+	tab.model->setThumbnailSize(tab.shownThumbnailSize());
 	tab.model->setDropHandler([this](const QList<QUrl>& urls, Qt::DropAction action, const QString& destinationPath) {
 		return dropUrls(urls, action, destinationPath);
 	});
@@ -600,7 +603,7 @@ void CPanelWidget::showActiveTabInItsView()
 
 	const PanelTab& tab = activeTab();
 	const bool details = tab.viewMode == FileListViewMode::Details;
-	_model->setThumbnailSize(details ? tab.detailsThumbnailSize : tab.thumbnailViewSize);
+	_model->setThumbnailSize(tab.shownThumbnailSize());
 
 	IFileListView& view = viewFor(tab.viewMode);
 	QAbstractItemView& itemView = view.itemView();
@@ -614,6 +617,8 @@ void CPanelWidget::showActiveTabInItsView()
 	// setModel() sorts the new model by the header's sort indicator (a direct call, not a signal): the indicator must hold this tab's sort first
 	if (details)
 		showSortIndicatorOfModel();
+	else
+		ui->_flowView->setArrangement(tab.viewMode == FileListViewMode::Thumbnails ? CFileFlowView::Arrangement::Tiles : CFileFlowView::Arrangement::Brief);
 
 	itemView.setModel(_model);
 	itemView.setSelectionModel(_selectionModel);
@@ -643,12 +648,12 @@ void CPanelWidget::showSortIndicatorOfModel()
 
 std::array<IFileListView*, 2> CPanelWidget::fileListViews() const
 {
-	return { ui->_detailsView, ui->_thumbnailView };
+	return { ui->_detailsView, ui->_flowView };
 }
 
 IFileListView& CPanelWidget::viewFor(const FileListViewMode mode) const
 {
-	return mode == FileListViewMode::Details ? static_cast<IFileListView&>(*ui->_detailsView) : *ui->_thumbnailView;
+	return mode == FileListViewMode::Details ? static_cast<IFileListView&>(*ui->_detailsView) : *ui->_flowView;
 }
 
 void CPanelWidget::createNewTab()
@@ -892,6 +897,13 @@ int CPanelWidget::tabIndexById(const qulonglong id) const
 	}
 
 	return -1;
+}
+
+int CPanelWidget::PanelTab::shownThumbnailSize() const
+{
+	if (viewMode == FileListViewMode::Details)
+		return detailsThumbnailSize;
+	return viewMode == FileListViewMode::Thumbnails ? thumbnailViewSize : 0;
 }
 
 CPanelWidget::PanelTab& CPanelWidget::activeTab()

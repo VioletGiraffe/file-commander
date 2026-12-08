@@ -9,9 +9,11 @@
 
 
 DISABLE_COMPILER_WARNINGS
+#include <QAbstractItemView>
 #include <QApplication>
 #include <QKeyEvent>
 #include <QLineEdit>
+#include <QPainter>
 #include <QPalette>
 #include <QPlainTextEdit>
 #include <QTextEdit>
@@ -64,6 +66,19 @@ void CFileListDelegateBase::initStyleOption(QStyleOptionViewItem* option, const 
 
 	if (const QVariant glyph = index.data(FileGlyphRole); glyph.isValid())
 		option->icon = glyphIcon(static_cast<FileGlyph>(glyph.toInt()), option->palette.color(QPalette::Text));
+}
+
+QColor CFileListDelegateBase::paintHighlight(QPainter& painter, const QStyleOptionViewItem& option, const QModelIndex& index, const QRect& fill, const bool activePanel) const
+{
+	const auto* view = qobject_cast<const QAbstractItemView*>(option.widget);
+	assert_and_return_r(view, option.palette.color(QPalette::Text));
+
+	const bool selected = option.state.testFlag(QStyle::State_Selected);
+	// A drag image is painted off screen, without the cursor
+	const bool cursor = painter.device() == view->viewport() && index.row() == view->currentIndex().row();
+	const FileListItemHighlight highlight = itemHighlight(_look, option.palette, selected, cursor, activePanel);
+	paintItemHighlight(painter, highlight, fill, _look.rowFillRadius);
+	return highlight.text.isValid() ? highlight.text : option.palette.color(selected ? QPalette::HighlightedText : QPalette::Text);
 }
 
 QIcon CFileListDelegateBase::glyphIcon(const FileGlyph glyph, const QColor& color) const

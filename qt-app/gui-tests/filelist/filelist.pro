@@ -45,16 +45,17 @@ SOURCES += \
 	filelistmodeltests.cpp \
 	filelistupdatetests.cpp \
 	thumbnailcachetests.cpp \
-	thumbnailviewtests.cpp \
+	flowviewtests.cpp \
 	../../src/iconprovider/ciconprovider.cpp \
 	../../src/iconprovider/ciconproviderimpl.cpp \
 	../../src/iconprovider/cthumbnailprovider.cpp \
 	../../src/panel/filelistwidget/cfilelistinteraction.cpp \
 	../../src/panel/filelistwidget/cfiledetailsview.cpp \
 	../../src/panel/filelistwidget/cfilelistviewbase.cpp \
-	../../src/panel/filelistwidget/cfilethumbnailview.cpp \
+	../../src/panel/filelistwidget/cfileflowview.cpp \
 	../../src/panel/filelistwidget/filelistlook.cpp \
 	../../src/panel/filelistwidget/delegate/cfilelistdelegatebase.cpp \
+	../../src/panel/filelistwidget/delegate/cfilebriefdelegate.cpp \
 	../../src/panel/filelistwidget/delegate/cfiledetailsdelegate.cpp \
 	../../src/panel/filelistwidget/delegate/cfilethumbnaildelegate.cpp \
 	../../src/panel/filelistwidget/model/cfilelistmodel.cpp \
@@ -71,10 +72,11 @@ HEADERS += \
 	../../src/panel/filelistwidget/cfilelistinteraction.h \
 	../../src/panel/filelistwidget/cfiledetailsview.h \
 	../../src/panel/filelistwidget/cfilelistviewbase.h \
-	../../src/panel/filelistwidget/cfilethumbnailview.h \
+	../../src/panel/filelistwidget/cfileflowview.h \
 	../../src/panel/filelistwidget/ifilelistview.h \
 	../../src/panel/filelistwidget/filelistlook.h \
 	../../src/panel/filelistwidget/delegate/cfilelistdelegatebase.h \
+	../../src/panel/filelistwidget/delegate/cfilebriefdelegate.h \
 	../../src/panel/filelistwidget/delegate/cfiledetailsdelegate.h \
 	../../src/panel/filelistwidget/delegate/cfilethumbnaildelegate.h \
 	../../src/panel/filelistwidget/model/cfilelistmodel.h

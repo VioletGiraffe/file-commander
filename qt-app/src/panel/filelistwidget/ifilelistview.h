@@ -7,6 +7,7 @@
 DISABLE_COMPILER_WARNINGS
 #include <QAbstractItemView>
 #include <QPersistentModelIndex>
+#include <QPoint>
 RESTORE_COMPILER_WARNINGS
 
 #include <functional>
@@ -33,11 +34,12 @@ public:
 
 	struct ScrollPosition
 	{
-		// The items on screen in model order, with the viewport y of each
-		std::vector<std::pair<QPersistentModelIndex, int>> visibleItems;
+		// The items on screen in model order, with the viewport position of each one's top left corner
+		std::vector<std::pair<QPersistentModelIndex, QPoint>> visibleItems;
 	};
 	[[nodiscard]] virtual ScrollPosition scrollPosition() const = 0;
-	// Scrolls the first of the items that is still in the model back to where it was on screen. False if none is: a model reset leaves none.
+	// Scrolls the first of the items that is still in the model back to where it was on screen, along the axis the view scrolls on.
+	// False if none is: a model reset leaves none.
 	virtual bool restoreScrollPosition(const ScrollPosition& position) = 0;
 
 	// Runs the callback once, at the end of the view's next paint

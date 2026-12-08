@@ -17,6 +17,8 @@ RESTORE_COMPILER_WARNINGS
 
 #include <utility>
 
+class QPainter;
+
 // What every view of a panel's file list paints its items with: the look, the glyph icons, the rename editor
 class CFileListDelegateBase : public QStyledItemDelegate
 {
@@ -36,6 +38,10 @@ protected:
 	// A glyph takes the item's text colour, which paint() and the view set for highlighted items
 	void initStyleOption(QStyleOptionViewItem* option, const QModelIndex& index) const override;
 	bool eventFilter(QObject *object, QEvent *event) override;
+
+	// For a view whose delegate paints the selection and the cursor: paints the item's highlight over fill. Returns the item's text colour on it.
+	// activePanel: see IFileListView::setShownAsActivePanel()
+	[[nodiscard]] QColor paintHighlight(QPainter& painter, const QStyleOptionViewItem& option, const QModelIndex& index, const QRect& fill, bool activePanel) const;
 
 protected:
 	FileListLook _look;
