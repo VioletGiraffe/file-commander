@@ -94,7 +94,7 @@ static constexpr char activePanelProperty[] = "activePanel";
 static constexpr int doubleFrameLineOffset = 3;
 
 // How long a row must stay on screen before it requests its thumbnail
-static constexpr int thumbnailDwellMs = 150;
+static constexpr std::chrono::milliseconds thumbnailDwell{ 150 };
 
 // Both lines and the gap between them included
 [[nodiscard]] static int flatFrameWidth(const Theme& theme)
@@ -178,6 +178,11 @@ CPanelWidget::CPanelWidget(QWidget *parent) noexcept :
 	ui->_viewStack->installEventFilter(_filterDialog);
 
 	_fileListInteraction.addEventObserver(this);
+
+	_thumbnailDwellTimer = new QTimer{ this };
+	_thumbnailDwellTimer->setSingleShot(true);
+	_thumbnailDwellTimer->setTimerType(Qt::CoarseTimer);
+	assert_r(connect(_thumbnailDwellTimer, &QTimer::timeout, this, &CPanelWidget::requestDwelledThumbnails));
 
 	_oldFrameHoldTimer = new QTimer{ this };
 	_oldFrameHoldTimer->setSingleShot(true);
@@ -376,17 +381,33 @@ void CPanelWidget::setViewMode(const FileListViewMode mode)
 
 void CPanelWidget::requestThumbnailAfterDwell(const qulonglong itemHash)
 {
-	if (!_rowsInThumbnailDwell.insert(itemHash).second)
+	if (!_itemsInThumbnailDwell.insert(itemHash).second)
 		return;
 
-	QTimer::singleShot(thumbnailDwellMs, this, [this, itemHash] {
-		_rowsInThumbnailDwell.erase(itemHash);
-		// The view is hidden while quick view takes the panel's place
-		const QAbstractItemView& view = _view->itemView();
+	_thumbnailDwells.push_back({ itemHash, std::chrono::steady_clock::now() + thumbnailDwell });
+	if (!_thumbnailDwellTimer->isActive())
+		_thumbnailDwellTimer->start(thumbnailDwell);
+}
+
+void CPanelWidget::requestDwelledThumbnails()
+{
+	const auto now = std::chrono::steady_clock::now();
+	const QAbstractItemView& view = _view->itemView();
+	// The view is hidden while quick view takes the panel's place
+	const QRect visibleArea = view.isVisible() ? view.viewport()->rect() : QRect{};
+	while (!_thumbnailDwells.empty() && _thumbnailDwells.front().end <= now)
+	{
+		const qulonglong itemHash = _thumbnailDwells.front().itemHash;
+		_thumbnailDwells.pop_front();
+		_itemsInThumbnailDwell.erase(itemHash);
+
 		const QModelIndex index = _model->indexByHash(itemHash);
-		if (view.isVisible() && index.isValid() && view.visualRect(index).intersects(view.viewport()->rect()))
+		if (index.isValid() && view.visualRect(index).intersects(visibleArea))
 			_model->requestThumbnail(index);
-	});
+	}
+
+	if (!_thumbnailDwells.empty())
+		_thumbnailDwellTimer->start(std::chrono::ceil<std::chrono::milliseconds>(_thumbnailDwells.front().end - now));
 }
 
 TabViewState CPanelWidget::viewStateOfTab(int index) const

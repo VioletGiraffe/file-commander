@@ -26,6 +26,8 @@ DISABLE_COMPILER_WARNINGS
 RESTORE_COMPILER_WARNINGS
 
 #include <array>
+#include <chrono>
+#include <deque>
 #include <memory>
 #include <optional>
 #include <stdint.h>
@@ -256,8 +258,10 @@ private:
 
 	// Ctrl+wheel: steps through thumbnailSizes, below the smallest of which the details view shows icons
 	void stepThumbnailSize(int steps);
-	// Requests the row's thumbnail if the row is still on screen after a dwell, so that the rows a scroll passes request nothing
+	// Requests the item's thumbnail if the item is still on screen after a dwell, so that the items a scroll passes request nothing
 	void requestThumbnailAfterDwell(qulonglong itemHash);
+	// Requests the thumbnails of the items still on screen whose dwell is over
+	void requestDwelledThumbnails();
 
 private:
 	CFileListInteraction            _fileListInteraction;
@@ -279,7 +283,13 @@ private:
 	bool                            _refillingList = false; // Stops currentItemChanged() from taking the refill's cursor moves for the user's
 	Panel                           _panelPosition = Panel::UnknownPanel;
 	int                             _ctrlWheelAngle = 0; // Ctrl+wheel rotation not yet taken as a step: a touchpad sends fractions of one
-	ankerl::unordered_dense::set<qulonglong, identity_hash> _rowsInThumbnailDwell; // By item hash
+	struct ThumbnailDwell {
+		qulonglong itemHash;
+		std::chrono::steady_clock::time_point end;
+	};
+	std::deque<ThumbnailDwell>      _thumbnailDwells; // In the order they end
+	ankerl::unordered_dense::set<qulonglong, identity_hash> _itemsInThumbnailDwell; // By item hash
+	QTimer                        * _thumbnailDwellTimer = nullptr; // One for all the dwells: a timer per item exhausts Windows' precise timers
 	std::unique_ptr<CGlowUnderlay>  _frameGlow;
 	QTimer                        * _oldFrameHoldTimer = nullptr; // Active while the screen shows rows the model no longer holds
 	QTimer                        * _progressPollTimer = nullptr; // Active while a flattened listing or a folder size calculation is in progress
