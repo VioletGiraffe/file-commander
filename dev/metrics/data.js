@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796686141015,
+  "lastUpdate": 1796688042132,
   "repoUrl": "https://github.com/VioletGiraffe/file-commander",
   "entries": {
     "File Commander metrics": [
@@ -44445,6 +44445,95 @@ window.BENCHMARK_DATA = {
           {
             "name": "Section .text",
             "value": 1604,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .pdata",
+            "value": 76.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rsrc",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .data",
+            "value": 49,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .reloc",
+            "value": 16.5,
+            "unit": "KB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "committer": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "distinct": true,
+          "id": "95670e3c94bb12c03ecc68de84d6f35d6466fcf0",
+          "message": "Setting for saving the thumbnails we make in the system's thumbnail cache (on by default; Windows and Linux)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-08T01:50:19+02:00",
+          "tree_id": "e4f2a771f58dc9cca7b802c4b63618c3a3605f21",
+          "url": "https://github.com/VioletGiraffe/file-commander/commit/95670e3c94bb12c03ecc68de84d6f35d6466fcf0"
+        },
+        "date": 1796688039696,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Lines of code (app)",
+            "value": 30230,
+            "unit": "LOC"
+          },
+          {
+            "name": "Lines of code (libs)",
+            "value": 42378,
+            "unit": "LOC"
+          },
+          {
+            "name": "FileCommander.exe size",
+            "value": 3620,
+            "unit": "KB"
+          },
+          {
+            "name": "fcterm.exe size",
+            "value": 1290,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_imageviewer.dll size",
+            "value": 3499.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_textviewer.dll size",
+            "value": 1967.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_csvviewer.dll size",
+            "value": 361,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rdata",
+            "value": 1797.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .text",
+            "value": 1605.5,
             "unit": "KB"
           },
           {
