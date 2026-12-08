@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796688042132,
+  "lastUpdate": 1796745156257,
   "repoUrl": "https://github.com/VioletGiraffe/file-commander",
   "entries": {
     "File Commander metrics": [
@@ -44554,6 +44554,95 @@ window.BENCHMARK_DATA = {
           {
             "name": "Section .reloc",
             "value": 16.5,
+            "unit": "KB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "committer": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "distinct": true,
+          "id": "314c68018e6118733e103fe9d23e380b888ddf06",
+          "message": "Thumbnail dwell: one coarse timer for all items instead of a precise one each (Windows ran out of them, flooding the log)",
+          "timestamp": "2026-12-08T17:37:04+02:00",
+          "tree_id": "e8019c80f67e7764552b72c3552511c714ceba89",
+          "url": "https://github.com/VioletGiraffe/file-commander/commit/314c68018e6118733e103fe9d23e380b888ddf06"
+        },
+        "date": 1796745152466,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Lines of code (app)",
+            "value": 30984,
+            "unit": "LOC"
+          },
+          {
+            "name": "Lines of code (libs)",
+            "value": 42378,
+            "unit": "LOC"
+          },
+          {
+            "name": "FileCommander.exe size",
+            "value": 3655,
+            "unit": "KB"
+          },
+          {
+            "name": "fcterm.exe size",
+            "value": 1290,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_imageviewer.dll size",
+            "value": 3499.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_textviewer.dll size",
+            "value": 1967.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_csvviewer.dll size",
+            "value": 361,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rdata",
+            "value": 1808.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .text",
+            "value": 1625,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .pdata",
+            "value": 77.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rsrc",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .data",
+            "value": 51.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .reloc",
+            "value": 17.5,
             "unit": "KB"
           }
         ]
