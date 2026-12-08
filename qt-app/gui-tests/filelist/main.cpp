@@ -19,6 +19,7 @@ int main(int argc, char* argv[])
 {
 	// A headless caller selects the offscreen platform through QT_QPA_PLATFORM (the CI Linux run line does).
 	QApplication app{ argc, argv };
+	QApplication::setStyle(QStringLiteral("Fusion")); // the application's style
 
 	return runCatchSession(argc, argv, { .randomSeed = &g_randomSeed });
 }
