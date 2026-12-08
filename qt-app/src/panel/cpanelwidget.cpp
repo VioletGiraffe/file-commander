@@ -36,6 +36,7 @@
 #include "qtcore_helpers/displayformatting.hpp"
 #include "shelloperations/cshelloperationrunner.h"
 #include "shelloperations/shellfileoperations.h"
+#include "theme/cstylefixups.h"
 #include "theme/cthemecontroller.h"
 #include "theme/ctintedsvgiconengine.h"
 #include "timing/ctimeelapsed.h"
@@ -1726,7 +1727,7 @@ void CPanelWidget::setFileListFontFromSettings()
 	if (const std::optional<int> size = tabletModeFontPointSize())
 		font.setPointSize(*size);
 	for (IFileListView* view : fileListViews())
-		view->itemView().setFont(font);
+		setFontThroughStyleSheet(view->itemView(), font);
 }
 
 void CPanelWidget::applyTheme()
@@ -1759,8 +1760,6 @@ void CPanelWidget::applyTheme()
 	look.cursorGlowRadius = theme.metrics.glowRadius;
 	for (IFileListView* view : fileListViews())
 		view->setLook(look);
-	// A stylesheet change restores the font each widget had when first polished
-	setFileListFontFromSettings();
 	updateFrame();
 	// The summary's values take the theme's colour. _model is null until initPanel() shows a tab.
 	if (_model)

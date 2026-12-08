@@ -6,6 +6,7 @@
 
 
 // Submodule includes
+#include "theme/cstylefixups.h"
 #include "theme/cthemecontroller.h"
 
 
@@ -58,8 +59,6 @@ CSettingsPageInterface::CSettingsPageInterface(QWidget *parent) :
 	_fileListFont = fileListFont();
 
 	updateFontInfoLabel();
-	// A stylesheet change restores the font the label had when first polished
-	connect(&CThemeController::instance(), &CThemeController::themeChanged, this, &CSettingsPageInterface::updateFontInfoLabel);
 
 	connect(ui->_btnSelectFileListFont, &QPushButton::clicked, this, [this]() {
 		_fontDialog->setCurrentFont(_fileListFont);
@@ -124,6 +123,6 @@ void CSettingsPageInterface::rejectSettings()
 
 void CSettingsPageInterface::updateFontInfoLabel()
 {
-	ui->_lblCurrentFileListFontDescription->setFont(_fileListFont);
+	setFontThroughStyleSheet(*ui->_lblCurrentFileListFontDescription, _fileListFont);
 	ui->_lblCurrentFileListFontDescription->setText(describeFont(_fileListFont));
 }
