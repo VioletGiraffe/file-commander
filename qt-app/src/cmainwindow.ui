@@ -246,11 +246,14 @@
     </property>
     <widget class="QMenu" name="menuThumbnails">
      <property name="title">
-      <string>&amp;Thumbnails</string>
+      <string>Th&amp;umbnail size</string>
      </property>
     </widget>
     <addaction name="actionFull_screen_mode"/>
     <addaction name="actionTablet_mode"/>
+    <addaction name="separator"/>
+    <addaction name="actionDetails_view"/>
+    <addaction name="actionThumbnail_view"/>
     <addaction name="menuThumbnails"/>
     <addaction name="separator"/>
     <addaction name="action_Show_hidden_files"/>
@@ -503,12 +506,34 @@
     <string>Ctrl+F</string>
    </property>
   </action>
+  <action name="actionDetails_view">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>Det&amp;ails</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+F2</string>
+   </property>
+  </action>
+  <action name="actionThumbnail_view">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>&amp;Thumbnails</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+F3</string>
+   </property>
+  </action>
   <action name="actionSort_by_name">
    <property name="text">
     <string>Sort by &amp;name</string>
    </property>
    <property name="shortcut">
-    <string>Ctrl+F3</string>
+    <string>Alt+Shift+F3</string>
    </property>
   </action>
   <action name="actionSort_by_extension">
@@ -516,7 +541,7 @@
     <string>Sort by &amp;extension</string>
    </property>
    <property name="shortcut">
-    <string>Ctrl+F4</string>
+    <string>Alt+Shift+F4</string>
    </property>
   </action>
   <action name="actionSort_by_date">
@@ -524,7 +549,7 @@
     <string>Sort by &amp;date</string>
    </property>
    <property name="shortcut">
-    <string>Ctrl+F5</string>
+    <string>Alt+Shift+F5</string>
    </property>
   </action>
   <action name="actionSort_by_size">
@@ -532,7 +557,7 @@
     <string>Sort by si&amp;ze</string>
    </property>
    <property name="shortcut">
-    <string>Ctrl+F6</string>
+    <string>Alt+Shift+F6</string>
    </property>
   </action>
   <action name="actionCalculate_each_folder_s_size">

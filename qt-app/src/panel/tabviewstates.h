@@ -1,6 +1,6 @@
 #pragma once
 
-#include "filelistwidget/cfilelistview.h"
+#include "filelistwidget/cfiledetailsview.h"
 
 #include "cpanel.h"
 
@@ -8,9 +8,13 @@
 #include <utility>
 #include <vector>
 
+enum class FileListViewMode { Details, Thumbnails };
+
 struct TabViewState {
-	CFileListView::ColumnLayout columnLayout;
-	int thumbnailSize = 0; // CFileListModel::setThumbnailSize()
+	CFileDetailsView::ColumnLayout columnLayout;
+	FileListViewMode viewMode = FileListViewMode::Details;
+	// CFileListModel::setThumbnailSize() in each view: 0 shows icons, which the thumbnail view never does
+	int detailsThumbnailSize = 0, thumbnailViewSize = 128;
 };
 
 // Each tab's view state by tab id, one store per side
@@ -23,7 +27,7 @@ void saveTabViewStates(Panel side, const TabViewStates& states);
 
 // The side's QHeaderView::saveState() blob, in settings older than the per-tab layouts
 struct LegacySideHeaderState {
-	CFileListView::ColumnLayout columnLayout;
+	CFileDetailsView::ColumnLayout columnLayout;
 	std::optional<std::pair<FileListSortField, Qt::SortOrder>> sorting;
 };
 // Defaults when the blob is absent or unreadable

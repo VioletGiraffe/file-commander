@@ -1,6 +1,7 @@
 #include "filelisttesthelpers.h"
 
-#include "panel/filelistwidget/cfilelistview.h"
+#include "panel/filelistwidget/cfiledetailsview.h"
+#include "panel/filelistwidget/cfilelistinteraction.h"
 #include "panel/filelistwidget/filelistlook.h"
 #include "panel/filelistwidget/model/cfilelistmodel.h"
 
@@ -278,7 +279,7 @@ TEST_CASE("An open editor keeps its row and its text through an update", "[filel
 	model.setRows(rowsOf(listing), itemsFolder);
 
 	CFileListInteraction interaction;
-	CFileListView view;
+	CFileDetailsView view;
 	view.setInteraction(interaction);
 	view.setModel(&model);
 	view.show();
@@ -313,7 +314,7 @@ TEST_CASE("The rows on screen stay in place through an update", "[filelist][upda
 	model.setRows(rowsOf(listing), itemsFolder);
 
 	CFileListInteraction interaction;
-	CFileListView view;
+	CFileDetailsView view;
 	view.setInteraction(interaction);
 	view.setModel(&model);
 	view.resize(400, 300);
@@ -334,7 +335,7 @@ TEST_CASE("The rows on screen stay in place through an update", "[filelist][upda
 		for (int i = 0; i < 30; ++i)
 			listing.erase(QStringLiteral("/folder/f%1.txt").arg(i, 3, 10, QChar('0')));
 
-		const CFileListView::ScrollPosition position = view.scrollPosition();
+		const CFileDetailsView::ScrollPosition position = view.scrollPosition();
 		REQUIRE(model.updateRows(rowsOf(listing)));
 		REQUIRE(view.restoreScrollPosition(position));
 
@@ -345,7 +346,7 @@ TEST_CASE("The rows on screen stay in place through an update", "[filelist][upda
 	{
 		listing.erase("/folder/f150.txt");
 
-		const CFileListView::ScrollPosition position = view.scrollPosition();
+		const CFileDetailsView::ScrollPosition position = view.scrollPosition();
 		REQUIRE(model.updateRows(rowsOf(listing)));
 		REQUIRE(view.restoreScrollPosition(position));
 
@@ -354,14 +355,14 @@ TEST_CASE("The rows on screen stay in place through an update", "[filelist][upda
 
 	SECTION("A reset leaves no row to restore")
 	{
-		const CFileListView::ScrollPosition position = view.scrollPosition();
+		const CFileDetailsView::ScrollPosition position = view.scrollPosition();
 		model.setRows(rowsOf(listing), itemsFolder);
 		CHECK_FALSE(view.restoreScrollPosition(position));
 	}
 
 	SECTION("The position survives the view showing another model in between, as on a tab switch")
 	{
-		const CFileListView::ScrollPosition position = view.scrollPosition();
+		const CFileDetailsView::ScrollPosition position = view.scrollPosition();
 		CFileListModel otherModel{ nullptr };
 		otherModel.setRows(rowsOf(listing), itemsFolder);
 		view.setModel(&otherModel);
@@ -386,7 +387,7 @@ TEST_CASE("The file list paints its look's row bands / row lines / margin line",
 	CFileListModel model{ nullptr };
 	model.sort(NameColumn, Qt::AscendingOrder);
 	CFileListInteraction interaction;
-	CFileListView view;
+	CFileDetailsView view;
 	view.setInteraction(interaction);
 	view.setModel(&model);
 	view.resize(400, 300);

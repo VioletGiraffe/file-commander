@@ -69,10 +69,14 @@ Deferred styling work is in [styling-todo.md](styling-todo.md).
 
 ## Panel widget and file-list MVC
 
-Each side has one shared `CFileListView`. Every tab owns a `PanelTab` with its model, selection model, and saved
-column layout; the widget's unqualified model pointers alias the active tab's. The model holds the tab's thumbnail size,
-and activation sets the view's icon size from it. Painting only reads the thumbnail cache: a row shown without its
-thumbnail requests it if the panel still shows the row 150 ms later, so the rows a scroll passes request nothing.
+Each side stacks two views, shared by its tabs: `CFileDetailsView`, a `QTreeView` with a row per item, and
+`CFileThumbnailView`, a `QListView` whose tiles stretch to fill the width. The active tab's view mode picks the one on
+screen, and only that one holds a model: a view off screen would still follow every change of it. Both derive from
+`CFileListViewBase`, which implements `IFileListView`, the interface the panel and the interaction use.
+Every tab owns a `PanelTab` with its model, selection model, view mode, a thumbnail size per view and saved column layout;
+the widget's unqualified model pointers alias the active tab's. The model holds the thumbnail size of the tab's view, and
+activation sets the view's icon size from it. Painting only reads the thumbnail cache: an item shown without its
+thumbnail requests it if the panel still shows the item 150 ms later, so the items a scroll passes request nothing.
 
 The tab bar, UI vector, and core tab list remain position-aligned, but cross-layer calls use the stable ID stored in
 tab data. Positions must be resolved again immediately before close or reorder operations.
@@ -103,9 +107,10 @@ Each panel's `CFileListInteraction` owns the orthodox selection gestures and key
 and observers the panel and the main window listen to. The view passes its input events to it and supplies only what
 depends on its layout, such as where a navigation key moves the cursor. The model is the Qt side of a core
 `SortedFileList` (`file-commander-core/src/filelist/`), which holds a copy of the rows and sorts and filters them with the
-tab's sorting and name filter. None of the interaction, the view and the model depends on the controller or the OS shell. The view paints the row bands and lines, the column separators, the
-selection and the cursor behind each row; the delegate paints the cells and defines the row geometry. Both take their
-colours from the widget palette and the rows' shape from a `FileListLook`, which the panel passes on from the theme.
+tab's sorting and name filter. None of the interaction, the views and the model depends on the controller or the OS shell. The details view paints the row bands and lines, the column separators, the
+selection and the cursor behind each row; its delegate paints the cells and defines the row geometry. A tile is one cell:
+the thumbnail view's delegate paints its selection and cursor too. Views and delegates take their colours from the widget
+palette and the items' shape from a `FileListLook`, which the panel passes on from the theme.
 Drag/drop uses the same operation launch boundary as commands.
 
 The file search and Statistics windows each list their files in a `CFileListModel` of their own, dated to the second, in a

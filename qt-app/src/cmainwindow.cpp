@@ -3,6 +3,7 @@
 #include "panel/cpanelwidget.h"
 #include "panel/columns.h"
 #include "panel/filelistwidget/cfilelistinteraction.h"
+#include "panel/tabviewstates.h"
 
 #include "iconprovider/ciconprovider.h"
 #include "iconprovider/cthumbnailprovider.h"
@@ -399,6 +400,22 @@ void CMainWindow::initActions()
 	connect(ui->action_Show_hidden_files, &QAction::triggered, this, &CMainWindow::showHiddenFiles);
 
 	// For the active panel's tab: the checks are set as the menu opens
+	auto* viewModeGroup = new QActionGroup{ ui->menu_View };
+	viewModeGroup->addAction(ui->actionDetails_view);
+	viewModeGroup->addAction(ui->actionThumbnail_view);
+	connect(ui->actionDetails_view, &QAction::triggered, this, [this] { _currentFileList->setViewMode(FileListViewMode::Details); });
+	connect(ui->actionThumbnail_view, &QAction::triggered, this, [this] { _currentFileList->setViewMode(FileListViewMode::Thumbnails); });
+#ifdef __APPLE__
+	// Cmd+Option+digit: Cmd+digit switches tabs
+	ui->actionDetails_view->setShortcut(QKeySequence{ QSL("Ctrl+Alt+2") });
+	ui->actionThumbnail_view->setShortcut(QKeySequence{ QSL("Ctrl+Alt+3") });
+#endif
+	connect(ui->menu_View, &QMenu::aboutToShow, this, [this] {
+		const FileListViewMode mode = _currentFileList->viewMode();
+		ui->actionDetails_view->setChecked(mode == FileListViewMode::Details);
+		ui->actionThumbnail_view->setChecked(mode == FileListViewMode::Thumbnails);
+	});
+
 	auto* thumbnailSizeGroup = new QActionGroup{ ui->menuThumbnails };
 	const auto addThumbnailSizeAction = [this, thumbnailSizeGroup](const QString& text, const int size) {
 		QAction* action = ui->menuThumbnails->addAction(text, this, [this, size] { _currentFileList->setThumbnailSize(size); });
@@ -411,8 +428,13 @@ void CMainWindow::initActions()
 		addThumbnailSizeAction(tr("%1 px").arg(size), size);
 
 	connect(ui->menuThumbnails, &QMenu::aboutToShow, this, [this, thumbnailSizeGroup] {
+		const bool detailsView = _currentFileList->viewMode() == FileListViewMode::Details;
 		for (QAction* action : thumbnailSizeGroup->actions())
+		{
 			action->setChecked(action->data().toInt() == _currentFileList->thumbnailSize());
+			if (action->data().toInt() == 0)
+				action->setEnabled(detailsView); // The thumbnail view always shows thumbnails
+		}
 	});
 	connect(ui->actionShowAllFiles, &QAction::triggered, this, &CMainWindow::showAllFilesFromCurrentFolderAndBelow);
 	connect(ui->actionGoToFileLocation, &QAction::triggered, this, [this] {

@@ -1,4 +1,4 @@
-#include "cfilelistitemdelegate.h"
+#include "cfiledetailsdelegate.h"
 
 #include "panel/columns.h"
 
@@ -55,12 +55,12 @@ constexpr int marginLineGap = 12;
 
 } // namespace
 
-QRect CFileListItemDelegate::rowFillRect(const QRect& row) const
+QRect CFileDetailsDelegate::rowFillRect(const QRect& row) const
 {
 	return row.adjusted(_look.rowFillInset, 0, -_look.rowFillInset, -_look.rowFillGap);
 }
 
-int CFileListItemDelegate::marginLineX(const QStyleOptionViewItem& nameCell) const
+int CFileDetailsDelegate::marginLineX(const QStyleOptionViewItem& nameCell) const
 {
 	const auto* view = qobject_cast<const QTreeView*>(nameCell.widget);
 	assert_and_return_r(view, 0);
@@ -70,7 +70,7 @@ int CFileListItemDelegate::marginLineX(const QStyleOptionViewItem& nameCell) con
 	return nameAreaLeft(content, *view) + marginLineGap / 2;
 }
 
-void CFileListItemDelegate::updateEditorGeometry(QWidget* editor, const QStyleOptionViewItem& option, const QModelIndex& index) const
+void CFileDetailsDelegate::updateEditorGeometry(QWidget* editor, const QStyleOptionViewItem& option, const QModelIndex& index) const
 {
 	const auto* view = qobject_cast<const QTreeView*>(option.widget);
 	assert_and_return_r(view, );
@@ -93,7 +93,7 @@ void CFileListItemDelegate::updateEditorGeometry(QWidget* editor, const QStyleOp
 	editor->setGeometry(geometry);
 }
 
-void CFileListItemDelegate::paint(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const
+void CFileDetailsDelegate::paint(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const
 {
 	const auto* view = qobject_cast<const QTreeView*>(option.widget);
 	assert_and_return_r(view, );
@@ -137,7 +137,7 @@ void CFileListItemDelegate::paint(QPainter* painter, const QStyleOptionViewItem&
 	style.drawControl(QStyle::CE_ItemViewItem, &opt, painter, view);
 }
 
-void CFileListItemDelegate::initStyleOption(QStyleOptionViewItem* option, const QModelIndex& index) const
+void CFileDetailsDelegate::initStyleOption(QStyleOptionViewItem* option, const QModelIndex& index) const
 {
 	CFileListDelegateBase::initStyleOption(option, index);
 
@@ -147,7 +147,7 @@ void CFileListItemDelegate::initStyleOption(QStyleOptionViewItem* option, const 
 		option->decorationSize = thumbnailSize;
 }
 
-QSize CFileListItemDelegate::sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const
+QSize CFileDetailsDelegate::sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const
 {
 	QSize hint = QStyledItemDelegate::sizeHint(option, index);
 	// Rows sized for thumbnails: the same height whatever the row holds, since the view takes every row's height from the first

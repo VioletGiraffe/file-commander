@@ -3,7 +3,7 @@
 #include "cfilelistdelegatebase.h"
 
 // Paints the cells only. The view paints the selection and the cursor behind the row, in the fill rect defined here.
-class CFileListItemDelegate final : public CFileListDelegateBase
+class CFileDetailsDelegate final : public CFileListDelegateBase
 {
 public:
 	using CFileListDelegateBase::CFileListDelegateBase;

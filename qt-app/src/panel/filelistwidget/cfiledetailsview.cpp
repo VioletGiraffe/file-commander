@@ -1,76 +1,44 @@
-#include "cfilelistview.h"
+#include "cfiledetailsview.h"
 
-#include "delegate/cfilelistitemdelegate.h"
+#include "delegate/cfiledetailsdelegate.h"
 #include "filelistlook.h"
 
 
 // Submodule includes
 #include "assert/advanced_assert.h"
 #include "math/math.hpp"
-#include "utils/painterutils.h"
 
 
 DISABLE_COMPILER_WARNINGS
 #include <QColor>
-#include <QDebug>
 #include <QFont>
 #include <QHeaderView>
-#include <QPaintEvent>
 #include <QPainter>
-#include <QPainterPath>
 #include <QPalette>
-#include <QRegion>
 #include <QResizeEvent>
 #include <QScopedValueRollback>
-#include <QScrollBar>
 #include <QStyleOptionViewItem>
 RESTORE_COMPILER_WARNINGS
 
 #include <algorithm>
-#include <utility>
 
-CFileListView::CFileListView(QWidget *parent) :
-	QTreeView(parent),
-	_itemDelegate(new CFileListItemDelegate{this})
+CFileDetailsView::CFileDetailsView(QWidget *parent) :
+	CFileListViewBase(parent),
+	_itemDelegate(new CFileDetailsDelegate{this})
 {
-	setMouseTracking(true);
 	setItemDelegate(_itemDelegate);
 
 	QHeaderView * headerView = header();
 	assert_r(headerView);
 
 	headerView->installEventFilter(this);
-	assert_r(connect(headerView, &QHeaderView::sectionResized, this, &CFileListView::storeColumnLayoutFromHeader));
-	assert_r(connect(headerView, &QHeaderView::sectionMoved, this, &CFileListView::storeColumnLayoutFromHeader));
+	assert_r(connect(headerView, &QHeaderView::sectionResized, this, &CFileDetailsView::storeColumnLayoutFromHeader));
+	assert_r(connect(headerView, &QHeaderView::sectionMoved, this, &CFileDetailsView::storeColumnLayoutFromHeader));
 
 	setRootIsDecorated(false);
 }
 
-void CFileListView::setShownAsActivePanel(const bool active)
-{
-	if (_shownAsActivePanel == active)
-		return;
-
-	_shownAsActivePanel = active;
-	updateBackground();
-	viewport()->update();
-}
-
-void CFileListView::updateBackground()
-{
-	QPalette listPalette; // no role set: each one follows the parent's
-	if (const QColor& activeBackground = _itemDelegate->look().activeBackground; _shownAsActivePanel && activeBackground.isValid())
-		listPalette.setColor(QPalette::Base, activeBackground);
-	setPalette(listPalette);
-}
-
-void CFileListView::setInteraction(CFileListInteraction& interaction)
-{
-	_interaction = &interaction;
-	interaction.attachView(*this);
-}
-
-std::optional<CFileListView::ColumnLayout> CFileListView::columnLayoutOf(const QHeaderView& header)
+std::optional<CFileDetailsView::ColumnLayout> CFileDetailsView::columnLayoutOf(const QHeaderView& header)
 {
 	if (header.count() != NumberOfColumns)
 		return {};
@@ -90,12 +58,12 @@ std::optional<CFileListView::ColumnLayout> CFileListView::columnLayoutOf(const Q
 	return layout;
 }
 
-const CFileListView::ColumnLayout& CFileListView::columnLayout() const
+const CFileDetailsView::ColumnLayout& CFileDetailsView::columnLayout() const
 {
 	return _columnLayout;
 }
 
-void CFileListView::applyColumnLayout(const ColumnLayout& layout)
+void CFileDetailsView::applyColumnLayout(const ColumnLayout& layout)
 {
 	QHeaderView* headerView = header();
 	assert_and_return_r(headerView->count() == NumberOfColumns, );
@@ -109,64 +77,15 @@ void CFileListView::applyColumnLayout(const ColumnLayout& layout)
 	fitColumnsToWidth(headerView->width());
 }
 
-bool CFileListView::editingInProgress() const
-{
-	return (state() & QAbstractItemView::EditingState) != 0;
-}
-
-CFileListView::ScrollPosition CFileListView::scrollPosition() const
-{
-	ScrollPosition position;
-	const int viewportHeight = viewport()->height();
-	for (QModelIndex row = indexAt({ 0, 0 }); row.isValid(); row = indexBelow(row))
-	{
-		const int y = visualRect(row).top();
-		if (y >= viewportHeight)
-			break;
-
-		position.visibleRows.emplace_back(row, y);
-	}
-
-	return position;
-}
-
-bool CFileListView::restoreScrollPosition(const ScrollPosition& position)
-{
-	executeDelayedItemsLayout(); // Updates the scroll bar's range to the rows changed since
-
-	for (size_t i = 0, numRows = position.visibleRows.size(); i < numRows; ++i)
-	{
-		const auto& [row, y] = position.visibleRows[i];
-		if (!row.isValid())
-			continue;
-
-		QScrollBar* scrollBar = verticalScrollBar();
-		if (verticalScrollMode() == ScrollPerItem)
-			scrollBar->setValue(row.row() - (int)i); // The value is the topmost row, which was i rows above this one
-		else
-			scrollBar->setValue(scrollBar->value() + visualRect(row).top() - y);
-
-		return true;
-	}
-
-	return false;
-}
-
-void CFileListView::logTimeToNextPaint(std::chrono::steady_clock::time_point start)
-{
-	_timeToNextPaintStart = start;
-}
-
-void CFileListView::setColumnSeparatorsShown(const bool shown)
+void CFileDetailsView::setColumnSeparatorsShown(const bool shown)
 {
 	_columnSeparatorsShown = shown;
 	viewport()->update();
 }
 
-void CFileListView::setLook(const FileListLook& look)
+void CFileDetailsView::setLook(const FileListLook& look)
 {
-	_itemDelegate->setLook(look);
-	updateBackground();
+	CFileListViewBase::setLook(look);
 
 	// Only the capitalization and the spacing are set: the rest of the font follows the list's
 	QFont headerFont;
@@ -176,17 +95,9 @@ void CFileListView::setLook(const FileListLook& look)
 		headerFont.setLetterSpacing(QFont::PercentageSpacing, 108.0);
 	}
 	header()->setFont(headerFont);
-
-	scheduleDelayedItemsLayout(); // the row height depends on the look
-	viewport()->update();
 }
 
-QAbstractItemView& CFileListView::itemView()
-{
-	return *this;
-}
-
-QModelIndex CFileListView::cursorTarget(const int key) const
+std::optional<QModelIndex> CFileDetailsView::cursorTarget(const int key) const
 {
 	const int rowCount = model()->rowCount();
 	const QModelIndex current = currentIndex();
@@ -209,77 +120,34 @@ QModelIndex CFileListView::cursorTarget(const int key) const
 	{
 		const int numItemsVisible = numRowsVisible();
 		if (!current.isValid() || numItemsVisible <= 0)
-			return {};
+			return QModelIndex{};
 
 		return model()->index(key == Qt::Key_PageUp ? std::max(current.row() - numItemsVisible, 0) : std::min(current.row() + numItemsVisible, rowCount - 1), 0);
 	}
 	default:
-		return {};
+		return std::nullopt;
 	}
 }
 
-bool CFileListView::editItem(const QModelIndex& index, const EditTrigger trigger, QEvent* event)
+CFileListDelegateBase& CFileDetailsView::fileListDelegate() const
 {
-	return edit(index, trigger, event);
+	return *_itemDelegate;
 }
 
-void CFileListView::mousePressEvent(QMouseEvent *e)
+QRect CFileDetailsView::itemFillRect(const QModelIndex& index) const
 {
-	_interaction->mousePressEvent(*this, e, [this, e] { QTreeView::mousePressEvent(e); });
+	const QRect cell = visualRect(index);
+	return _itemDelegate->rowFillRect(QRect{ 0, cell.y(), viewport()->width(), cell.height() });
 }
 
-void CFileListView::mouseMoveEvent(QMouseEvent * e)
+void CFileDetailsView::paintUnderItems(const QRect& area)
 {
-	_interaction->mouseMoveEvent(e);
-	QTreeView::mouseMoveEvent(e);
+	paintRowBandsAndLines(area);
+	if (_columnSeparatorsShown)
+		paintColumnSeparators(area);
 }
 
-void CFileListView::mouseReleaseEvent(QMouseEvent *event)
-{
-	_interaction->mouseReleaseEvent(*this, event);
-	QTreeView::mouseReleaseEvent(event);
-}
-
-void CFileListView::startDrag(const Qt::DropActions supportedActions)
-{
-	QTreeView::startDrag(supportedActions);
-	_interaction->restoreSelectionAfterDrag(*this);
-}
-
-void CFileListView::keyPressEvent(QKeyEvent *event)
-{
-	_interaction->keyPressEvent(*this, event, [this, event] { QTreeView::keyPressEvent(event); });
-}
-
-void CFileListView::keyReleaseEvent(QKeyEvent * event)
-{
-	_interaction->keyReleaseEvent(event);
-	QTreeView::keyReleaseEvent(event);
-}
-
-void CFileListView::focusInEvent(QFocusEvent * event)
-{
-	QTreeView::focusInEvent(event);
-	_interaction->focusIn();
-}
-
-void CFileListView::focusOutEvent(QFocusEvent * event)
-{
-	_interaction->focusOut();
-	QTreeView::focusOutEvent(event);
-}
-
-bool CFileListView::focusNextPrevChild(const bool next)
-{
-	return _interaction->tabNavigationConsumed() || QTreeView::focusNextPrevChild(next);
-}
-
-bool CFileListView::edit(const QModelIndex & index, QAbstractItemView::EditTrigger trigger, QEvent * event)
-{
-	return QTreeView::edit(model()->index(index.row(), 0), trigger, event);
-}
-
-bool CFileListView::eventFilter(QObject* target, QEvent* event)
+bool CFileDetailsView::eventFilter(QObject* target, QEvent* event)
 {
 	QHeaderView * headerView = header();
 	if (target == headerView && event->type() == QEvent::Resize && headerView->count() == NumberOfColumns)
@@ -288,46 +156,10 @@ bool CFileListView::eventFilter(QObject* target, QEvent* event)
 	return QTreeView::eventFilter(target, event);
 }
 
-void CFileListView::currentChanged(const QModelIndex& current, const QModelIndex& previous)
-{
-	QTreeView::currentChanged(current, previous);
-
-	// The cursor spans the row, and its glow the rows beside it; the base class repaints only the two cells
-	for (const QModelIndex& index : { previous, current })
-	{
-		if (index.isValid())
-			viewport()->update(cursorRowUpdateRect(index));
-	}
-}
-
-QRect CFileListView::cursorRowUpdateRect(const QModelIndex& index) const
-{
-	const QRect cell = visualRect(index);
-	const int glow = _itemDelegate->look().cursorGlowRadius;
-	return QRect{ 0, cell.y(), viewport()->width(), cell.height() }.adjusted(0, -glow, 0, glow);
-}
-
-void CFileListView::paintCursorGlow()
+void CFileDetailsView::drawRow(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const
 {
 	const FileListLook& look = _itemDelegate->look();
-	const QModelIndex current = currentIndex();
-	if (look.cursorGlowRadius <= 0 || look.cursor != FileListLook::Cursor::Bar || !_shownAsActivePanel || !current.isValid())
-		return;
-
-	const QRect cell = visualRect(current);
-	const QRect bar = _itemDelegate->rowFillRect(QRect{ 0, cell.y(), viewport()->width(), cell.height() });
-	QPainterPath outline;
-	outline.addRect(QRectF{ bar });
-
-	QPainter painter{ viewport() };
-	painter.setClipRegion(QRegion{ viewport()->rect() } - bar);
-	paintGlow(painter, outline, activeCursorColor(look, palette()), look.cursorGlowRadius, 0.41);
-}
-
-void CFileListView::drawRow(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const
-{
-	const FileListLook& look = _itemDelegate->look();
-	const FileListItemHighlight highlight = itemHighlight(look, option.palette, selectionModel()->isSelected(index), index.row() == currentIndex().row(), _shownAsActivePanel);
+	const FileListItemHighlight highlight = itemHighlight(look, option.palette, selectionModel()->isSelected(index), index.row() == currentIndex().row(), shownAsActivePanel());
 	paintItemHighlight(*painter, highlight, _itemDelegate->rowFillRect(QRect{ 0, option.rect.y(), viewport()->width(), option.rect.height() }), look.rowFillRadius);
 
 	if (!highlight.text.isValid())
@@ -343,7 +175,7 @@ void CFileListView::drawRow(QPainter* painter, const QStyleOptionViewItem& optio
 	QTreeView::drawRow(painter, textOption, index);
 }
 
-void CFileListView::paintColumnSeparators(const QRect& area)
+void CFileDetailsView::paintColumnSeparators(const QRect& area)
 {
 	static constexpr int dashLength = 5, dashPeriod = dashLength * 2;
 	const FileListLook& look = _itemDelegate->look();
@@ -378,7 +210,7 @@ void CFileListView::paintColumnSeparators(const QRect& area)
 	}
 }
 
-int CFileListView::uniformRowHeight() const
+int CFileDetailsView::uniformRowHeight() const
 {
 	if (model() && model()->rowCount(rootIndex()) > 0)
 		return rowHeight(model()->index(0, 0, rootIndex()));
@@ -388,10 +220,10 @@ int CFileListView::uniformRowHeight() const
 	return _itemDelegate->sizeHint(option, {}).height();
 }
 
-void CFileListView::paintRowBandsAndLines(const QRect& area)
+void CFileDetailsView::paintRowBandsAndLines(const QRect& area)
 {
 	const FileListLook& look = _itemDelegate->look();
-	const bool bandsFilled = look.rowBandColor.isValid() && (_shownAsActivePanel || !look.rowBandsInActivePanelOnly);
+	const bool bandsFilled = look.rowBandColor.isValid() && (shownAsActivePanel() || !look.rowBandsInActivePanelOnly);
 	const bool strips = look.rowStripColor.isValid();
 	const bool rowLines = look.rowSeparatorColor.isValid() || look.rowBandSeparatorColor.isValid();
 	if (!bandsFilled && !strips && !rowLines && !look.marginLineColor.isValid())
@@ -425,26 +257,7 @@ void CFileListView::paintRowBandsAndLines(const QRect& area)
 	}
 }
 
-void CFileListView::paintEvent(QPaintEvent* event)
-{
-	// Before the rows: their selection and cursor fills cover the bands and the lines
-	paintRowBandsAndLines(event->rect());
-	if (_columnSeparatorsShown)
-		paintColumnSeparators(event->rect());
-
-	QTreeView::paintEvent(event);
-	paintCursorGlow();
-
-	if (!_timeToNextPaintStart)
-		return;
-
-	const auto start = *std::exchange(_timeToNextPaintStart, std::nullopt);
-	const auto elapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
-	if (elapsedMs >= 100)
-		qInfo() << "Displaying" << model()->rowCount() << "items took" << elapsedMs << "ms";
-}
-
-int CFileListView::numRowsVisible() const
+int CFileDetailsView::numRowsVisible() const
 {
 	const auto viewportRect = viewport()->rect();
 	const auto topIndex = indexAt(QPoint{ 10, viewportRect.top() + 1 });
@@ -459,7 +272,7 @@ int CFileListView::numRowsVisible() const
 	return bottomIndex.isValid() ? bottomIndex.row() - topIndex.row() : model()->rowCount() - topIndex.row();
 }
 
-void CFileListView::fitColumnsToWidth(int width)
+void CFileDetailsView::fitColumnsToWidth(int width)
 {
 	float totalShare = 0.0f;
 	for (const float share : _columnLayout.widthShares)
@@ -480,7 +293,7 @@ void CFileListView::fitColumnsToWidth(int width)
 	}
 }
 
-void CFileListView::storeColumnLayoutFromHeader()
+void CFileDetailsView::storeColumnLayoutFromHeader()
 {
 	if (_applyingColumnLayout)
 		return;

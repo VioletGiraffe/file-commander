@@ -1,5 +1,8 @@
 #include "cfilelistinteraction.h"
 
+#include "ifilelistview.h"
+
+
 // Submodule includes
 #include "assert/advanced_assert.h"
 
@@ -10,12 +13,14 @@ DISABLE_COMPILER_WARNINGS
 #include <QItemSelectionModel>
 #include <QKeyEvent>
 #include <QMouseEvent>
+#include <QPointer>
 #include <QTimer>
 RESTORE_COMPILER_WARNINGS
 
 #include <algorithm>
+#include <optional>
 
-void CFileListInteraction::attachView(View& view)
+void CFileListInteraction::attachView(IFileListView& view)
 {
 	assert_r(connect(&view.itemView(), &QAbstractItemView::doubleClicked, this, &CFileListInteraction::onDoubleClicked));
 }
@@ -62,7 +67,7 @@ void CFileListInteraction::onDoubleClicked(const QModelIndex& index)
 }
 
 // For controlling selection
-void CFileListInteraction::mousePressEvent(View& view, QMouseEvent* event, const std::function<void()>& baseHandler)
+void CFileListInteraction::mousePressEvent(IFileListView& view, QMouseEvent* event, const std::function<void()>& baseHandler)
 {
 	QItemSelectionModel* selectionModel = view.itemView().selectionModel();
 	_singleMouseClickValid = !_singleMouseClickValid && event->modifiers() == Qt::NoModifier;
@@ -89,7 +94,7 @@ void CFileListInteraction::mouseMoveEvent(QMouseEvent* event)
 	}
 }
 
-void CFileListInteraction::mouseReleaseEvent(View& view, QMouseEvent* event)
+void CFileListInteraction::mouseReleaseEvent(IFileListView& view, QMouseEvent* event)
 {
 	_selectionBeforeMousePress.clear();
 
@@ -110,13 +115,15 @@ void CFileListInteraction::mouseReleaseEvent(View& view, QMouseEvent* event)
 		if (_currentItemBeforeMouseClick == itemClicked && _singleMouseClickValid && event->modifiers() == Qt::NoModifier)
 		{
 			_singleMouseClickPos = event->pos();
-			QTimer::singleShot(QApplication::doubleClickInterval() + 50, &itemView, [this, &view, &itemView]() {
-				if (_singleMouseClickValid)
-				{
+			QTimer::singleShot(QApplication::doubleClickInterval() + 50, &itemView, [this, &view, &itemView, clickedModel = QPointer{ itemView.model() }]() {
+				if (!_singleMouseClickValid)
+					return;
+
+				// A tab or view switch since the click leaves the clicked item off screen; a view off screen has no model
+				if (clickedModel && itemView.model() == clickedModel)
 					view.editItem(itemView.model()->index(itemView.currentIndex().row(), 0), QAbstractItemView::AllEditTriggers, nullptr);
-					_currentItemBeforeMouseClick = QModelIndex();
-					_singleMouseClickValid = false;
-				}
+				_currentItemBeforeMouseClick = QModelIndex();
+				_singleMouseClickValid = false;
 			});
 		}
 
@@ -139,11 +146,12 @@ void CFileListInteraction::restoreSelectionAfterDrag(QAbstractItemView& view)
 }
 
 // For managing selection and cursor
-void CFileListInteraction::keyPressEvent(View& view, QKeyEvent* event, const std::function<void()>& baseHandler)
+void CFileListInteraction::keyPressEvent(IFileListView& view, QKeyEvent* event, const std::function<void()>& baseHandler)
 {
 	QAbstractItemView& itemView = view.itemView();
 	const int key = event->key();
-	const bool navigationKey = key == Qt::Key_Down || key == Qt::Key_Up || key == Qt::Key_PageDown || key == Qt::Key_PageUp || key == Qt::Key_Home || key == Qt::Key_End;
+	const std::optional<QModelIndex> cursorTarget = view.cursorTarget(key);
+	const bool navigationKey = cursorTarget.has_value();
 
 	if (key == Qt::Key_Control)
 		_currentItemShouldBeSelectedOnMouseClick = true;
@@ -152,7 +160,7 @@ void CFileListInteraction::keyPressEvent(View& view, QKeyEvent* event, const std
 	{
 		if ((event->modifiers() & ~Qt::KeypadModifier & ~Qt::ShiftModifier) == Qt::NoModifier)
 		{
-			moveCursorToItem(itemView, view.cursorTarget(key), (event->modifiers() & Qt::ShiftModifier) != 0);
+			moveCursorToItem(itemView, *cursorTarget, (event->modifiers() & Qt::ShiftModifier) != 0);
 			event->accept();
 			return;
 		}

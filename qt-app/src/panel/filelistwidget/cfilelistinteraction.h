@@ -34,6 +34,7 @@ struct FileListReturnPressOrDoubleClickObserver : FileListViewEventObserver {
 	inline bool fileListReturnPressed() override { return false; }
 };
 
+class IFileListView;
 class QKeyEvent;
 class QMouseEvent;
 
@@ -44,22 +45,8 @@ class CFileListInteraction final : public QObject
 	Q_OBJECT
 
 public:
-	// Implemented by each view of the file list
-	class View
-	{
-	public:
-		[[nodiscard]] virtual QAbstractItemView& itemView() = 0;
-		// Where a navigation key (arrows, Page Up/Down, Home, End) moves the cursor in the view's layout; invalid for nowhere
-		[[nodiscard]] virtual QModelIndex cursorTarget(int key) const = 0;
-		// QAbstractItemView::edit(), which is protected there
-		virtual bool editItem(const QModelIndex& index, QAbstractItemView::EditTrigger trigger, QEvent* event) = 0;
-
-	protected:
-		~View() = default;
-	};
-
 	// Called by each view as it starts passing its events here
-	void attachView(View& view);
+	void attachView(IFileListView& view);
 	void addEventObserver(FileListViewEventObserver* observer);
 
 	// Preserves the item's selection state. invertSelection: also inverts the selection of the rows from the cursor's to index's.
@@ -68,15 +55,15 @@ public:
 	void modelAboutToBeReset();
 
 	// baseHandler: the view's base class handler, run in between
-	void mousePressEvent(View& view, QMouseEvent* event, const std::function<void()>& baseHandler);
+	void mousePressEvent(IFileListView& view, QMouseEvent* event, const std::function<void()>& baseHandler);
 	void mouseMoveEvent(QMouseEvent* event);
 	// For showing the context menu and managing single click actions
-	void mouseReleaseEvent(View& view, QMouseEvent* event);
-	// After the base class's startDrag(), which returns when the drop or cancellation ends the drag.
+	void mouseReleaseEvent(IFileListView& view, QMouseEvent* event);
+	// After the view's drag, which returns when the drop or cancellation ends it.
 	// Leaves the selection as the press found it: the press can select the dragged item, and the release that clears it goes to the drop target.
 	void restoreSelectionAfterDrag(QAbstractItemView& view);
 	// baseHandler: the view's base class handler, run for the keys not handled here
-	void keyPressEvent(View& view, QKeyEvent* event, const std::function<void()>& baseHandler);
+	void keyPressEvent(IFileListView& view, QKeyEvent* event, const std::function<void()>& baseHandler);
 	void keyReleaseEvent(QKeyEvent* event);
 	// After the base class's focusInEvent().
 	// Keep the bottom command buttons' Shift captions in sync across focus changes, when key events aren't delivered here (e. g. while a dialog spawned by a command is open)

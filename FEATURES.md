@@ -31,10 +31,13 @@ Shortcuts are given for Windows and Linux; on macOS, use Cmd in place of Ctrl.
     the root of that drive and `/dir` starts at the root of the current drive.
   - Esc returns from the path editor to the list.
 - The panels refresh automatically when the folder changes on disk. Ctrl+R refreshes manually, including the icons and thumbnails.
-- **Thumbnails**: a tab can show the thumbnails Explorer or Finder shows, 64 to 256 pixels in size. On Linux, the ones
-  the desktop's file manager has made, and the installed thumbnailers make the rest, sandboxed when bubblewrap is
-  installed.
-  Choose the size in View > Thumbnails, or hold Ctrl (Cmd on macOS) and turn the mouse wheel over the list.
+- **Thumbnail view** (Ctrl+F3, Cmd+Option+3 on macOS): the files and folders as tiles that fill the panel's width, each with its thumbnail
+  and its name. Ctrl+F2 (Cmd+Option+2) returns to the details view. Each tab keeps its view.
+- **Thumbnails**: both views can show the thumbnails Explorer or Finder shows, 64 to 256 pixels in size; the details view
+  shows icons unless you choose a size. On Linux, the ones the desktop's file manager has made, and the installed
+  thumbnailers make the rest, sandboxed when bubblewrap is installed.
+  Choose the size in View > Thumbnail size, or hold Ctrl (Cmd on macOS) and turn the mouse wheel over the list. Each view
+  of a tab keeps its own size.
   On Windows and Linux, the thumbnails made for File Commander are saved in the system's thumbnail cache; turn this off in Settings > Interface.
 - The window title shows the folder names of both panels.
 
@@ -47,12 +50,13 @@ Shortcuts are given for Windows and Linux; on macOS, use Cmd in place of Ctrl.
   tabs.
 - A tab's tooltip shows its folder, the number of folders and files in it and their total size.
 - Drag the tabs to reorder them. The tab bar wraps into rows instead of scrolling.
-- Each tab has its own sorting, column layout and name filter. All tabs are restored on the next start.
+- Each tab has its own view, sorting, column layout and name filter. All tabs are restored on the next start.
 
 ## File list
 
-- **Sorting**: click a column title, click again to reverse the order. The View menu has the same commands: Ctrl+F3 name,
-  Ctrl+F4 extension, Ctrl+F5 date, Ctrl+F6 size (Option in place of Ctrl on macOS). Names sort naturally (`file2` before `file10`).
+- **Sorting**: click a column title, click again to reverse the order. The View menu has the same commands, in both views:
+  Alt+Shift+F3 name, Alt+Shift+F4 extension, Alt+Shift+F5 date, Alt+Shift+F6 size (Option+F3 to Option+F6 on macOS).
+  Names sort naturally (`file2` before `file10`).
   Sorting by extension keeps the folders sorted by name.
 - Drag the column titles to resize and reorder the columns.
 - **Name filter** (Ctrl+F): type in the box at the bottom of the list to hide the names that don't match.

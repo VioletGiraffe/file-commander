@@ -218,7 +218,7 @@ constexpr char kArcadeStyleSheet[] = R"(
 	QMenuBar::item { color: @text@; }
 	QMenuBar::item:selected, QMenuBar::item:pressed { background: @accentBg@; color: @accentText@; }
 
-	CFileListView QHeaderView::section { background: @surfaceAlt@; color: @text@; }
+	CFileDetailsView QHeaderView::section { background: @surfaceAlt@; color: @text@; }
 
 	#CMainWindow > #centralwidget > #_commandLinePrompt { color: @cursor@; }
 	CFunctionKeyButton { padding: 5px 8px; }

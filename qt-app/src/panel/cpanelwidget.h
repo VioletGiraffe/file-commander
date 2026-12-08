@@ -1,7 +1,8 @@
 #pragma once
 
+#include "filelistwidget/cfiledetailsview.h"
 #include "filelistwidget/cfilelistinteraction.h"
-#include "filelistwidget/cfilelistview.h"
+#include "filelistwidget/ifilelistview.h"
 #include "iconprovider/ciconprovider.h"
 #include "tabviewstates.h"
 
@@ -65,16 +66,21 @@ public:
 
 	void setFocusToFileList();
 	void focusPathNavigatorWithPathSelected();
-	// The active panel has an accent border; see also CFileListView::setShownAsActivePanel()
+	// The active panel has an accent border; see also IFileListView::setShownAsActivePanel()
 	void setShownAsActivePanel(bool active);
 
-	// Persists every tab's column layout and thumbnail size. Called at shutdown: nothing else writes this store.
+	// Persists every tab's view, column layout and thumbnail sizes. Called at shutdown: nothing else writes this store.
 	void saveTabViewStates() const;
+
+	// The active tab's
+	[[nodiscard]] FileListViewMode viewMode() const;
+	void setViewMode(FileListViewMode mode);
 
 	// The thumbnail sizes offered, in logical pixels, smallest first
 	static constexpr std::array<int, 5> thumbnailSizes{ 64, 96, 128, 192, 256 };
-	// The active tab's; 0 while it shows icons
+	// The active tab's, in its view; 0 while the details view shows icons
 	[[nodiscard]] int thumbnailSize() const;
+	// Requires a size from thumbnailSizes, or 0 in the details view
 	void setThumbnailSize(int size);
 
 	[[nodiscard]] QString currentDirPathNative() const;
@@ -166,6 +172,8 @@ private:
 	[[nodiscard]] QModelIndex takeListedCursorTarget();
 	// Preserves the item's selection state
 	void moveCursorToItem(const QModelIndex& index);
+	[[nodiscard]] std::array<IFileListView*, 2> fileListViews() const;
+	[[nodiscard]] IFileListView& viewFor(FileListViewMode mode) const;
 	// Stores the cursor's item in the core and signals a change of it
 	void recordCurrentItem(const QModelIndex& current);
 	void fillHistory();
@@ -210,10 +218,12 @@ private:
 	struct PanelTab {
 		CFileListModel* model = nullptr;
 		QItemSelectionModel* selectionModel = nullptr;
-		CFileListView::ColumnLayout columnLayout; // Saved while the tab is in the background
+		FileListViewMode viewMode = FileListViewMode::Details;
+		int detailsThumbnailSize = 0, thumbnailViewSize = 0; // The model has the one of viewMode
+		CFileDetailsView::ColumnLayout columnLayout; // Saved while the tab is in the background or in the thumbnail view
 		std::optional<uint64_t> navigationId; // CPanel::navigationId() of the listing in the model; empty while it holds none
 		qulonglong cursorTargetHash = 0; // The item the core designated for the cursor, kept until a listing has it; 0 for none
-		CFileListView::ScrollPosition scrollPosition; // Saved while the tab is in the background
+		IFileListView::ScrollPosition scrollPosition; // Saved while the tab is in the background
 	};
 	// Adds core tab tabId at the end of the tab bar, with its models sorted as the core tab is, without activating it. Returns its position.
 	int appendTab(qulonglong tabId, const TabViewState& viewState);
@@ -223,7 +233,11 @@ private:
 	// Requires a shown tab: initPanel() shows one
 	[[nodiscard]] PanelTab& activeTab();
 	[[nodiscard]] bool displaysTab(Panel p, qulonglong tabId) const; // Filters the per-tab CPanel notifications down to the tab on screen
-	void activateTab(int index);                   // Points the shared view at tab 'index's models, restoring its own column widths, sort, scroll position and filter box
+	void activateTab(int index);                   // Points the tab's view at tab 'index's models, restoring its own column widths, sort, scroll position and filter box
+	// Shows the active tab's models in the view of its mode, and nothing in the other view
+	void showActiveTabInItsView();
+	// The details view's header shows the active tab's sorting
+	void showSortIndicatorOfModel();
 	void saveActiveTabViewState();                 // Stores what activateTab() restores, before the view shows another tab
 	void onTabBarCurrentChanged(int index);
 	void onTabBarCloseRequested(int index);
@@ -240,13 +254,14 @@ private:
 	void closeAllOtherTabs(int index);  // Tab context menu: closes every tab except 'index'
 	void switchToTabByPosition(int position); // Ctrl+1..9: jumps to the tab at this position (no-op if it doesn't exist)
 
-	// Ctrl+wheel: steps through thumbnailSizes, below the smallest of which the tab shows icons
+	// Ctrl+wheel: steps through thumbnailSizes, below the smallest of which the details view shows icons
 	void stepThumbnailSize(int steps);
 	// Requests the row's thumbnail if the row is still on screen after a dwell, so that the rows a scroll passes request nothing
 	void requestThumbnailAfterDwell(qulonglong itemHash);
 
 private:
 	CFileListInteraction            _fileListInteraction;
+	IFileListView                 * _view = nullptr; // The active tab's: the details or the thumbnail view
 	CFileListFilterDialog          * _filterDialog = nullptr;
 	QPointer<CFavoriteLocationsPopup> _favoritesPopup; // See showFavoriteLocationsPopup()
 	Ui::CPanelWidget              * ui = nullptr;
@@ -268,5 +283,5 @@ private:
 	std::unique_ptr<CGlowUnderlay>  _frameGlow;
 	QTimer                        * _oldFrameHoldTimer = nullptr; // Active while the screen shows rows the model no longer holds
 	QTimer                        * _progressPollTimer = nullptr; // Active while a flattened listing or a folder size calculation is in progress
-	CFadingNotice                 * _flattenedListingProgressNotice = nullptr; // Owned by the list
+	CFadingNotice                 * _flattenedListingProgressNotice = nullptr; // Owned by the view stack
 };

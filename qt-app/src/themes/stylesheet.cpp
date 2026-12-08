@@ -205,7 +205,7 @@ constexpr char kPanels[] = R"(
 	CPanelWidget { background: @surface@; border: @panelBorderWidth@px solid @border@; border-radius: @panelRadius@px; }
 	CPanelWidget[activePanel="true"] { border-color: @panelActiveBorder@; background: @activePanelBackground@; }
 
-	CFileListView QHeaderView::section { background: transparent; }
+	CFileDetailsView QHeaderView::section { background: transparent; }
 	#_driveInfoLabel, #_infoLabel { color: @textDim@; }
 	#_infoLabel { padding: 0 @panelPadding@px @panelPadding@px @panelPadding@px; }
 	CBreadcrumbBar > QComboBox { background: @windowBg@; }

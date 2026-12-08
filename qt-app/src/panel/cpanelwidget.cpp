@@ -7,6 +7,7 @@
 #include "fileclipboard.h"
 #include "filecontextmenu.h"
 #include "filelistwidget/cfilelistfilterdialog.h"
+#include "filelistwidget/cfilethumbnailview.h"
 #include "filelistwidget/model/cfilelistmodel.h"
 #include "tabviewstates.h"
 
@@ -70,6 +71,7 @@ DISABLE_COMPILER_WARNINGS
 #include <QShortcut>
 #include <QSizePolicy>
 #include <QSpacerItem>
+#include <QStackedWidget>
 #include <QStyle>
 #include <QTimer>
 #include <QToolTip>
@@ -120,7 +122,9 @@ CPanelWidget::CPanelWidget(QWidget *parent) noexcept :
 	ui(new Ui::CPanelWidget)
 {
 	ui->setupUi(this);
-	ui->_list->setInteraction(_fileListInteraction);
+	_view = ui->_detailsView;
+	for (IFileListView* view : fileListViews())
+		view->setInteraction(_fileListInteraction);
 	setAttribute(Qt::WA_StyledBackground); // A QWidget subclass paints no stylesheet background or border without it
 
 	ui->_infoLabel->clear();
@@ -130,7 +134,7 @@ CPanelWidget::CPanelWidget(QWidget *parent) noexcept :
 		if (const auto message = _controller->switchToVolume(_panelPosition, volumeId))
 			showUserMessage(this, *message);
 
-		ui->_list->setFocus();
+		_view->itemView().setFocus();
 	}));
 	// Looked up on request: the menu and the tooltip show the volume as it is now, not as it was when the button was made
 	assert_r(connect(ui->_driveButtonsWidget, &CDriveBar::volumeContextMenuRequested, this, [this](const uint64_t volumeId) {
@@ -147,9 +151,9 @@ CPanelWidget::CPanelWidget(QWidget *parent) noexcept :
 	ui->_btnToRoot->setIcon(tintedSvgIcon(QSL(":/theme/go_to_root.svg"), dimTextColor));
 
 	assert_r(connect(ui->_breadcrumbBar, &CBreadcrumbBar::pathEntered, this, &CPanelWidget::goToEnteredPath));
-	assert_r(connect(ui->_breadcrumbBar, &CBreadcrumbBar::editingCancelled, this, [this] { ui->_list->setFocus(); }));
+	assert_r(connect(ui->_breadcrumbBar, &CBreadcrumbBar::editingCancelled, this, [this] { _view->itemView().setFocus(); }));
 	assert_r(connect(ui->_breadcrumbBar, &CBreadcrumbBar::goToAncestorRequested, this, [this](const QString& ancestorPath, const QString& childOnPath) {
-		ui->_list->setFocus();
+		_view->itemView().setFocus();
 		// The cursor goes to the folder the path led through, where it still exists
 		if (const CFileSystemObject child{ childOnPath }; child.exists())
 			_controller->goToItem(_panelPosition, child);
@@ -168,10 +172,10 @@ CPanelWidget::CPanelWidget(QWidget *parent) noexcept :
 	new QShortcut(QKeySequence(QSL("Ctrl+D")), this, showFavoritesUnderButton, Qt::WidgetWithChildrenShortcut);
 	assert_r(connect(ui->_btnToRoot, &QToolButton::clicked, this, &CPanelWidget::toRoot));
 
-	_filterDialog = new CFileListFilterDialog(ui->_list);
+	_filterDialog = new CFileListFilterDialog(ui->_viewStack);
 	assert_r(connect(_filterDialog, &CFileListFilterDialog::filterTextEdited, this, &CPanelWidget::filterTextEdited));
 	assert_r(connect(_filterDialog, &CFileListFilterDialog::filterTextConfirmed, this, &CPanelWidget::filterTextConfirmed));
-	ui->_list->installEventFilter(_filterDialog);
+	ui->_viewStack->installEventFilter(_filterDialog);
 
 	_fileListInteraction.addEventObserver(this);
 
@@ -180,7 +184,7 @@ CPanelWidget::CPanelWidget(QWidget *parent) noexcept :
 	_oldFrameHoldTimer->setInterval(100);
 	assert_r(connect(_oldFrameHoldTimer, &QTimer::timeout, this, &CPanelWidget::endOldFrameHold));
 
-	_flattenedListingProgressNotice = new CFadingNotice{ ui->_list };
+	_flattenedListingProgressNotice = new CFadingNotice{ ui->_viewStack };
 	_progressPollTimer = new QTimer{ this };
 	_progressPollTimer->setInterval(250); // The first update waits an interval, so a quick listing shows no notice
 	assert_r(connect(_progressPollTimer, &QTimer::timeout, this, &CPanelWidget::showBackgroundProgress));
@@ -213,8 +217,8 @@ CPanelWidget::~CPanelWidget() noexcept
 	if (_thumbnailProvider)
 		_thumbnailProvider->removeThumbnailsChangedListener(this);
 
-	// The list calls into _fileListInteraction, which is destroyed before QWidget deletes the children
-	delete ui->_list;
+	// The views call into _fileListInteraction, which is destroyed before QWidget deletes the children
+	delete ui->_viewStack;
 	delete ui;
 }
 
@@ -232,7 +236,7 @@ void CPanelWidget::init(CController* controller, CShellOperationRunner& shellOpe
 
 void CPanelWidget::setFocusToFileList()
 {
-	ui->_list->setFocus();
+	_view->itemView().setFocus();
 }
 
 void CPanelWidget::focusPathNavigatorWithPathSelected()
@@ -242,7 +246,8 @@ void CPanelWidget::focusPathNavigatorWithPathSelected()
 
 void CPanelWidget::setShownAsActivePanel(const bool active)
 {
-	ui->_list->setShownAsActivePanel(active);
+	for (IFileListView* view : fileListViews())
+		view->setShownAsActivePanel(active);
 
 	if (property(activePanelProperty).toBool() == active)
 		return;
@@ -293,7 +298,7 @@ void CPanelWidget::paintEvent(QPaintEvent* /*event*/)
 	if (tabsOnFrame)
 	{
 		// Midway between the file list and the drives, from one side's innermost line to the other's
-		const int y = (ui->_list->geometry().bottom() + ui->driveRowLayout->geometry().top()) / 2;
+		const int y = (ui->_viewStack->geometry().bottom() + ui->driveRowLayout->geometry().top()) / 2;
 		const int inset = flatFrameWidth(theme);
 		painter.setPen(palette.borderStrong);
 		painter.drawLine(frame.outerLine.left() + inset, y, frame.outerLine.right() - inset, y);
@@ -323,21 +328,50 @@ int CPanelWidget::thumbnailSize() const
 
 void CPanelWidget::setThumbnailSize(const int size)
 {
+	PanelTab& tab = activeTab();
+	assert_and_return_r(size > 0 || tab.viewMode == FileListViewMode::Details, );
 	if (size == _model->thumbnailSize())
 		return;
 
+	(tab.viewMode == FileListViewMode::Details ? tab.detailsThumbnailSize : tab.thumbnailViewSize) = size;
 	_model->setThumbnailSize(size);
-	ui->_list->setIconSize(viewIconSize(size));
-	ui->_list->scrollTo(ui->_list->currentIndex());
+	QAbstractItemView& view = _view->itemView();
+	view.setIconSize(viewIconSize(size));
+	view.scrollTo(view.currentIndex());
 }
 
 void CPanelWidget::stepThumbnailSize(const int steps)
 {
-	// -1: icons
+	// -1: icons, in the details view only
 	const int current = thumbnailSize();
 	const int position = current == 0 ? -1 : (int)(std::lower_bound(thumbnailSizes.begin(), thumbnailSizes.end(), current) - thumbnailSizes.begin());
-	const int newPosition = std::clamp(position + steps, -1, (int)thumbnailSizes.size() - 1);
+	const int firstPosition = viewMode() == FileListViewMode::Details ? -1 : 0;
+	const int newPosition = std::clamp(position + steps, firstPosition, (int)thumbnailSizes.size() - 1);
 	setThumbnailSize(newPosition < 0 ? 0 : thumbnailSizes[(size_t)newPosition]);
+}
+
+FileListViewMode CPanelWidget::viewMode() const
+{
+	return _tabs[(size_t)_activeTab].viewMode;
+}
+
+void CPanelWidget::setViewMode(const FileListViewMode mode)
+{
+	PanelTab& tab = activeTab();
+	if (tab.viewMode == mode)
+		return;
+
+	const QAbstractItemView& viewOnScreen = _view->itemView();
+	const bool viewHadFocus = viewOnScreen.hasFocus() || viewOnScreen.isAncestorOf(QApplication::focusWidget());
+	saveActiveTabViewState();
+	tab.viewMode = mode;
+	showActiveTabInItsView();
+
+	QAbstractItemView& view = _view->itemView();
+	_view->restoreScrollPosition(std::exchange(tab.scrollPosition, {}));
+	view.scrollTo(view.currentIndex());
+	if (viewHadFocus)
+		view.setFocus();
 }
 
 void CPanelWidget::requestThumbnailAfterDwell(const qulonglong itemHash)
@@ -348,19 +382,22 @@ void CPanelWidget::requestThumbnailAfterDwell(const qulonglong itemHash)
 	QTimer::singleShot(thumbnailDwellMs, this, [this, itemHash] {
 		_rowsInThumbnailDwell.erase(itemHash);
 		// The view is hidden while quick view takes the panel's place
-		const CFileListView* const view = ui->_list;
+		const QAbstractItemView& view = _view->itemView();
 		const QModelIndex index = _model->indexByHash(itemHash);
-		if (view->isVisible() && index.isValid() && view->visualRect(index).intersects(view->viewport()->rect()))
+		if (view.isVisible() && index.isValid() && view.visualRect(index).intersects(view.viewport()->rect()))
 			_model->requestThumbnail(index);
 	});
 }
 
 TabViewState CPanelWidget::viewStateOfTab(int index) const
 {
-	// A tab's stored layout is only refreshed when switching away from it, so for the active one the view's is newer.
+	// A tab's stored layout is only refreshed when switching away from it or from the details view, so for the active one the view's is newer
+	const PanelTab& tab = _tabs[(size_t)index];
 	return TabViewState{
-		.columnLayout = index == _activeTab ? ui->_list->columnLayout() : _tabs[(size_t)index].columnLayout,
-		.thumbnailSize = _tabs[(size_t)index].model->thumbnailSize()
+		.columnLayout = index == _activeTab && tab.viewMode == FileListViewMode::Details ? ui->_detailsView->columnLayout() : tab.columnLayout,
+		.viewMode = tab.viewMode,
+		.detailsThumbnailSize = tab.detailsThumbnailSize,
+		.thumbnailViewSize = tab.thumbnailViewSize
 	};
 }
 
@@ -379,8 +416,11 @@ void CPanelWidget::initPanel(Panel p)
 	assert_r(_panelPosition == Panel::UnknownPanel && _tabs.empty());
 	_panelPosition = p;
 
-	ui->_list->installEventFilter(this);
-	ui->_list->viewport()->installEventFilter(this);
+	for (IFileListView* view : fileListViews())
+	{
+		view->itemView().installEventFilter(this);
+		view->itemView().viewport()->installEventFilter(this);
+	}
 
 	ui->_tabBar->installEventFilter(this); // For the tabs' tooltips, and for the frame, which runs along the strip's bottom
 	assert_r(connect(ui->_tabBar, &CTabStrip::currentChanged, this, &CPanelWidget::onTabBarCurrentChanged));
@@ -430,15 +470,19 @@ int CPanelWidget::appendTab(const qulonglong tabId, const TabViewState& viewStat
 	PanelTab& tab = _tabs.emplace_back();
 	tab.model = new CFileListModel(_iconProvider, {}, this);
 	tab.model->setThumbnailProvider(_thumbnailProvider);
-	tab.model->setThumbnailSize(viewState.thumbnailSize);
+	tab.viewMode = viewState.viewMode;
+	tab.detailsThumbnailSize = viewState.detailsThumbnailSize;
+	tab.thumbnailViewSize = viewState.thumbnailViewSize;
+	tab.model->setThumbnailSize(tab.viewMode == FileListViewMode::Details ? tab.detailsThumbnailSize : tab.thumbnailViewSize);
 	tab.model->setDropHandler([this](const QList<QUrl>& urls, Qt::DropAction action, const QString& destinationPath) {
 		return dropUrls(urls, action, destinationPath);
 	});
 	assert_r(connect(tab.model, &CFileListModel::itemEdited, this, &CPanelWidget::renameItem));
 	assert_r(connect(tab.model, &CFileListModel::thumbnailMissing, this, &CPanelWidget::requestThumbnailAfterDwell));
 	assert_r(connect(tab.model, &QAbstractItemModel::modelAboutToBeReset, &_fileListInteraction, &CFileListInteraction::modelAboutToBeReset));
-	assert_r(connect(tab.model, &CFileListModel::sorted, ui->_list, [this](){
-		ui->_list->scrollTo(ui->_list->currentIndex());
+	assert_r(connect(tab.model, &CFileListModel::sorted, this, [this]() {
+		QAbstractItemView& view = _view->itemView();
+		view.scrollTo(view.currentIndex());
 	}));
 	// Only the model on screen is sorted by the header
 	assert_r(connect(tab.model, &CFileListModel::sorted, this, [this, model = tab.model, tabId]() {
@@ -472,19 +516,7 @@ void CPanelWidget::activateTab(int index)
 	PanelTab& tab = _tabs[(size_t)index];
 	_model = tab.model;
 	_selectionModel = tab.selectionModel;
-
-	// setModel() sorts the new model by the header's sort indicator (a direct call, not a signal): the indicator must hold this tab's sort first.
-	// Signals blocked: the indicator change would re-sort the model still attached.
-	QHeaderView* header = ui->_list->header();
-	{
-		const QSignalBlocker blocker(header);
-		header->setSortIndicator(_model->sortColumn(), _model->sortOrder());
-	}
-
-	ui->_list->setModel(_model);
-	ui->_list->setSelectionModel(_selectionModel);
-	ui->_list->applyColumnLayout(tab.columnLayout);
-	ui->_list->setIconSize(viewIconSize(_model->thumbnailSize()));
+	showActiveTabInItsView();
 
 	// The filter box is shared by the tabs: it shows only while this tab has a filter.
 	// Without one, the box keeps its last text for showFilterEditor() to offer again.
@@ -496,8 +528,8 @@ void CPanelWidget::activateTab(int index)
 	// Show the now-active panel's contents immediately (the CPanel may also refresh asynchronously on activation).
 	fillFromPanel(refreshCauseOther);
 	// setModel() left another tab's scroll position, which a refresh keeps
-	if (!ui->_list->restoreScrollPosition(std::exchange(tab.scrollPosition, {})))
-		ui->_list->scrollTo(ui->_list->currentIndex());
+	if (!_view->restoreScrollPosition(std::exchange(tab.scrollPosition, {})))
+		_view->itemView().scrollTo(_view->itemView().currentIndex());
 
 	emit activeTabChanged();
 }
@@ -508,8 +540,78 @@ void CPanelWidget::saveActiveTabViewState()
 		return;
 
 	PanelTab& tab = activeTab();
-	tab.columnLayout = ui->_list->columnLayout();
-	tab.scrollPosition = ui->_list->scrollPosition();
+	if (tab.viewMode == FileListViewMode::Details)
+		tab.columnLayout = ui->_detailsView->columnLayout();
+	tab.scrollPosition = _view->scrollPosition();
+}
+
+// setModel() gives the view, and a tree view's header, selection models that nothing deletes
+static void deleteUnusedSelectionModels(QAbstractItemView& view)
+{
+	QList<QAbstractItemView*> views = view.findChildren<QAbstractItemView*>();
+	views.push_back(&view);
+	for (QItemSelectionModel* const selectionModel : view.findChildren<QItemSelectionModel*>())
+	{
+		if (std::none_of(views.cbegin(), views.cend(), [selectionModel](const QAbstractItemView* user) { return user->selectionModel() == selectionModel; }))
+			delete selectionModel;
+	}
+}
+
+void CPanelWidget::showActiveTabInItsView()
+{
+	// A model change closes the rename editor, and the focus in a closing editor would leave the panel
+	if (QAbstractItemView& viewOnScreen = _view->itemView(); viewOnScreen.isAncestorOf(QApplication::focusWidget()))
+		viewOnScreen.setFocus();
+
+	const PanelTab& tab = activeTab();
+	const bool details = tab.viewMode == FileListViewMode::Details;
+	_model->setThumbnailSize(details ? tab.detailsThumbnailSize : tab.thumbnailViewSize);
+
+	IFileListView& view = viewFor(tab.viewMode);
+	QAbstractItemView& itemView = view.itemView();
+	// A view off screen would follow every change of the model
+	if (QAbstractItemView& otherView = viewFor(details ? FileListViewMode::Thumbnails : FileListViewMode::Details).itemView(); otherView.model())
+	{
+		otherView.setModel(nullptr);
+		deleteUnusedSelectionModels(otherView);
+	}
+
+	// setModel() sorts the new model by the header's sort indicator (a direct call, not a signal): the indicator must hold this tab's sort first
+	if (details)
+		showSortIndicatorOfModel();
+
+	itemView.setModel(_model);
+	itemView.setSelectionModel(_selectionModel);
+	deleteUnusedSelectionModels(itemView);
+
+	if (details)
+		ui->_detailsView->applyColumnLayout(tab.columnLayout);
+	itemView.setIconSize(viewIconSize(_model->thumbnailSize()));
+
+	_view = &view;
+	ui->_viewStack->setCurrentWidget(&itemView);
+	ui->_viewStack->setFocusProxy(&itemView); // For the filter box, which gives the focus back to its parent
+	// The switch raised the view over them
+	_filterDialog->raise();
+	_flattenedListingProgressNotice->raise();
+}
+
+void CPanelWidget::showSortIndicatorOfModel()
+{
+	// Signals blocked: the indicator change would sort the model again
+	QHeaderView* header = ui->_detailsView->header();
+	const QSignalBlocker blocker(header);
+	header->setSortIndicator(_model->sortColumn(), _model->sortOrder());
+}
+
+std::array<IFileListView*, 2> CPanelWidget::fileListViews() const
+{
+	return { ui->_detailsView, ui->_thumbnailView };
+}
+
+IFileListView& CPanelWidget::viewFor(const FileListViewMode mode) const
+{
+	return mode == FileListViewMode::Details ? static_cast<IFileListView&>(*ui->_detailsView) : *ui->_thumbnailView;
 }
 
 void CPanelWidget::createNewTab()
@@ -775,9 +877,9 @@ bool CPanelWidget::fillFromList(FileListRefreshCause operation, const PanelConte
 		// A change that is not full describes the current view's listing: the model holds it when the navigation ids match
 		if (!change.full && tab.navigationId == panel.navigationId())
 		{
-			const CFileListView::ScrollPosition scrollPosition = ui->_list->scrollPosition();
+			const IFileListView::ScrollPosition scrollPosition = _view->scrollPosition();
 			_model->applyChanges(change.upserted, change.removedHashes);
-			ui->_list->restoreScrollPosition(scrollPosition);
+			_view->restoreScrollPosition(scrollPosition);
 			modelReset = false;
 		}
 		else
@@ -792,9 +894,9 @@ bool CPanelWidget::fillFromList(FileListRefreshCause operation, const PanelConte
 
 			if (refresh)
 			{
-				const CFileListView::ScrollPosition scrollPosition = ui->_list->scrollPosition();
+				const IFileListView::ScrollPosition scrollPosition = _view->scrollPosition();
 				modelReset = !_model->updateRows(std::move(listing.items));
-				ui->_list->restoreScrollPosition(scrollPosition);
+				_view->restoreScrollPosition(scrollPosition);
 			}
 			else
 				_model->setRows(std::move(listing.items), std::move(listing.folder));
@@ -876,7 +978,7 @@ void CPanelWidget::fillFromPanel(FileListRefreshCause operation, const PanelCont
 
 	// Only a reset is sure to repaint the list
 	if (modelReset)
-		ui->_list->logTimeToNextPaint(fillStart);
+		_view->logTimeToNextPaint(fillStart);
 }
 
 void CPanelWidget::endOldFrameHold()
@@ -897,7 +999,7 @@ void CPanelWidget::showBackgroundProgress()
 	if (filesFound)
 	{
 		_flattenedListingProgressNotice->showMessage(tr("Collecting files: %1 found").arg(QLocale{}.toString((qulonglong)*filesFound)),
-			ui->_list->viewport()->geometry(), CFadingNotice::Duration::UntilHidden);
+			_view->itemView().viewport()->geometry(), CFadingNotice::Duration::UntilHidden);
 	}
 	else
 		_flattenedListingProgressNotice->hide();
@@ -1043,7 +1145,7 @@ void CPanelWidget::onCurrentItemChanged(Panel p, qulonglong tabId, const QString
 	if (!displaysTab(p, tabId))
 		return;
 
-	if (ui->_list->editingInProgress())
+	if (_view->editingInProgress())
 		return; // Can't move cursor while editing is in progress, it crashes inside Qt
 
 	// Queued, so the tab may have navigated away from the folder this item belongs to
@@ -1141,7 +1243,7 @@ void CPanelWidget::filterTextEdited(const QString& filterText)
 void CPanelWidget::filterTextConfirmed(const QString& filterText)
 {
 	filterTextEdited(filterText);
-	ui->_list->setFocus();
+	_view->itemView().setFocus();
 }
 
 void CPanelWidget::copySelectionToClipboard()
@@ -1199,7 +1301,7 @@ void CPanelWidget::pasteSelectionFromClipboard(bool specialPaste)
 
 void CPanelWidget::goToEnteredPath(const QString& path)
 {
-	ui->_list->setFocus();
+	_view->itemView().setFocus();
 	if (const auto message = _controller->goToTypedPath(_panelPosition, path))
 		showUserMessage(this, *message);
 }
@@ -1237,7 +1339,7 @@ void CPanelWidget::fillFolderMenu(QMenu* menu, const QString& folderPath)
 	const auto addFolderItem = [this, menu](const QString& text, const QString& path) {
 		QAction* const action = menu->addAction(text);
 		assert_r(connect(action, &QAction::triggered, this, [this, path] {
-			ui->_list->setFocus();
+			_view->itemView().setFocus();
 			_controller->setPath(_panelPosition, path, refreshCauseOther);
 		}));
 	};
@@ -1364,12 +1466,13 @@ bool CPanelWidget::dropUrls(const QList<QUrl>& urls, Qt::DropAction action, cons
 
 bool CPanelWidget::eventFilter(QObject * object, QEvent * e)
 {
-	if (object == ui->_list && e->type() == QEvent::ContextMenu)
+	QAbstractItemView& view = _view->itemView();
+	if (object == &view && e->type() == QEvent::ContextMenu)
 	{
 		showContextMenuForItems();
 		return true;
 	}
-	else if(object == ui->_list->viewport() && e->type() == QEvent::Wheel)
+	else if(object == view.viewport() && e->type() == QEvent::Wheel)
 	{
 		const auto* wEvent = static_cast<QWheelEvent*>(e);
 		if (wEvent->modifiers() == Qt::ShiftModifier)
@@ -1395,11 +1498,11 @@ bool CPanelWidget::eventFilter(QObject * object, QEvent * e)
 			return true;
 		}
 	}
-	else if (object == ui->_list->viewport() && e->type() == QEvent::ToolTip)
+	else if (object == view.viewport() && e->type() == QEvent::ToolTip)
 	{
 		// Not the model's ToolTipRole: the model stays independent of the OS shell
 		const auto* helpEvent = static_cast<QHelpEvent*>(e);
-		const QModelIndex index = ui->_list->indexAt(helpEvent->pos());
+		const QModelIndex index = view.indexAt(helpEvent->pos());
 		if (!index.isValid())
 		{
 			QToolTip::hideText();
@@ -1408,10 +1511,10 @@ bool CPanelWidget::eventFilter(QObject * object, QEvent * e)
 
 		const CFileSystemObject& row = _model->rowAt(index);
 		const QString toolTip = row.fullName() % "\n\n" % QString::fromStdWString(OsShell::toolTip(row.fullAbsolutePath().toStdWString()));
-		QToolTip::showText(helpEvent->globalPos(), toolTip, ui->_list->viewport(), ui->_list->visualRect(index));
+		QToolTip::showText(helpEvent->globalPos(), toolTip, view.viewport(), view.visualRect(index));
 		return true;
 	}
-	else if (object == ui->_list->viewport() && e->type() == QEvent::MouseButtonPress)
+	else if (object == view.viewport() && e->type() == QEvent::MouseButtonPress)
 	{
 		const auto* mouseEvent = static_cast<QMouseEvent*>(e);
 		if (mouseEvent->button() == Qt::BackButton)
@@ -1502,7 +1605,7 @@ CFileListInteraction& CPanelWidget::fileListInteraction()
 
 void CPanelWidget::moveCursorToItem(const QModelIndex& index)
 {
-	_fileListInteraction.moveCursorToItem(*ui->_list, index);
+	_fileListInteraction.moveCursorToItem(_view->itemView(), index);
 }
 
 QAbstractItemModel * CPanelWidget::model() const
@@ -1544,7 +1647,9 @@ void CPanelWidget::sortBy(const FileListSortField field)
 {
 	const int column = columnOf(field);
 	const Qt::SortOrder order = _model->sortColumn() == column && _model->sortOrder() == Qt::AscendingOrder ? Qt::DescendingOrder : Qt::AscendingOrder;
-	ui->_list->sortByColumn(column, order);
+	_model->sort(column, order);
+	if (viewMode() == FileListViewMode::Details)
+		showSortIndicatorOfModel();
 }
 
 void CPanelWidget::copySelectedItemsPathsToClipboard() const
@@ -1556,7 +1661,7 @@ void CPanelWidget::copySelectedItemsPathsToClipboard() const
 void CPanelWidget::onSettingsChanged()
 {
 	setFileListFontFromSettings();
-	ui->_list->setColumnSeparatorsShown(QSettings{}.value(KEY_INTERFACE_SHOW_COLUMN_SEPARATORS, INTERFACE_SHOW_COLUMN_SEPARATORS_DEFAULT).toBool());
+	ui->_detailsView->setColumnSeparatorsShown(QSettings{}.value(KEY_INTERFACE_SHOW_COLUMN_SEPARATORS, INTERFACE_SHOW_COLUMN_SEPARATORS_DEFAULT).toBool());
 }
 
 void CPanelWidget::setFileListFontFromSettings()
@@ -1564,7 +1669,8 @@ void CPanelWidget::setFileListFontFromSettings()
 	QFont font = fileListFont();
 	if (const std::optional<int> size = tabletModeFontPointSize())
 		font.setPointSize(*size);
-	ui->_list->setFont(font);
+	for (IFileListView* view : fileListViews())
+		view->itemView().setFont(font);
 }
 
 void CPanelWidget::applyTheme()
@@ -1595,7 +1701,8 @@ void CPanelWidget::applyTheme()
 
 	FileListLook look = theme.fileList;
 	look.cursorGlowRadius = theme.metrics.glowRadius;
-	ui->_list->setLook(look);
+	for (IFileListView* view : fileListViews())
+		view->setLook(look);
 	// A stylesheet change restores the font each widget had when first polished
 	setFileListFontFromSettings();
 	updateFrame();
@@ -1618,7 +1725,7 @@ void CPanelWidget::arrangeRows(const PanelLayout layout)
 {
 	QBoxLayout& rows = *ui->verticalLayout;
 	QLayoutItem* const drives = ui->driveRowLayout, * const path = ui->pathRowLayout, * const tabs = ui->tabRowLayout;
-	QLayoutItem* const list = rows.itemAt(rows.indexOf(ui->_list)), * const info = rows.itemAt(rows.indexOf(ui->_infoLabel));
+	QLayoutItem* const list = rows.itemAt(rows.indexOf(ui->_viewStack)), * const info = rows.itemAt(rows.indexOf(ui->_infoLabel));
 	assert_and_return_r(list && info, );
 
 	using Order = std::array<QLayoutItem*, 5>;

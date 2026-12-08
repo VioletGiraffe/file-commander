@@ -18,10 +18,10 @@ duplicate tabs may show the same location.
 
 ## UI invariant
 
-`CPanelWidget` has one shared view and one model and selection model per tab. A model holds a copy of its rows,
-refilled only while its tab is on screen. Activation swaps the models and restores their column layout; background
-notifications cannot touch them. Each tab's `CPanel` holds its sorting, name filter and selection; the model and
-the selection model show copies. The side's one filter box is shown whenever the active tab is filtered.
+`CPanelWidget` has two views shared by its tabs, details and thumbnails, and one model and selection model per tab.
+A model holds a copy of its rows, refilled only while its tab is on screen. Activation shows the models in the tab's
+view and restores their column layout; background notifications cannot touch them. Each tab's `CPanel` holds its
+sorting, name filter and selection; the model and the selection model show copies. The side's one filter box is shown whenever the active tab is filtered.
 
 The terminal UI's `CTuiPanel` keeps no state per tab: switching refills its one list from the active tab's `CPanel`,
 and its filter line follows the same rule as the Qt filter box.
@@ -36,7 +36,7 @@ while it was inactive.
 
 `CController` persists one entry per tab -- id, path, cursor hash, sorting -- plus the active position, including
 migration from legacy single-path settings. Its stack of each side's recently closed tab folders is not persisted.
-`CPanelWidget` persists each tab's column layout and thumbnail size against those ids. See [persistence.md](persistence.md) for save
+`CPanelWidget` persists each tab's view, column layout and thumbnail sizes against those ids. See [persistence.md](persistence.md) for save
 timing and history scope.
 
 When changing tab creation, activation, close, or reorder, verify stable-ID mapping, core/UI ordering, active-model

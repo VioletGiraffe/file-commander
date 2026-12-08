@@ -50,13 +50,13 @@ static QString commaSeparated(const std::array<T, NumberOfColumns>& values)
 }
 
 // Parses the two fields saveTabViewStates() writes for a layout. Empty if they don't hold a valid layout.
-static std::optional<CFileListView::ColumnLayout> parseColumnLayout(const QString& widthShares, const QString& visualOrder)
+static std::optional<CFileDetailsView::ColumnLayout> parseColumnLayout(const QString& widthShares, const QString& visualOrder)
 {
 	const QStringList shareFields = widthShares.split(','), orderFields = visualOrder.split(',');
 	if (shareFields.size() != NumberOfColumns || orderFields.size() != NumberOfColumns)
 		return {};
 
-	CFileListView::ColumnLayout layout;
+	CFileDetailsView::ColumnLayout layout;
 	std::array<bool, NumberOfColumns> columnPlaced{};
 	float totalShare = 0.0f;
 	for (int i = 0; i < NumberOfColumns; ++i)
@@ -87,9 +87,10 @@ TabViewStates loadTabViewStates(const Panel side)
 	states.reserve((size_t)records.size());
 	for (const QString& record : records)
 	{
-		// id, column widths, column order, and the thumbnail size where it is not 0
+		// id, column widths, column order; then, where they differ from the defaults, the details view's thumbnail size, the view and
+		// the thumbnail view's size
 		const QStringList fields = record.split('|');
-		if (fields.size() != 3 && fields.size() != 4)
+		if (fields.size() != 3 && fields.size() != 4 && fields.size() != 6)
 			continue; // Written by another version of this format
 
 		bool idParsed = false;
@@ -98,12 +99,23 @@ TabViewStates loadTabViewStates(const Panel side)
 			continue;
 
 		TabViewState state;
-		if (fields.size() == 4)
+		if (fields.size() >= 4)
 		{
 			bool sizeParsed = false;
-			state.thumbnailSize = fields[3].toInt(&sizeParsed);
-			if (!sizeParsed || state.thumbnailSize < 0)
+			state.detailsThumbnailSize = fields[3].toInt(&sizeParsed);
+			if (!sizeParsed || state.detailsThumbnailSize < 0)
 				continue;
+		}
+
+		if (fields.size() == 6)
+		{
+			bool modeParsed = false, sizeParsed = false;
+			const int mode = fields[4].toInt(&modeParsed);
+			state.thumbnailViewSize = fields[5].toInt(&sizeParsed);
+			if (!modeParsed || (mode != (int)FileListViewMode::Details && mode != (int)FileListViewMode::Thumbnails) || !sizeParsed || state.thumbnailViewSize <= 0)
+				continue;
+
+			state.viewMode = (FileListViewMode)mode;
 		}
 
 		const auto columnLayout = parseColumnLayout(fields[1], fields[2]);
@@ -125,9 +137,13 @@ void saveTabViewStates(const Panel side, const TabViewStates& states)
 	{
 		// Every field is numbers and commas, which can't contain the separator, so no escaping is needed.
 		QString record = QString::number(tabId) + '|' + commaSeparated(state.columnLayout.widthShares) + '|' + commaSeparated(state.columnLayout.visualOrder);
-		// Only where it is set: a version that reads 3 fields keeps the other tabs' layouts
-		if (state.thumbnailSize != 0)
-			record += '|' + QString::number(state.thumbnailSize);
+		// Only where they differ from the defaults: a version that reads fewer fields keeps the other tabs' layouts
+		const TabViewState defaults;
+		const bool thumbnailViewStateSet = state.viewMode != defaults.viewMode || state.thumbnailViewSize != defaults.thumbnailViewSize;
+		if (state.detailsThumbnailSize != defaults.detailsThumbnailSize || thumbnailViewStateSet)
+			record += '|' + QString::number(state.detailsThumbnailSize);
+		if (thumbnailViewStateSet)
+			record += '|' + QString::number((int)state.viewMode) + '|' + QString::number(state.thumbnailViewSize);
 
 		records.push_back(std::move(record));
 	}
@@ -145,7 +161,7 @@ LegacySideHeaderState loadLegacySideHeaderState(const Panel side)
 	if (!header.restoreState(QSettings{}.value(legacyHeaderStateKey(side)).toByteArray()))
 		return state;
 
-	if (const auto columnLayout = CFileListView::columnLayoutOf(header))
+	if (const auto columnLayout = CFileDetailsView::columnLayoutOf(header))
 		state.columnLayout = *columnLayout;
 
 	// The sort indicator is the only record of how the side was sorted

@@ -52,13 +52,16 @@ SOURCES += \
 	src/panel/tabviewstates.cpp \
 	src/panel/filelistwidget/model/cfilelistmodel.cpp \
 	src/panel/filelistwidget/cfilelistinteraction.cpp \
-	src/panel/filelistwidget/cfilelistview.cpp \
+	src/panel/filelistwidget/cfiledetailsview.cpp \
+	src/panel/filelistwidget/cfilelistviewbase.cpp \
+	src/panel/filelistwidget/cfilethumbnailview.cpp \
 	src/panel/filelistwidget/filelistlook.cpp \
 	src/settings/csettingspageinterface.cpp \
 	src/settings/csettingspageedit.cpp \
 	src/settings/csettingspageother.cpp \
 	src/panel/filelistwidget/delegate/cfilelistdelegatebase.cpp \
-	src/panel/filelistwidget/delegate/cfilelistitemdelegate.cpp \
+	src/panel/filelistwidget/delegate/cfiledetailsdelegate.cpp \
+	src/panel/filelistwidget/delegate/cfilethumbnaildelegate.cpp \
 	src/progressdialogs/cfileoperationconfirmationprompt.cpp \
 	src/progressdialogs/waitwithprogressdialog.cpp \
 	src/settings/csettingspageoperations.cpp \
@@ -99,13 +102,17 @@ HEADERS += \
 	src/panel/filelistwidget/model/cfilelistmodel.h \
 	src/panel/columns.h \
 	src/panel/filelistwidget/cfilelistinteraction.h \
-	src/panel/filelistwidget/cfilelistview.h \
+	src/panel/filelistwidget/cfiledetailsview.h \
+	src/panel/filelistwidget/cfilelistviewbase.h \
+	src/panel/filelistwidget/cfilethumbnailview.h \
+	src/panel/filelistwidget/ifilelistview.h \
 	src/panel/filelistwidget/filelistlook.h \
 	src/settings/csettingspageinterface.h \
 	src/settings/csettingspageedit.h \
 	src/settings/csettingspageother.h \
 	src/panel/filelistwidget/delegate/cfilelistdelegatebase.h \
-	src/panel/filelistwidget/delegate/cfilelistitemdelegate.h \
+	src/panel/filelistwidget/delegate/cfiledetailsdelegate.h \
+	src/panel/filelistwidget/delegate/cfilethumbnaildelegate.h \
 	src/progressdialogs/cfileoperationconfirmationprompt.h \
 	src/progressdialogs/waitwithprogressdialog.h \
 	src/settings/csettingspageoperations.h \
