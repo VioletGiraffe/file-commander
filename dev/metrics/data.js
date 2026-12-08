@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796745156257,
+  "lastUpdate": 1796753360804,
   "repoUrl": "https://github.com/VioletGiraffe/file-commander",
   "entries": {
     "File Commander metrics": [
@@ -44643,6 +44643,95 @@ window.BENCHMARK_DATA = {
           {
             "name": "Section .reloc",
             "value": 17.5,
+            "unit": "KB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "committer": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "distinct": true,
+          "id": "7326ebbb49ebb5b685decfd5d0ce4a6b2dce2589",
+          "message": "GUI tests run under Fusion, the application's style, instead of the platform style",
+          "timestamp": "2026-12-08T19:55:33+02:00",
+          "tree_id": "3d84028103176b70c9e901034e98e943c353d5ed",
+          "url": "https://github.com/VioletGiraffe/file-commander/commit/7326ebbb49ebb5b685decfd5d0ce4a6b2dce2589"
+        },
+        "date": 1796753357017,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Lines of code (app)",
+            "value": 31183,
+            "unit": "LOC"
+          },
+          {
+            "name": "Lines of code (libs)",
+            "value": 42397,
+            "unit": "LOC"
+          },
+          {
+            "name": "FileCommander.exe size",
+            "value": 3668.5,
+            "unit": "KB"
+          },
+          {
+            "name": "fcterm.exe size",
+            "value": 1290,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_imageviewer.dll size",
+            "value": 3499.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_textviewer.dll size",
+            "value": 1967.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_csvviewer.dll size",
+            "value": 361,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rdata",
+            "value": 1811,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .text",
+            "value": 1634.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .pdata",
+            "value": 78,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rsrc",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .data",
+            "value": 52,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .reloc",
+            "value": 18,
             "unit": "KB"
           }
         ]
