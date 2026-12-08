@@ -12,8 +12,8 @@ DISABLE_COMPILER_WARNINGS
 #include <QTreeView>
 RESTORE_COMPILER_WARNINGS
 
-#include <chrono>
-#include <optional>
+#include <functional>
+#include <vector>
 
 class CFileListDelegateBase;
 class QFocusEvent;
@@ -35,7 +35,7 @@ public:
 	[[nodiscard]] bool editingInProgress() const override;
 	[[nodiscard]] ScrollPosition scrollPosition() const override;
 	bool restoreScrollPosition(const ScrollPosition& position) override;
-	void logTimeToNextPaint(std::chrono::steady_clock::time_point start) override;
+	void callAfterNextPaint(std::function<void()> callback) override;
 	// Changes the items' geometry: lays the items out again
 	void setLook(const FileListLook& look) override;
 	void setShownAsActivePanel(bool active) override;
@@ -76,7 +76,7 @@ private:
 
 private:
 	CFileListInteraction* _interaction = nullptr;
-	std::optional<std::chrono::steady_clock::time_point> _timeToNextPaintStart;
+	std::vector<std::function<void()>> _afterNextPaint;
 	bool _shownAsActivePanel = false;
 };
 

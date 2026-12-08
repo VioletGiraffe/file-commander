@@ -260,6 +260,8 @@ private:
 	void stepThumbnailSize(int steps);
 	// Requests the item's thumbnail if the item is still on screen after a dwell, so that the items a scroll passes request nothing
 	void requestThumbnailAfterDwell(qulonglong itemHash);
+	// For a list shown anew, which no scroll passes: no dwell until the view's next paint ends. Drops the dwells in progress.
+	void skipThumbnailDwellUntilNextPaint();
 	// Requests the thumbnails of the items still on screen whose dwell is over
 	void requestDwelledThumbnails();
 
@@ -290,6 +292,7 @@ private:
 	std::deque<ThumbnailDwell>      _thumbnailDwells; // In the order they end
 	ankerl::unordered_dense::set<qulonglong, identity_hash> _itemsInThumbnailDwell; // By item hash
 	QTimer                        * _thumbnailDwellTimer = nullptr; // One for all the dwells: a timer per item exhausts Windows' precise timers
+	bool                            _thumbnailDwellSkipped = false; // See skipThumbnailDwellUntilNextPaint()
 	std::unique_ptr<CGlowUnderlay>  _frameGlow;
 	QTimer                        * _oldFrameHoldTimer = nullptr; // Active while the screen shows rows the model no longer holds
 	QTimer                        * _progressPollTimer = nullptr; // Active while a flattened listing or a folder size calculation is in progress

@@ -77,6 +77,7 @@ Every tab owns a `PanelTab` with its model, selection model, view mode, a thumbn
 the widget's unqualified model pointers alias the active tab's. The model holds the thumbnail size of the tab's view, and
 activation sets the view's icon size from it. Painting only reads the thumbnail cache: an item shown without its
 thumbnail requests it if the panel still shows the item 150 ms later, so the items a scroll passes request nothing.
+The first paint of a list shown anew (another folder, a tab or view switch) requests its missing thumbnails at once.
 
 The tab bar, UI vector, and core tab list remain position-aligned, but cross-layer calls use the stable ID stored in
 tab data. Positions must be resolved again immediately before close or reorder operations.

@@ -9,7 +9,7 @@ DISABLE_COMPILER_WARNINGS
 #include <QPersistentModelIndex>
 RESTORE_COMPILER_WARNINGS
 
-#include <chrono>
+#include <functional>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -40,8 +40,8 @@ public:
 	// Scrolls the first of the items that is still in the model back to where it was on screen. False if none is: a model reset leaves none.
 	virtual bool restoreScrollPosition(const ScrollPosition& position) = 0;
 
-	// Logs the time from start to the end of the next paint if it reaches 100 ms
-	virtual void logTimeToNextPaint(std::chrono::steady_clock::time_point start) = 0;
+	// Runs the callback once, at the end of the view's next paint
+	virtual void callAfterNextPaint(std::function<void()> callback) = 0;
 
 	// The shape of the items
 	virtual void setLook(const FileListLook& look) = 0;

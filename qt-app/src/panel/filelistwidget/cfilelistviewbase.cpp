@@ -10,7 +10,6 @@
 
 
 DISABLE_COMPILER_WARNINGS
-#include <QDebug>
 #include <QPaintEvent>
 #include <QPainter>
 #include <QPainterPath>
@@ -99,9 +98,9 @@ bool CFileListViewBase<QtView>::restoreScrollPosition(const ScrollPosition& posi
 }
 
 template <class QtView>
-void CFileListViewBase<QtView>::logTimeToNextPaint(const std::chrono::steady_clock::time_point start)
+void CFileListViewBase<QtView>::callAfterNextPaint(std::function<void()> callback)
 {
-	_timeToNextPaintStart = start;
+	_afterNextPaint.push_back(std::move(callback));
 }
 
 template <class QtView>
@@ -261,13 +260,8 @@ void CFileListViewBase<QtView>::paintEvent(QPaintEvent* event)
 	QtView::paintEvent(event);
 	paintCursorGlow();
 
-	if (!_timeToNextPaintStart)
-		return;
-
-	const auto start = *std::exchange(_timeToNextPaintStart, std::nullopt);
-	const auto elapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
-	if (elapsedMs >= 100)
-		qInfo() << "Displaying" << this->model()->rowCount() << "items took" << elapsedMs << "ms";
+	for (const std::function<void()>& callback : std::exchange(_afterNextPaint, {}))
+		callback();
 }
 
 template class CFileListViewBase<QTreeView>;

@@ -384,9 +384,21 @@ void CPanelWidget::requestThumbnailAfterDwell(const qulonglong itemHash)
 	if (!_itemsInThumbnailDwell.insert(itemHash).second)
 		return;
 
-	_thumbnailDwells.push_back({ itemHash, std::chrono::steady_clock::now() + thumbnailDwell });
+	const std::chrono::milliseconds dwell = _thumbnailDwellSkipped ? std::chrono::milliseconds{ 0 } : thumbnailDwell;
+	_thumbnailDwells.push_back({ itemHash, std::chrono::steady_clock::now() + dwell });
 	if (!_thumbnailDwellTimer->isActive())
-		_thumbnailDwellTimer->start(thumbnailDwell);
+		_thumbnailDwellTimer->start(dwell);
+}
+
+void CPanelWidget::skipThumbnailDwellUntilNextPaint()
+{
+	// Zero dwells queued behind longer ones in progress would break the order of _thumbnailDwells
+	_thumbnailDwells.clear();
+	_itemsInThumbnailDwell.clear();
+	_thumbnailDwellTimer->stop();
+
+	_thumbnailDwellSkipped = true;
+	_view->callAfterNextPaint([this] { _thumbnailDwellSkipped = false; });
 }
 
 void CPanelWidget::requestDwelledThumbnails()
@@ -615,6 +627,8 @@ void CPanelWidget::showActiveTabInItsView()
 	// The switch raised the view over them
 	_filterDialog->raise();
 	_flattenedListingProgressNotice->raise();
+
+	skipThumbnailDwellUntilNextPaint();
 }
 
 void CPanelWidget::showSortIndicatorOfModel()
@@ -999,7 +1013,14 @@ void CPanelWidget::fillFromPanel(FileListRefreshCause operation, const PanelCont
 
 	// Only a reset is sure to repaint the list
 	if (modelReset)
-		_view->logTimeToNextPaint(fillStart);
+	{
+		skipThumbnailDwellUntilNextPaint();
+		_view->callAfterNextPaint([&view = _view->itemView(), fillStart] {
+			const auto elapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - fillStart).count();
+			if (elapsedMs >= 100)
+				qInfo() << "Displaying" << view.model()->rowCount() << "items took" << elapsedMs << "ms";
+		});
+	}
 }
 
 void CPanelWidget::endOldFrameHold()
