@@ -57,6 +57,9 @@ invalidates the reason given.
 - On Windows, a media eject can freeze the UI once, for up to about 1 s: the watch's reopen after the unlock runs in
   `read_events()` on the UI thread and waits for the empty volume to mount again. Measured on a USB card reader with the
   `[media_eject]` probe in thin_io's tests: 0.55 s and 1.0 s in 2 of 6 runs, under 50 ms in the others.
+- On Windows, a lock of a watched volume from the thread that made the watch or reads its events is refused after
+  60 s (thin_io `directory_watcher`). The app locks no volume itself, and Explorer's Eject command, which the app runs on
+  the UI thread, returned in 2 ms (measured): its lock runs elsewhere.
 - On Windows, the watched folder and its parent share one eject state (`onVolumeEvent()`), also where they lie on
   different volumes, such as a folder that is a mount point. An eject on either volume pauses the whole watch, which then
   resumes with an overflow: one extra listing. The removal of the parent's device stops the watch, but the folder's path
