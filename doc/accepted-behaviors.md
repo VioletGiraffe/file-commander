@@ -57,6 +57,18 @@ invalidates the reason given.
 - On Windows, a media eject can freeze the UI once, for up to about 1 s: the watch's reopen after the unlock runs in
   `read_events()` on the UI thread and waits for the empty volume to mount again. Measured on a USB card reader with the
   `[media_eject]` probe in thin_io's tests: 0.55 s and 1.0 s in 2 of 6 runs, under 50 ms in the others.
+- On Windows, the watched folder and its parent share one eject state (`onVolumeEvent()`), also where they lie on
+  different volumes, such as a folder that is a mount point. An eject on either volume pauses the whole watch, which then
+  resumes with an overflow: one extra listing. The removal of the parent's device stops the watch, but the folder's path
+  runs through the parent and is gone too.
+- On Windows, an event pass after a followed link's eject started can walk the tree again and open the link's target on
+  the ejecting volume: the eject fails once if that open lands before the volume is locked, a few milliseconds after the
+  eject starts. Only watches that follow links walk, in the app the flattened view.
+- On Windows, an eject waits for a poll's listing in progress (`thin_io::volume_eject_guard`): a slow listing delays the
+  eject by its duration. Windows waits up to 30 s for a notification handler (measured with the removable-drive probes);
+  a listing longer than that makes the eject fail.
+- On Windows, whether internal (non-removable) volumes deliver the eject notifications is not verified. Where they do
+  not, the watch and the poller keep their handles through a lock or eject of such a volume, which then fails as in use.
 
 ## Content search
 
