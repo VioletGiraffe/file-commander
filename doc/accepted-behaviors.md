@@ -86,6 +86,9 @@ invalidates the reason given.
   as different (`compareAlternateStreams()`) and is replaced at every comparison: no such filesystem is known, and the
   comparison replaces whatever it cannot prove identical.
 - The stream comparison has no test on an SMB share.
+- "Replace only if different" reads a same-size cloud file whose contents are not on this machine (a OneDrive
+  online-only file, an iCloud Drive dataless file) to compare it, which downloads it, when its modification time is
+  within 2 s of the source's. Replacing it unread would upload it instead, and add a cloud version of an unchanged file.
 
 ## Tabs
 

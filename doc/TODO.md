@@ -36,6 +36,9 @@ Open decisions, to settle before building:
   has, which needs guarding.
 - UI: an aligned two-column view with a direction and a checkbox per row, or a flat list of differences.
 
+To look into: folder comparison by content reads cloud files whose contents are not on this machine (a OneDrive
+online-only file, an iCloud Drive dataless file), which downloads them.
+
 ## Panels and file list
 
 - Colours by file type or name mask.
