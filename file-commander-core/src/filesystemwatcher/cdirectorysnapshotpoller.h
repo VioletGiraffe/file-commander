@@ -53,6 +53,8 @@ private:
 	// Written by the poll thread and by captureBaselineState() (panel worker thread); all access under _mutex.
 	std::optional<thin_io::directory_snapshot> _previousState;
 	uint64_t _previousStateGeneration = 0;
+	// The generation whose captureBaselineState() an eject refused: the poll that takes the baseline instead reports a change
+	uint64_t _skippedBaselineGeneration = 0;
 
 	std::mutex _mutex;
 	QString _pathToWatch;

@@ -69,6 +69,9 @@ invalidates the reason given.
   a listing longer than that makes the eject fail.
 - On Windows, whether internal (non-removable) volumes deliver the eject notifications is not verified. Where they do
   not, the watch and the poller keep their handles through a lock or eject of such a volume, which then fails as in use.
+- On Windows, a poller that starts while its volume's eject is under way lets its listings run during that eject:
+  `thin_io::volume_eject_guard` starts open and misses the eject's start. The guard's own open of the folder, or a
+  listing, makes the eject fail once if it lands in the milliseconds before the volume is locked.
 
 ## Content search
 

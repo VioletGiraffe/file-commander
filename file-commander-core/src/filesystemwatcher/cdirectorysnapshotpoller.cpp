@@ -94,7 +94,9 @@ void CDirectorySnapshotPoller::processChangesAndNotifySubscribers(std::optional<
 		return;
 
 	// captureBaselineState() writes _previousState from another thread, so this comparison can't be hoisted out of the lock.
-	if (_previousStateGeneration == pathGeneration && newState != _previousState)
+	// A first baseline after a skipped one may hide a change made since the caller's listing.
+	const bool baselined = _previousStateGeneration == pathGeneration;
+	if (baselined ? newState != _previousState : _skippedBaselineGeneration == pathGeneration)
 		_bChangeDetected = true;
 
 	_previousState.swap(newState);
@@ -123,7 +125,12 @@ void CDirectorySnapshotPoller::captureBaselineState()
 	{
 		const auto access = volumeGuard->begin_access();
 		if (!access)
-			return; // The volume is being ejected, or is gone
+		{
+			// The volume is being ejected, or is gone
+			std::lock_guard locker{ _mutex };
+			_skippedBaselineGeneration = pathGeneration;
+			return;
+		}
 		snapshot = snapshotDirectory(pathToWatch);
 	}
 
