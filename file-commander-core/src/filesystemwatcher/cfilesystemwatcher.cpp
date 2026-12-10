@@ -27,7 +27,7 @@ void CFileSystemWatcher::setPathToWatch(const QString& path)
 	_abortWalks.reset();
 	_rewatchPending = false;
 	if (path.isEmpty())
-		_poller.setPathToWatch({});
+		setFolderPolled(false);
 	else
 		watchCurrentPath();
 }
@@ -64,7 +64,10 @@ bool CFileSystemWatcher::changesDetected()
 		return true;
 	}
 	if (!discarded->stop)
+	{
+		pollIfCoverageTurnedPartial();
 		return polledChange || discarded->any;
+	}
 
 	return endNotifications(*discarded->stop);
 }
@@ -84,6 +87,8 @@ CFileSystemWatcher::Changes CFileSystemWatcher::takeChanges()
 		}
 		else if (!collectChangedPaths(*events, changes))
 			return {};
+		else if (_notifications)
+			pollIfCoverageTurnedPartial();
 	}
 
 	// For a poll this call started: the baseline must precede the listing the caller then makes
@@ -166,7 +171,6 @@ bool CFileSystemWatcher::rewatchIfFolderIsBack()
 
 bool CFileSystemWatcher::endNotifications(const thin_io::watch_event& stop)
 {
-	const bool polled = _notifications->coverage() == thin_io::watch_coverage::partial;
 	_notifications.reset();
 	switch (stop.reason)
 	{
@@ -176,7 +180,7 @@ bool CFileSystemWatcher::endNotifications(const thin_io::watch_event& stop)
 	case thin_io::stop_reason::root_lost:
 		// Watched again once a folder is back at the path; a running poller reports its return by itself.
 		// Meanwhile the caller's refresh finds the folder gone and moves on.
-		_rewatchPending = !polled;
+		_rewatchPending = !_polled;
 		break;
 	case thin_io::stop_reason::volume_released: // Neither watched again nor reported: either would touch the volume during an eject
 		return false;
@@ -197,7 +201,7 @@ thin_io::filesystem_result<thin_io::directory_watcher> CFileSystemWatcher::openN
 void CFileSystemWatcher::useNotifications(thin_io::directory_watcher&& notifications)
 {
 	// An aborted walk makes the coverage partial too, but the watch is no longer needed
-	_poller.setPathToWatch(notifications.coverage() == thin_io::watch_coverage::partial && !walksAborted() ? _watchedPath : QString{});
+	setFolderPolled(notifications.coverage() == thin_io::watch_coverage::partial && !walksAborted());
 	_notifications = std::move(notifications);
 }
 
@@ -217,5 +221,17 @@ void CFileSystemWatcher::pollInsteadOfNotifications(const thin_io::filesystem_er
 		return;
 
 	qInfo() << "Polling" << _watchedPath << "for changes, change notifications failed:" << QString::fromStdString(thin_io::format_filesystem_error(error));
-	_poller.setPathToWatch(_watchedPath);
+	setFolderPolled(true);
+}
+
+void CFileSystemWatcher::pollIfCoverageTurnedPartial()
+{
+	if (!_polled && _notifications->coverage() == thin_io::watch_coverage::partial && !walksAborted())
+		setFolderPolled(true);
+}
+
+void CFileSystemWatcher::setFolderPolled(const bool polled)
+{
+	_polled = polled;
+	_poller.setPathToWatch(polled ? _watchedPath : QString{});
 }

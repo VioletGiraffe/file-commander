@@ -63,6 +63,9 @@ private:
 	void useNotifications(thin_io::directory_watcher&& notifications);
 	void watchCurrentPath();
 	void pollInsteadOfNotifications(const thin_io::filesystem_error& error);
+	// Coverage can turn partial while the watch runs, as when the folder's parent cannot be watched again after an eject
+	void pollIfCoverageTurnedPartial();
+	void setFolderPolled(bool polled);
 	// True when the watch is armed again: nothing reported the changes made while the folder was unwatched
 	[[nodiscard]] bool rewatchIfFolderIsBack();
 	// Re-arms or polls as the stop's reason requires. False when the end must not count as a change.
@@ -76,6 +79,7 @@ private:
 	std::shared_ptr<const std::atomic<bool>> _abortWalks; // Null for a folder's watch. Must outlive _notifications.
 	std::optional<thin_io::directory_watcher> _notifications;
 	CDirectorySnapshotPoller _poller;
+	bool _polled = false; // Whether _poller watches _watchedPath
 	// The folder left its path on a local volume: notifications are retried on every changesDetected() or takeChanges() until it is back.
 	bool _rewatchPending = false;
 };
