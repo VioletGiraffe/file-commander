@@ -49,10 +49,14 @@ invalidates the reason given.
   memory, or end the app (`unfollowLinks()` is `noexcept` and allocates): out of memory, any part of the app can fail.
 - On Windows, a followed link's eject notification can be registered on a handle value that another open reused after an
   eject closed the link's handle (`registerLinkVolumeNotification()`). That other device's eject then also closes the
-  links to the link's volume: they are watched again if the eject fails, and stay unwatched if it completes.
-- On Windows, an eject blocked on another volume of the same disk ends the watch, and the polling, of a volume it had
-  already locked, which then stays unwatched until the panel enters it again: the locked volume gets the lock and unlock
-  of a completed eject.
+  links to the link's volume: they are watched again when the eject ends, and stay unwatched if that device is removed.
+- On Windows, the watch and the poller open the folder again as soon as the volume's unlock is seen, which in a device's
+  removal could come before the removal is done; nothing delays the open beyond the panel's next timer tick or the next
+  poll. On a USB card reader, a device eject sends no unlock, and a media eject sends it once the media is out (the
+  removable-drive probes in thin_io's tests); other drives are not measured.
+- On Windows, a media eject can freeze the UI once, for up to about 1 s: the watch's reopen after the unlock runs in
+  `read_events()` on the UI thread and waits for the empty volume to mount again. Measured on a USB card reader with the
+  `[media_eject]` probe in thin_io's tests: 0.55 s and 1.0 s in 2 of 6 runs, under 50 ms in the others.
 
 ## Content search
 

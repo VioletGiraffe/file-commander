@@ -19,7 +19,7 @@ RESTORE_COMPILER_WARNINGS
 
 // Detects changes in one folder by comparing periodic snapshots, for folders where change notifications may be incomplete.
 // The polling thread starts on the first path to watch.
-// Windows: the folder is not listed while its volume is being ejected, nor after the eject completed: see thin_io::volume_eject_guard.
+// Windows: the folder is not listed while its volume is being ejected, nor after its device was removed: see thin_io::volume_eject_guard.
 class CDirectorySnapshotPoller
 {
 public:

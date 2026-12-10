@@ -143,9 +143,11 @@ Panels watch their folder with `thin_io::directory_watcher` (`src/filesystemwatc
 - Where notifications cannot be set up or may miss changes, the folder is polled with directory snapshots: on
   Linux and macOS a network volume reports only this machine's changes. Windows network shares rely on notifications
   alone, which their server sends for every client. A path generation rejects obsolete polling results.
-- The watch ends when its volume is ejected, with no refresh and no re-arming: either would touch the volume during the
-  eject. The removal itself refreshes the panel: on Windows the main window's device-removal message, elsewhere the
-  volume list change. On Windows an eject that another program blocks reports lost events, and the panel lists again.
+- The watch ends when its volume is unmounted or its device removed, with no refresh and no re-arming: either would
+  touch the volume during the eject. The removal itself refreshes the panel: on Windows the main window's device-removal
+  message, elsewhere the volume list change. On Windows the volume's unlock ends a failed and a completed eject alike, and
+  the watch then watches the folder again: a failed eject reports lost events and the panel lists again, a completed one
+  reports the folder lost.
   On Windows the poller lists only between ejects (`thin_io::volume_eject_guard`), so its listing cannot make an eject fail.
 - A flattened view watches its tree recursively and applies the changed paths in place, rereading each on disk:
   [threading.md](threading.md) has the ordering rules. A lost event, a polled change or a re-armed watch lists the tree
