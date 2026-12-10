@@ -111,7 +111,8 @@ jobs:
       with:
         version: '6.12.1'
         target: desktop
-        archives: 'qtbase icu qtsvg'
+        # Linux: qtwayland for the AppImage's Adwaita window decorations; the Wayland client itself is in qtbase
+        archives: ${{ startsWith(matrix.os, 'ubuntu') && 'qtbase icu qtsvg qtwayland' || 'qtbase icu qtsvg' }}
         modules: 'qt5compat qtimageformats'
         cache: 'true'
 
@@ -330,6 +331,33 @@ jobs:
         # The terminal UI's help names --settings-dir: without a display, and with --tui under one
         env -u DISPLAY -u WAYLAND_DISPLAY "./$APPIMAGE_FILE" --help | grep -- --settings-dir
         xvfb-run --auto-servernum "./$APPIMAGE_FILE" --tui --help | grep -- --settings-dir
+
+    # Under Xvfb only the X11 platform plugin loads: this launch covers the Wayland plugins and their libraries
+    - name: Test launch - Wayland
+      if: startsWith(matrix.os, 'ubuntu')
+      timeout-minutes: 5
+      run: |
+        ./.github/apt_install.sh weston
+        unset LD_LIBRARY_PATH QT_PLUGIN_PATH
+        export XDG_RUNTIME_DIR="$RUNNER_TEMP/xdg-runtime"
+        mkdir -p -m 700 "$XDG_RUNTIME_DIR"
+        # The kiosk shell starts no helper client
+        weston --backend=headless --shell=kiosk-shell.so --socket=wayland-test > "$RUNNER_TEMP/weston.log" 2>&1 &
+        weston=$!
+        for _ in $(seq 100); do [ -S "$XDG_RUNTIME_DIR/wayland-test" ] && break; sleep 0.1; done
+        if [ ! -S "$XDG_RUNTIME_DIR/wayland-test" ]; then cat "$RUNNER_TEMP/weston.log"; echo "::error::Weston did not start"; exit 1; fi
+        plugins=$(find bin/release -maxdepth 1 -name 'libplugin_*' -type f | wc -l)
+        status=0
+        # wayland-egl loads the graphics integration at startup; plain wayland loads it only when a window needs OpenGL
+        WAYLAND_DISPLAY=wayland-test QT_QPA_PLATFORM=wayland-egl "./$APPIMAGE_FILE" --test-launch=$plugins > "$RUNNER_TEMP/launch.log" 2>&1 || status=$?
+        kill $weston || { cat "$RUNNER_TEMP/weston.log"; echo "::error::Weston exited during the launch"; status=1; }
+        cat "$RUNNER_TEMP/launch.log"
+        # A missing shell or graphics integration plugin is only a warning, and the launch still succeeds
+        if grep -E 'Loading shell integration failed|Failed to load client buffer integration' "$RUNNER_TEMP/launch.log"; then
+          echo "::error::A Wayland integration plugin is missing from the AppImage"
+          status=1
+        fi
+        exit $status
 
     # The screenshots are for manual review of the look; not a gate, so a failed capture holds back neither the build nor a release.
     # The home folder of the screenshot runs: both panels open on it.
