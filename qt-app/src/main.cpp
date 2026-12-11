@@ -221,12 +221,15 @@ int main(int argc, char *argv[])
 	if (app.arguments().contains(QStringLiteral("--widget-gallery")))
 		CWidgetGalleryWindow::showNew();
 
-	if (const auto testLaunchResult = testLaunchExitCode(app.arguments(), pluginEngine.activePluginInfo().size()))
-		QTimer::singleShot(5000, [code = *testLaunchResult] { qApp->exit(code); });
+	// quit(), not exit(): quit() closes the windows before the event loop ends.
+	// ~CMainWindow must not run on an active window: the deactivation in ~QWidget sends a focus-out to CMainWindow's slots after its members are gone.
+	const auto testLaunchResult = testLaunchExitCode(app.arguments(), pluginEngine.activePluginInfo().size());
+	if (testLaunchResult)
+		QTimer::singleShot(5000, qApp, &QCoreApplication::quit);
 
 	const int exitCode = app.exec();
 	// Must precede ~CMainWindow: the shell dialogs these operations put up are owned by its native window.
 	shellOperations.waitForPendingOperations();
 	controller.shutdown();
-	return exitCode;
+	return testLaunchResult.value_or(exitCode);
 }

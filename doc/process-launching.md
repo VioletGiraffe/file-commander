@@ -147,8 +147,7 @@ Exit is blocked while any command runs:
   `CFileOperationDialog::closeEvent`.
 - Logoff and shutdown do not prompt: Qt 6 emits `commitDataRequest` without closing windows, and the session ends
   the processes.
-- A quit that bypasses `closeEvent`, such as `--test-launch`, reaches `CShellCommand`'s destructor, which terminates
-  the tree.
+- A quit that bypasses `closeEvent` reaches `CShellCommand`'s destructor, which terminates the tree.
 - Whether macOS Cmd+Q and Dock Quit reach `closeEvent` is untested.
 
 ## Not implemented
