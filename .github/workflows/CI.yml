@@ -174,8 +174,8 @@ jobs:
     - name: Linux - install build dependencies
       if: startsWith(matrix.os, 'ubuntu')
       run: |
-        # patchelf: installer/linux/bundle_fcterm_host_libraries.sh
-        ./.github/apt_install.sh gcc-14 g++-14 libglu1-mesa-dev libx11-xcb-dev libncurses-dev patchelf
+        # patchelf: installer/linux/bundle_fcterm_host_libraries.sh; file: installer/linux/pack_appimage.sh
+        ./.github/apt_install.sh gcc-14 g++-14 libglu1-mesa-dev libx11-xcb-dev libncurses-dev patchelf file
         sudo update-alternatives --install /usr/bin/g++ g++ /usr/bin/g++-14 50
         sudo update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-14 50
         g++ --version

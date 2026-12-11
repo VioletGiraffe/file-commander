@@ -5,6 +5,15 @@
 # appimagetool chose 128 KB for startup time (its issue #64); the smaller download is preferred here.
 # Expects appimagetool-<arch>.AppImage and runtime-<arch> in the current folder.
 set -e
+# Strips what linuxdeploy leaves: it skips files it did not copy (the plugins) and libraries whose RPATH starts with $ (aqt's ICU)
+find "$1" -type f | while IFS= read -r path; do
+	case "$(file -b "$path")" in
+		ELF*", not stripped")
+			echo "Stripping $path"
+			strip --strip-unneeded "$path" || exit 1
+			;;
+	esac
+done
 arch=$(uname -m)
 # --runtime-file: without it, appimagetool downloads the runtime itself, with no retries
 ARCH=$arch "./appimagetool-$arch.AppImage" --comp zstd --runtime-file "runtime-$arch" \

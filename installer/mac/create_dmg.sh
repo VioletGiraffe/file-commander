@@ -42,6 +42,9 @@ if [ ${DEPLOY_STATUS} -ne 0 ] || echo "${DEPLOY_OUTPUT}" | grep -q "^ERROR"; the
 	exit 1
 fi
 
+# macdeployqt strips only what it deploys and the main executable, using strip -x
+strip -x "${TERMINAL_EXECUTABLE}" "${BUNDLE}"/Contents/MacOS/libplugin_*.dylib
+
 # The Qt kit is universal: macdeployqt copies slices for every architecture, and the app loads only its own
 APP_ARCHS="$(lipo -archs "${EXECUTABLE}")"
 case "${APP_ARCHS}" in
