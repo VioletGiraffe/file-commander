@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797016674657,
+  "lastUpdate": 1797019850458,
   "repoUrl": "https://github.com/VioletGiraffe/file-commander",
   "entries": {
     "File Commander metrics": [
@@ -45157,6 +45157,95 @@ window.BENCHMARK_DATA = {
           {
             "name": "Section .text",
             "value": 1644,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .pdata",
+            "value": 79,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rsrc",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .data",
+            "value": 52.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .reloc",
+            "value": 18,
+            "unit": "KB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "committer": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "distinct": true,
+          "id": "e7d72b3d8d1467bb91b59d582a8fdda545beec3c",
+          "message": "file-operations updated: test scripts also clear the dependencies' .qmake.stash files",
+          "timestamp": "2026-12-11T21:58:17+02:00",
+          "tree_id": "1bad395603a1d056c221ad10b019c23fa7e8c8fd",
+          "url": "https://github.com/VioletGiraffe/file-commander/commit/e7d72b3d8d1467bb91b59d582a8fdda545beec3c"
+        },
+        "date": 1797019846668,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Lines of code (app)",
+            "value": 31255,
+            "unit": "LOC"
+          },
+          {
+            "name": "Lines of code (libs)",
+            "value": 42891,
+            "unit": "LOC"
+          },
+          {
+            "name": "FileCommander.exe size",
+            "value": 3685,
+            "unit": "KB"
+          },
+          {
+            "name": "fcterm.exe size",
+            "value": 1293.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_imageviewer.dll size",
+            "value": 3499.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_textviewer.dll size",
+            "value": 1980.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_csvviewer.dll size",
+            "value": 361,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rdata",
+            "value": 1815.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .text",
+            "value": 1645,
             "unit": "KB"
           },
           {
