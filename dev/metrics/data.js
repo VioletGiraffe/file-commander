@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796926300989,
+  "lastUpdate": 1797003638463,
   "repoUrl": "https://github.com/VioletGiraffe/file-commander",
   "entries": {
     "File Commander metrics": [
@@ -44865,6 +44865,95 @@ window.BENCHMARK_DATA = {
           {
             "name": "fcterm.exe size",
             "value": 1291,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_imageviewer.dll size",
+            "value": 3499.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_textviewer.dll size",
+            "value": 1967.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_csvviewer.dll size",
+            "value": 361,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rdata",
+            "value": 1811,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .text",
+            "value": 1635.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .pdata",
+            "value": 78,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rsrc",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .data",
+            "value": 52,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .reloc",
+            "value": 18,
+            "unit": "KB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "committer": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "distinct": true,
+          "id": "c14bf04d6d458e48a3dbbbad3b70ad5991be1775",
+          "message": "fcterm links QtGui for future image reading; AppImages bundle its GL/X11/font libraries for fcterm alone, so it still starts on servers without a desktop",
+          "timestamp": "2026-12-11T17:25:11+02:00",
+          "tree_id": "30c9a7fcebc9f83bdf66e68cb6bcbc569e043068",
+          "url": "https://github.com/VioletGiraffe/file-commander/commit/c14bf04d6d458e48a3dbbbad3b70ad5991be1775"
+        },
+        "date": 1797003625341,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Lines of code (app)",
+            "value": 31254,
+            "unit": "LOC"
+          },
+          {
+            "name": "Lines of code (libs)",
+            "value": 42431,
+            "unit": "LOC"
+          },
+          {
+            "name": "FileCommander.exe size",
+            "value": 3669.5,
+            "unit": "KB"
+          },
+          {
+            "name": "fcterm.exe size",
+            "value": 1293.5,
             "unit": "KB"
           },
           {
