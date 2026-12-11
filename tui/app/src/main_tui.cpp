@@ -1,5 +1,6 @@
 #include "ctuiapplication.h"
 #include "ctuifields.h"
+#include "rasterimage.h"
 
 #include "ccontroller.h"
 
@@ -14,6 +15,7 @@ DISABLE_COMPILER_WARNINGS
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QImage>
 #include <QSettings>
 #include <QStringBuilder>
 RESTORE_COMPILER_WARNINGS
@@ -56,8 +58,25 @@ int main(int argc, char* argv[])
 	parser.addHelpOption();
 	const QCommandLineOption settingsDirOption{ QStringLiteral("settings-dir"), QStringLiteral("Keeps the settings in an INI file under <folder>."), QStringLiteral("folder") };
 	parser.addOption(settingsDirOption);
+	// For CI: shows that the image libraries and plugins load where the package runs
+	QCommandLineOption testLoadImageOption{ QStringLiteral("test-load-image"), QStringLiteral("Loads <file>, prints its size and exits: 0 on success, 1 on failure."), QStringLiteral("file") };
+	testLoadImageOption.setFlags(QCommandLineOption::HiddenFromHelp);
+	parser.addOption(testLoadImageOption);
 	parser.addPositionalArgument(QStringLiteral("folder"), QStringLiteral("The folder to open on the left side; the working folder by default."), QStringLiteral("[folder]"));
 	parser.process(app);
+	if (parser.isSet(testLoadImageOption))
+	{
+		QString errorText;
+		const QImage image = readRasterImage(parser.value(testLoadImageOption), errorText);
+		if (image.isNull())
+		{
+			std::fprintf(stderr, "%s\n", qUtf8Printable(errorText));
+			return 1;
+		}
+		std::printf("%dx%d\n", image.width(), image.height());
+		return 0;
+	}
+
 	if (parser.isSet(settingsDirOption))
 	{
 		QSettings::setDefaultFormat(QSettings::IniFormat);

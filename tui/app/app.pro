@@ -1,7 +1,7 @@
 TEMPLATE = app
 TARGET   = fcterm
 
-QT = core
+QT = core gui # gui: QImage only, never a QGuiApplication
 
 CONFIG += console
 CONFIG -= app_bundle
@@ -36,7 +36,8 @@ SOURCES += \
 	src/ctuiprograms.cpp \
 	src/ctuirowlist.cpp \
 	src/ctuisettingsdialog.cpp \
-	src/ctuiviewer.cpp
+	src/ctuiviewer.cpp \
+	src/rasterimage.cpp
 
 HEADERS += \
 	src/ctuiapplication.h \
@@ -54,7 +55,8 @@ HEADERS += \
 	src/ctuiprograms.h \
 	src/ctuirowlist.h \
 	src/ctuisettingsdialog.h \
-	src/ctuiviewer.h
+	src/ctuiviewer.h \
+	src/rasterimage.h
 
 LIBS += -L$${DESTDIR} -ltvision
 mac*|linux*|freebsd: PRE_TARGETDEPS += $${DESTDIR}/libtvision.a

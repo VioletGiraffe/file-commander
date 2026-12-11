@@ -1,8 +1,9 @@
 # Terminal UI (`tui/`)
 
-`fcterm` is a second front end over the core, built on Turbo Vision (the `tvision` submodule). It links QtCore only
-and runs in any terminal, SSH sessions included. It drives the same `CController` as the Qt app. Logic both front
-ends need lives in the core, which returns the text to show and the program to run.
+`fcterm` is a second front end over the core, built on Turbo Vision (the `tvision` submodule). It runs in any terminal,
+SSH sessions included, and links QtGui only to read images: it never constructs a `QGuiApplication`. It drives the same
+`CController` as the Qt app. Logic both front ends need lives in the core, which returns the text to show and the
+program to run.
 
 ## Source map
 
@@ -25,6 +26,7 @@ ends need lives in the core, which returns the text to show and the program to r
 | Folder comparison | `app/src/ctuifoldercomparison.{h,cpp}` |
 | The viewer and quick view | `app/src/ctuiviewer.{h,cpp}` |
 | The editor, the shell, opening a document | `app/src/ctuiprograms.{h,cpp}` |
+| Reading an image; SVG refused | `app/src/rasterimage.{h,cpp}` |
 | Turbo Vision as a static library | `tvision/tvision.pro` |
 | Tests | `tests/`; see [testing.md](testing.md) |
 
@@ -161,8 +163,15 @@ call, or the closing dialog would handle the event.
 - `tvision/tvision.pro` builds the submodule with the include paths and defines of its own CMake build. Unix needs
   ncursesw; macOS links the system ncurses.
 - `fcterm` ships beside the GUI executable: in the Windows installer, in the macOS app bundle and in the Linux
-  AppImage. On Linux it also ships alone, as `fcterm.AppImage` (`fcterm.arm64.AppImage` on ARM), with QtCore only.
-  `CI.yml` holds the packaging steps.
+  AppImage. On Linux it also ships alone, as `fcterm.AppImage` (`fcterm.arm64.AppImage` on ARM). `CI.yml` holds the
+  packaging steps.
+- QtGui cannot load without the GL, X11 and font libraries, which linuxdeploy leaves to the host and a server lacks.
+  `installer/linux/bundle_fcterm_host_libraries.sh` gives `fcterm` its own copies in both AppImages; the GUI executable
+  keeps the host's, which must match the graphics driver. The copies are only loaded, never used: without a
+  `QGuiApplication` no platform plugin loads and no font is read.
+- SVG is refused: QtSvg lays out text through the font database, which aborts the process without a `QGuiApplication`.
+- `installer/linux/remove_gui_plugins.sh` removes from `fcterm.AppImage` the plugins linuxdeploy deploys for any QtGui
+  user: the platform plugins with their themes and GL integrations, the input contexts, and the SVG image plugin.
 - On Linux and macOS, the GUI executable hands over to `fcterm` for `--tui`, and on its own where it has no screen: Linux
   without a display, macOS over SSH (`terminalUiRequested` in `qt-app/src/main.cpp`). Windows has no handover: a GUI
   program cannot run in the console it was started from. In the AppImage, `installer/linux/AppRun` makes the same

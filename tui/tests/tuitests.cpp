@@ -9,7 +9,9 @@ DISABLE_COMPILER_WARNINGS
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QImage>
 #include <QIODevice>
+#include <QProcess>
 #include <QProcessEnvironment>
 #include <QRegularExpression>
 #include <QSettings>
@@ -158,6 +160,15 @@ private:
 	return QDir::toNativeSeparators(QCoreApplication::applicationFilePath());
 }
 
+[[nodiscard]] QString fctermPath()
+{
+#ifdef _WIN32
+	return QCoreApplication::applicationDirPath() + QStringLiteral("/fcterm.exe");
+#else
+	return QCoreApplication::applicationDirPath() + QStringLiteral("/fcterm");
+#endif
+}
+
 // The command for an editor variable: this executable's stub mode, recording into recordPath.
 // program: this executable or a copy of it
 [[nodiscard]] QString recordingCommand(const QString& recordPath, const QString& program = testExecutable())
@@ -219,10 +230,7 @@ struct FctermStart
 		environment.insert(name, value);
 
 	CTerminalSession::Program program;
-	program.path = QCoreApplication::applicationDirPath() + QStringLiteral("/fcterm");
-#ifdef _WIN32
-	program.path += QStringLiteral(".exe");
-#endif
+	program.path = fctermPath();
 	program.arguments = QStringList{ QStringLiteral("--settings-dir"), QDir::toNativeSeparators(sandbox.path(QStringLiteral("settings"))) } + start.extraArguments;
 	program.workingDir = start.workingFolder.isEmpty() ? sandbox.path({}) : start.workingFolder;
 	program.environment = environment;
@@ -390,6 +398,47 @@ void findInViewer(CTerminalSession& session, const QString& text)
 }
 
 } // namespace
+
+TEST_CASE("Image loading reads PNG and JPEG; it refuses SVG with or without text and whatever the file's extension", "[tui]")
+{
+	const Sandbox sandbox;
+	QImage image{ 16, 8, QImage::Format_RGB32 };
+	image.fill(Qt::red);
+	REQUIRE(image.save(sandbox.work(QStringLiteral("image.png"))));
+	REQUIRE(image.save(sandbox.work(QStringLiteral("image.jpg"))));
+	const QByteArray svgStart = R"(<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8"><rect width="16" height="8" fill="red"/>)";
+	sandbox.createFile(QStringLiteral("work/plain.svg"), svgStart + "</svg>");
+	sandbox.createFile(QStringLiteral("work/text.svg"), svgStart + R"(<text y="8">Hi</text></svg>)");
+	sandbox.createFile(QStringLiteral("work/text-svg.png"), svgStart + R"(<text y="8">Hi</text></svg>)");
+
+	struct LoadResult
+	{
+		int exitCode = -1; // -1 for a crash
+		QString output;
+	};
+	const auto load = [&sandbox](const QString& name) {
+		QProcess fcterm;
+		fcterm.start(fctermPath(), { QStringLiteral("--test-load-image"), sandbox.work(name) });
+		REQUIRE(fcterm.waitForFinished(30'000));
+		return LoadResult{ fcterm.exitStatus() == QProcess::NormalExit ? fcterm.exitCode() : -1,
+			QString::fromUtf8(fcterm.readAllStandardOutput() + fcterm.readAllStandardError()).trimmed() };
+	};
+
+	for (const char* name : { "image.png", "image.jpg" })
+	{
+		INFO(name);
+		const LoadResult result = load(QString::fromLatin1(name));
+		CHECK(result.exitCode == 0);
+		CHECK(result.output == QStringLiteral("16x8"));
+	}
+	for (const char* name : { "plain.svg", "text.svg", "text-svg.png" })
+	{
+		INFO(name);
+		const LoadResult result = load(QString::fromLatin1(name));
+		CHECK(result.exitCode == 1);
+		CHECK(result.output == QStringLiteral("SVG images are not supported"));
+	}
+}
 
 TEST_CASE("The status rows show all of their keys in 80 columns", "[tui]")
 {

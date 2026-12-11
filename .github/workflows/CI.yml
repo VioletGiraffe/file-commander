@@ -156,7 +156,9 @@ jobs:
         $plugins = (Get-ChildItem "$deployment\plugin_*.dll").Count
         # A GUI-subsystem exe: -Wait and -PassThru make its exit code reach the step
         $app = Start-Process "$deployment\FileCommander.exe" -ArgumentList "--test-launch=$plugins" -Wait -PassThru
-        exit $app.ExitCode
+        if ($app.ExitCode) { exit $app.ExitCode }
+        & "$deployment\fcterm.exe" --test-load-image qt-app\resources\file_commander.png
+        exit $LASTEXITCODE
 
     - name: Windows - building main installer
       if: startsWith(matrix.os, 'windows')
@@ -172,7 +174,8 @@ jobs:
     - name: Linux - install build dependencies
       if: startsWith(matrix.os, 'ubuntu')
       run: |
-        ./.github/apt_install.sh gcc-14 g++-14 libglu1-mesa-dev libx11-xcb-dev libncurses-dev
+        # patchelf: installer/linux/bundle_fcterm_host_libraries.sh
+        ./.github/apt_install.sh gcc-14 g++-14 libglu1-mesa-dev libx11-xcb-dev libncurses-dev patchelf
         sudo update-alternatives --install /usr/bin/g++ g++ /usr/bin/g++-14 50
         sudo update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-14 50
         g++ --version
@@ -206,10 +209,11 @@ jobs:
         ./linuxdeploy-$arch.AppImage --appdir AppDir --executable ./bin/release/FileCommander --executable ./bin/release/fcterm \
           --deploy-deps-only AppDir/usr/bin --custom-apprun ./installer/linux/AppRun \
           --desktop-file ./installer/linux/file_commander.desktop --icon-file ./qt-app/resources/file_commander.png --plugin qt
+        sh ./installer/linux/bundle_fcterm_host_libraries.sh AppDir
         sh ./installer/linux/pack_appimage.sh AppDir "$output"
         echo "APPIMAGE_FILE=$output" >> "$GITHUB_ENV"
 
-    # The terminal UI, with QtCore only: a server without a desktop has none of the GUI's libraries
+    # The terminal UI alone, for a server without a desktop
     - name: Linux - building the terminal UI AppImage
       if: startsWith(matrix.os, 'ubuntu')
       run: |
@@ -218,6 +222,8 @@ jobs:
         if [ "$arch" = x86_64 ]; then output=fcterm.AppImage; else output=fcterm.arm64.AppImage; fi
         ./linuxdeploy-$arch.AppImage --appdir TerminalAppDir --executable ./bin/release/fcterm \
           --desktop-file ./installer/linux/fcterm.desktop --icon-file ./qt-app/resources/file_commander.png --plugin qt
+        sh ./installer/linux/remove_gui_plugins.sh TerminalAppDir
+        sh ./installer/linux/bundle_fcterm_host_libraries.sh TerminalAppDir
         sh ./installer/linux/pack_appimage.sh TerminalAppDir "$output"
         echo "TERMINAL_APPIMAGE_FILE=$output" >> "$GITHUB_ENV"
 
@@ -320,6 +326,7 @@ jobs:
         otool -l bin/release/FileCommander.app/Contents/MacOS/fcterm | grep -A2 LC_RPATH
         plugins=$(find bin/release -maxdepth 1 -name 'libplugin_*' -type f | wc -l | tr -d ' ')
         ./bin/release/FileCommander.app/Contents/MacOS/FileCommander --test-launch=$plugins
+        ./bin/release/FileCommander.app/Contents/MacOS/fcterm --test-load-image qt-app/resources/file_commander.png
 
     - name: Test launch
       if: startsWith(matrix.os, 'ubuntu')
@@ -358,6 +365,34 @@ jobs:
           status=1
         fi
         exit $status
+
+    # A server without a desktop: no GL, X11 or font libraries. Both AppImages start fcterm there.
+    - name: Test launch - terminal UI without a desktop
+      if: startsWith(matrix.os, 'ubuntu')
+      timeout-minutes: 10
+      run: |
+        ./.github/apt_install.sh imagemagick
+        images="$RUNNER_TEMP/test-images"
+        mkdir -p "$images"
+        cp qt-app/resources/file_commander.png "$images/image.png"
+        convert qt-app/resources/file_commander.png "$images/image.jpg" # jpeg is a plugin, png is built into QtGui
+        printf '%s' '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><text y="8">Hi</text></svg>' > "$images/text.svg"
+        docker run --rm -e APPIMAGE_EXTRACT_AND_RUN=1 -v "$PWD:/build:ro" -v "$images:/images:ro" debian:trixie-slim sh -eu -c '
+          if ls /usr/lib/*/libGL.so.1 /usr/lib/*/libX11.so.6 /usr/lib/*/libfontconfig.so.1 2>/dev/null; then
+            echo "::error::The container has desktop libraries"
+            exit 1
+          fi
+          for appimage in "$@"; do
+            echo "== $appimage"
+            "/build/$appimage" --test-load-image /images/image.png
+            "/build/$appimage" --test-load-image /images/image.jpg
+            status=0
+            "/build/$appimage" --test-load-image /images/text.svg || status=$?
+            if [ $status != 1 ]; then
+              echo "::error::$appimage did not refuse SVG: exit code $status"
+              exit 1
+            fi
+          done' sh "$APPIMAGE_FILE" "$TERMINAL_APPIMAGE_FILE"
 
     # The screenshots are for manual review of the look; not a gate, so a failed capture holds back neither the build nor a release.
     # The home folder of the screenshot runs: both panels open on it.

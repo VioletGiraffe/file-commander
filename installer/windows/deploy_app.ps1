@@ -12,11 +12,10 @@ $binaries = Join-Path $deployment '64'
 
 Remove-Item $deployment -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory $binaries -ErrorAction Stop | Out-Null
-# The terminal UI links only QtCore, which the app's deployment below includes
 Copy-Item (Join-Path $built 'FileCommander.exe'), (Join-Path $built 'plugin_*.dll'), (Join-Path $built 'fcterm.exe') $binaries -ErrorAction Stop
 
 $windeployqt = Join-Path $env:QT_ROOT_DIR 'bin\windeployqt.exe'
-$deployedBinaries = @(Join-Path $binaries 'FileCommander.exe') + @(Get-ChildItem (Join-Path $binaries 'plugin_*.dll') | ForEach-Object FullName)
+$deployedBinaries = @(Join-Path $binaries 'FileCommander.exe') + @(Join-Path $binaries 'fcterm.exe') + @(Get-ChildItem (Join-Path $binaries 'plugin_*.dll') | ForEach-Object FullName)
 $path = $env:PATH
 $env:PATH = Join-Path $env:QT_ROOT_DIR 'bin'
 try

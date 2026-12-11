@@ -4,6 +4,7 @@ CONFIG += console
 CONFIG -= app_bundle
 
 include(../../file-commander-core/config.pri)
+QT += gui # QImage writes the test images
 
 # global.pri's LTO removed: only tests with benchmarks use LTO
 QMAKE_CFLAGS   -= -flto=auto -ffat-lto-objects -flto=thin

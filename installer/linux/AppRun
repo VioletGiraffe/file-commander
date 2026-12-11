@@ -1,6 +1,6 @@
 #!/bin/sh
 # The AppImage's entry point: runs the terminal UI for --tui and when no display is set, the GUI otherwise.
-# The GUI executable cannot choose: it needs the system's X11 and GL libraries, which the AppImage leaves out, just to start.
+# The GUI executable cannot choose: it needs the system's X11 and GL libraries just to start. The AppImage's copies are fcterm's alone.
 # The choice matches terminalUiRequested in qt-app/src/main.cpp.
 appdir=${APPDIR:-$(dirname "$(readlink -f "$0")")}
 
