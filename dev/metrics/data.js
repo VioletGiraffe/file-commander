@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797003638463,
+  "lastUpdate": 1797012308677,
   "repoUrl": "https://github.com/VioletGiraffe/file-commander",
   "entries": {
     "File Commander metrics": [
@@ -44994,6 +44994,95 @@ window.BENCHMARK_DATA = {
           {
             "name": "Section .data",
             "value": 52,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .reloc",
+            "value": 18,
+            "unit": "KB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "committer": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "distinct": true,
+          "id": "c80e41623720492f27d2544c2460c5e7b61af8ec",
+          "message": "Text viewer and editor: crash on opening the Find match list fixed",
+          "timestamp": "2026-12-11T19:47:42+02:00",
+          "tree_id": "234dff1b1dd683e338459fe889023b9592e9351d",
+          "url": "https://github.com/VioletGiraffe/file-commander/commit/c80e41623720492f27d2544c2460c5e7b61af8ec"
+        },
+        "date": 1797012299766,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Lines of code (app)",
+            "value": 31254,
+            "unit": "LOC"
+          },
+          {
+            "name": "Lines of code (libs)",
+            "value": 42871,
+            "unit": "LOC"
+          },
+          {
+            "name": "FileCommander.exe size",
+            "value": 3683,
+            "unit": "KB"
+          },
+          {
+            "name": "fcterm.exe size",
+            "value": 1293.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_imageviewer.dll size",
+            "value": 3499.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_textviewer.dll size",
+            "value": 1978,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_csvviewer.dll size",
+            "value": 361,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rdata",
+            "value": 1814.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .text",
+            "value": 1644,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .pdata",
+            "value": 79,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rsrc",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .data",
+            "value": 52.5,
             "unit": "KB"
           },
           {
