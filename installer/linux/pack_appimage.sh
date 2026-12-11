@@ -3,6 +3,7 @@
 # Runs appimagetool directly: linuxdeploy's AppImage plugin passes it no mksquashfs options.
 # zstd level 19 with 1 MB blocks, squashfs's maximum: about 9% smaller than appimagetool's 128 KB blocks at the default level.
 # appimagetool chose 128 KB for startup time (its issue #64); the smaller download is preferred here.
+# Other compressors measured: doc/appimage-compression.md.
 # Expects appimagetool-<arch>.AppImage and runtime-<arch> in the current folder.
 set -e
 # Strips what linuxdeploy leaves: it skips files it did not copy (the plugins) and libraries whose RPATH starts with $ (aqt's ICU)
