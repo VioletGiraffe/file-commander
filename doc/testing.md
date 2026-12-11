@@ -12,6 +12,7 @@ test:
 - `qt-app/gui-tests/fileoperations/`: launching file operations from the UI.
 - `qt-app/gui-tests/filelist/`: the file-list model, and the Linux thumbnails: cache lookup and thumbnailers.
 - `plugins/viewer/csvviewer/tests/`: the CSV viewer.
+- `qtutils/tests/`: qtutils' widgets.
 - `tui/tests/`: the terminal UI. It drives the real `fcterm`, so `core-tests.pro` builds `fcterm` too.
 
 `file-operations/test-utils/` holds the shared helpers: temporary folder generation, random data, link creation, Qt/Catch2
@@ -74,7 +75,7 @@ the shell script also falls back to a `qmake` already on PATH.
 | Randomized runs, reproducible by `--std-seed <seed>` | `fileoperations_test`, `foldercomparison_test`, `filelist_test` |
 | Fault injection through `operationtesthooks`, compiled out of production builds | file operations |
 | Coverage needing a filesystem capability: skipped where absent, required where its `FILE_OPERATIONS_TEST_*` variable is set | cross-volume (the variable also names the volume), case-sensitive volume, symlinks |
-| Headless widget tests, runnable under `QT_QPA_PLATFORM=offscreen` | file-operation dialogs and prompts, the file list view |
+| Headless widget tests, runnable under `QT_QPA_PLATFORM=offscreen` | file-operation dialogs and prompts, the file list view, the find bar's searches |
 | Launch smoke test: the deployed release binary with `--test-launch=N`, the Qt install off its search paths, failing unless the N plugins the build produced all load; the AppImage both under Xvfb and under a headless Weston, the latter also failing on a Wayland integration plugin that does not load; `fcterm --test-load-image` on the deployed build, and in both AppImages inside a Debian container without GL, X11 or font libraries | CI build job, every platform |
 | Screenshots for manual review, not a gate: one per theme, one polarity of a pair that differs only in colours; the AppImage under Xvfb with Breeze icons; on macOS, `screencapture` of the screen; zipped, linked from the job summary | CI build job, Linux x64 and macOS |
 | End-to-end terminal UI tests: `fcterm` in a pseudo-terminal, given keys and mouse clicks and read back as screen text | `tui_test` |
@@ -101,6 +102,7 @@ the shell script also falls back to a `qmake` already on PATH.
 | `fileoperations_gui_test` | Launched operations routed to the dialog or the native shell, end to end |
 | `filelist_test` | File list from `qt-app/src`, on rows built in memory: the model's display, filtering, lookups, row-by-row updates and changes applied in place under Qt's model contract; the details view's rename editor and scroll position through updates; the flow view's layout and navigation keys in both arrangements, its position through a reflow, and the tiles' rename editor. On Linux and FreeBSD, qtutils' `systemThumbnail` with a freedesktop.org thumbnail cache and a scripted thumbnailer built in a temporary folder |
 | `csvviewer_test` | CSV viewer: parser, table model, comment list model |
+| `qtutils_test` | The find bar's searches: counting matches in steps and stepping through the counted ones, in `CLightningFastViewerWidget` and in a text edit's search interface, the latter checked against `QTextDocument::find` |
 | `tui_test` | Terminal UI: the status rows, the menus, activating a row by double click, tabs, the start folder, the column header and the columns a narrow panel keeps, the file commands and their dialogs, selection by pattern and by extension, finding files by name and by contents, sorting the results and going to a result, batch renaming and its undo, occupied space and each folder's size, favorites and the folder history, all files below a folder, jumping to the first file, folder comparison, the viewer's encodings, wrapping, hex and search, quick view, copying paths over SSH, hidden files, the settings dialog and the settings it edits, and handing the terminal to the editor, a program and the shell |
 
 `tui_test` runs `fcterm` through `forkpty`, or ConPTY on Windows, with its settings in the test's temporary folder

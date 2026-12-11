@@ -30,6 +30,10 @@ SUBDIRS += csvviewer
 csvviewer.subdir = ../../plugins/viewer/csvviewer/tests
 csvviewer.depends = cpputils catch2-runner
 
+SUBDIRS += qtutils-tests
+qtutils-tests.subdir = ../../qtutils/tests
+qtutils-tests.depends = qtutils cpputils catch2-runner
+
 # The terminal UI suite drives fcterm in a pseudo-terminal, so fcterm builds with the suites
 SUBDIRS += tvision fcterm tui
 tvision.subdir = ../../tui/tvision

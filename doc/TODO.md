@@ -60,6 +60,9 @@ online-only file, an iCloud Drive dataless file), which downloads them.
 - Next / previous file of the folder from the viewer window.
 - Follow mode in the text viewer, for files that grow.
 - Replace in the editor.
+- Very low priority: the find bar's stored matches are a `std::vector` grown by `push_back`. At the 50M cap it holds
+  0.8-1.2 GB, and up to ~2 GB while it reallocates. A container of fixed-size chunks with a two-level `lower_bound`
+  would avoid both.
 
 ## Terminal UI: colours after running a program, in Windows Terminal
 

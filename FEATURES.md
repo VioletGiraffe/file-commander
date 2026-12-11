@@ -156,8 +156,9 @@ Shortcuts are given for Windows and Linux; on macOS, use Cmd in place of Ctrl.
     whitespace, printable, control, non-ASCII). Right-click to copy the selection as hex or as text.
 - **Find** in the text viewer and the editor (Ctrl+F, then F3 / Shift+F3 for next / previous):
   - Options: Match case (Alt+C), Whole words (Alt+W), Regex (Alt+G), Highlight all (Alt+H).
-  - Enter searches forward, Shift+Enter backward. A counter shows "match n of total".
-  - "Show list" (Alt+L) lists every match with its context. Type a number to jump to that match.
+  - Enter searches forward, Shift+Enter backward. A counter shows "match n of total", counting every match in the
+    file; a long count shows its progress over the text, and Esc stops it.
+  - "Show list" (Alt+L) lists every match with its context, once the count is done. Type a number to jump to that match.
   - The options and the search history are remembered.
 - **Image viewer**:
   - Ctrl+wheel zooms around the mouse pointer, dragging pans. Ctrl+0 fits the image to the window, Ctrl+1 shows it 1:1.
