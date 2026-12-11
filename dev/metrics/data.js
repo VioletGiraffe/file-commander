@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797012308677,
+  "lastUpdate": 1797016674657,
   "repoUrl": "https://github.com/VioletGiraffe/file-commander",
   "entries": {
     "File Commander metrics": [
@@ -45028,6 +45028,95 @@ window.BENCHMARK_DATA = {
           {
             "name": "Lines of code (app)",
             "value": 31254,
+            "unit": "LOC"
+          },
+          {
+            "name": "Lines of code (libs)",
+            "value": 42871,
+            "unit": "LOC"
+          },
+          {
+            "name": "FileCommander.exe size",
+            "value": 3683,
+            "unit": "KB"
+          },
+          {
+            "name": "fcterm.exe size",
+            "value": 1293.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_imageviewer.dll size",
+            "value": 3499.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_textviewer.dll size",
+            "value": 1978,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_csvviewer.dll size",
+            "value": 361,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rdata",
+            "value": 1814.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .text",
+            "value": 1644,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .pdata",
+            "value": 79,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rsrc",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .data",
+            "value": 52.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .reloc",
+            "value": 18,
+            "unit": "KB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "committer": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "distinct": true,
+          "id": "3b0784ec8dca7b2e9c95001c54d208abdfdfb6fb",
+          "message": "Test launch: crash on exit fixed (main window destroyed while still active) - quits through closeEvent, as a user's exit does",
+          "timestamp": "2026-12-11T21:05:06+02:00",
+          "tree_id": "963dba6fd841446dfd84f83b6953d404e6ce0aec",
+          "url": "https://github.com/VioletGiraffe/file-commander/commit/3b0784ec8dca7b2e9c95001c54d208abdfdfb6fb"
+        },
+        "date": 1797016663156,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Lines of code (app)",
+            "value": 31255,
             "unit": "LOC"
           },
           {
