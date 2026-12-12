@@ -91,7 +91,11 @@ void CImageViewer::closeFile()
 
 void CImageViewer::showImageInfo()
 {
-	CImageInfoDialog dialog{ _currentImagePath, _imageViewerWidget->sourceImage(), this };
+	const QImage& image = _imageViewerWidget->sourceImage();
+	if (image.isNull()) // The first file failed to load
+		return;
+
+	CImageInfoDialog dialog{ _currentImagePath, image, this };
 	dialog.exec();
 }
 
