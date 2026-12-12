@@ -64,10 +64,8 @@ struct ImageFileInfo
 	qint64 fileSize = 0;
 	std::vector<int> frameDelaysMs; // empty unless the file holds more than one frame
 	int loopCount = 0;              // QImageReader's
-	std::optional<ImageMetadata::JpegTraits> jpegTraits; // empty unless the file starts with SOI and its headers parse
 	ImageMetadata::EmbeddedMetadata embedded; // every EXIF entry, those capture holds included
 	ImageMetadata::CaptureMetadata capture;   // decoded from embedded.exif
-	bool exifAdobeRgb = false;                // a JPEG's EXIF declares Adobe RGB
 };
 
 [[nodiscard]] ImageFileInfo readImageFileInfo(const QString& imagePath)
@@ -85,12 +83,6 @@ struct ImageFileInfo
 		info.embedded = ImageMetadata::readEmbeddedMetadata(bytes);
 		ImageMetadata::ExifTags undecodedExif = info.embedded.exif;
 		info.capture = ImageMetadata::takeCaptureMetadata(undecodedExif);
-
-		if (bytes.startsWith("\xFF\xD8")) // SOI
-		{
-			info.jpegTraits = ImageMetadata::readJpegTraits(bytes);
-			info.exifAdobeRgb = ImageMetadata::readJpegExif(bytes).adobeRgb;
-		}
 	}
 
 	// format() and loopCount() go before the frame loop, which consumes the reader
@@ -308,7 +300,7 @@ inline CImageInfoDialog::CImageInfoDialog(const QString& imagePath, const QImage
 		addRow(fileForm, tr("Color space"), colorSpace.description());
 	else if (const QByteArray& iccProfile = info.embedded.iccProfile; !iccProfile.isEmpty())
 		addRow(fileForm, tr("Color space"), tr("embedded profile, not supported by Qt (%1)").arg(QLocale{}.formattedDataSize(iccProfile.size())));
-	else if (info.exifAdobeRgb)
+	else if (ImageMetadata::declaresAdobeRgb(info.embedded.exif))
 		addRow(fileForm, tr("Color space"), tr("Adobe RGB (declared in EXIF)"));
 	if (info.capture.colorSpace)
 		addRow(fileForm, tr("EXIF color space"), ImageMetadata::exifCodeText(*info.capture.colorSpace, ImageMetadata::colorSpaceName));
@@ -337,8 +329,8 @@ inline CImageInfoDialog::CImageInfoDialog(const QString& imagePath, const QImage
 	generalLayout->setContentsMargins({}); // The dialog's layout has the margins: alone, the page shows without a tab bar
 	generalLayout->addLayout(fileForm);
 
-	if (info.jpegTraits)
-		generalLayout->addWidget(createGroupBox(ImageMetadata::jpegParametersGroup(*info.jpegTraits)));
+	if (const std::optional<ImageMetadata::JpegTraits>& jpegTraits = info.embedded.jpegTraits)
+		generalLayout->addWidget(createGroupBox(ImageMetadata::jpegParametersGroup(*jpegTraits)));
 
 	if (!delaysMs.empty())
 	{
