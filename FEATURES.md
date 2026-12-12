@@ -167,7 +167,7 @@ Shortcuts are given for Windows and Linux; on macOS, use Cmd in place of Ctrl.
   - Animated GIF and WebP: Space pauses, Left / Right step through the frames.
   - I toggles the info strip (format, size, zoom).
   - Alt+Enter opens Image info: format, pixel format, colour space, compression ratio, EXIF orientation; for JPEGs the encoding
-    (baseline, progressive, ...), chroma subsampling and restart markers; for animations the frame count, duration and
+    (baseline, progressive, ...), standard or optimized Huffman tables, chroma subsampling and restart markers; for animations the frame count, duration and
     a chart of the frame delays. For JPEG, TIFF, PNG and WebP files with EXIF: camera, lens, exposure, capture time and
     GPS location on a Photo tab, and every EXIF tag on an EXIF tab.
   - Save As (Ctrl+Shift+S) converts to PNG, JPEG, TIFF or WebP.

@@ -206,6 +206,7 @@ inline QLabel* CImageInfoDialog::addRow(QFormLayout* form, const QString& label,
 inline QGroupBox* CImageInfoDialog::createJpegGroup(const ImageMetadata::JpegTraits& traits)
 {
 	using ImageMetadata::JpegChromaSubsampling;
+	using ImageMetadata::JpegHuffmanTables;
 
 	QGroupBox* group = new QGroupBox(tr("JPEG"), this);
 	QFormLayout* form = new QFormLayout(group);
@@ -216,6 +217,18 @@ inline QGroupBox* CImageInfoDialog::createJpegGroup(const ImageMetadata::JpegTra
 	if (traits.precision != 8)
 		encoding += tr(", %1-bit").arg(traits.precision);
 	addRow(form, tr("Encoding"), encoding);
+
+	QString huffmanTables;
+	switch (traits.huffmanTables)
+	{
+	case JpegHuffmanTables::NotProbed: break;
+	case JpegHuffmanTables::None: huffmanTables = tr("none (the standard ones implied)"); break;
+	case JpegHuffmanTables::Standard: huffmanTables = tr("standard (not optimized)"); break;
+	case JpegHuffmanTables::Optimized: huffmanTables = tr("optimized"); break;
+	case JpegHuffmanTables::Custom: huffmanTables = tr("custom (the encoder's fixed tables)"); break;
+	}
+	if (!huffmanTables.isEmpty())
+		addRow(form, tr("Huffman tables"), huffmanTables);
 
 	QString subsampling;
 	switch (traits.chromaSubsampling())
