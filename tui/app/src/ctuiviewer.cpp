@@ -425,7 +425,7 @@ private:
 	QString _text; // Text: the decoded file. Hex: empty until haystack() fills it.
 	QString _encodingName;
 	ViewAs _viewAs = ViewAs::DetectedEncoding;
-	bool _wrapped = true;
+	bool _wrapped = QSettings{}.value(KEY_TEXT_VIEWER_LINE_WRAP, true).toBool();
 
 	std::vector<qsizetype> _rowStarts = { 0 }; // Text: each row's first offset, then the text's size
 	std::vector<qsizetype> _rowLines; // Text: the 0-based line each row belongs to
@@ -857,6 +857,7 @@ void CTuiFileView::toggleWrap()
 {
 	_message.clear();
 	_content->setWrapped(!_content->wrapped());
+	QSettings{}.setValue(KEY_TEXT_VIEWER_LINE_WRAP, _content->wrapped());
 }
 
 void CTuiFileView::find(const SearchSpec& search, const bool backward)

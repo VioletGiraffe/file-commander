@@ -5,6 +5,7 @@
 
 // Submodule includes
 #include "assert/advanced_assert.h"
+#include "codeeditorviewoptions.h"
 #include "codeeditorwidget.h"
 #include "compiler/compiler_warnings_control.h"
 #include "qtcore_helpers/qt_helpers.hpp"
@@ -101,9 +102,11 @@ CTextViewer::CTextViewer() noexcept
 	_markdownAction = addViewAsAction(tr("&Markdown"), "8", [this] { renderCurrentFile(&CTextViewer::asMarkdown); });
 
 	viewMenu->addSeparator();
-	_lineWrapAction = addMenuAction(viewMenu, tr("&Line wrap"), "Shift+W", &CTextViewer::setLineWrap);
-	_lineWrapAction->setCheckable(true);
-	_lineWrapAction->setChecked(true); // Wrap by default
+	_viewOptions = new CodeEditorViewOptions{ KEY_TEXT_VIEWER_VIEW_ROOT, this };
+	_viewOptions->lineWrapAction()->setShortcut(QKeySequence{ QStringLiteral("Shift+W") });
+	_viewOptions->showWhitespaceAction()->setShortcut(QKeySequence{ QStringLiteral("Shift+S") });
+	CR() = connect(_viewOptions->lineWrapAction(), &QAction::toggled, this, &CTextViewer::setLineWrap);
+	viewMenu->addActions(_viewOptions->actions());
 	addMenu(viewMenu);
 
 	_encodingLabel = new QLabel(this);
@@ -446,11 +449,8 @@ void CTextViewer::encodingChanged(const QString& encoding, const QString& langua
 
 void CTextViewer::setLineWrap(bool wrap)
 {
-	const QTextOption::WrapMode wrapMode = wrap ? QTextOption::WrapAtWordBoundaryOrAnywhere : QTextOption::NoWrap;
-	if (_sourceView)
-		_sourceView->setWordWrapMode(wrapMode);
-	else if (_richView)
-		_richView->setWordWrapMode(wrapMode);
+	if (_richView)
+		_richView->setWordWrapMode(wrap ? QTextOption::WrapAtWordBoundaryOrAnywhere : QTextOption::NoWrap);
 	else if (_lightningViewer)
 		_lightningViewer->setWordWrap(wrap);
 }
@@ -534,6 +534,7 @@ void CTextViewer::setMode(Mode mode)
 		{
 			_sourceView = std::make_unique<CodeEditorWidget>(this);
 			initDocumentView(*_sourceView);
+			_viewOptions->attach(*_sourceView);
 			_layout->insertWidget(0, _sourceView.get(), 1);
 		}
 		_findBar->setSearchInterface(std::make_unique<CTextEditSearchInterface<QPlainTextEdit>>(*_sourceView));
@@ -568,8 +569,7 @@ void CTextViewer::setMode(Mode mode)
 	view->installEventFilter(this);
 	view->viewport()->installEventFilter(this);
 
-	// Apply line wrap setting
-	setLineWrap(_lineWrapAction->isChecked());
+	setLineWrap(_viewOptions->lineWrapAction()->isChecked());
 }
 
 void CTextViewer::setTextAndApplyHighlighter(const QString& text)

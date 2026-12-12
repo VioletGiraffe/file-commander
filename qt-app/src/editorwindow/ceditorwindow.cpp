@@ -21,7 +21,7 @@ DISABLE_COMPILER_WARNINGS
 RESTORE_COMPILER_WARNINGS
 
 CEditorWindow::CEditorWindow() :
-	_editor(new TextFileEditor{ KEY_EDITOR_FIND_ROOT })
+	_editor(new TextFileEditor{ KEY_EDITOR_SETTINGS_ROOT })
 {
 	setAttribute(Qt::WA_DeleteOnClose);
 	setCentralWidget(_editor);
@@ -39,7 +39,7 @@ CEditorWindow::CEditorWindow() :
 	closeAction->setShortcuts(closeKeys);
 
 	menuBar()->addMenu(tr("&Edit"))->addActions(_editor->editActions());
-	menuBar()->addMenu(tr("&View"))->addAction(_editor->lineWrapAction());
+	menuBar()->addMenu(tr("&View"))->addActions(_editor->viewActions());
 
 	connect(_editor, &TextFileEditor::modificationChanged, this, &QWidget::setWindowModified);
 	_editor->setFocus();

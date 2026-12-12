@@ -88,6 +88,9 @@
 #define KEY_TEXT_VIEWER_FIND_CASE_SENSITIVE QSL("Plugins/TextViewer/Find/CaseSensitive")
 #define KEY_TEXT_VIEWER_FIND_WHOLE_WORDS QSL("Plugins/TextViewer/Find/WholeWords")
 #define KEY_TEXT_VIEWER_FIND_REGEX QSL("Plugins/TextViewer/Find/Regex")
+// The GUI text viewer's CodeEditorViewOptions (code-editor) keeps its toggles under the root; the terminal UI viewer shares the line wrap toggle's key.
+#define KEY_TEXT_VIEWER_VIEW_ROOT QSL("Plugins/TextViewer/View")
+#define KEY_TEXT_VIEWER_LINE_WRAP QSL("Plugins/TextViewer/View/LineWrap")
 
 /////////////////////////////////////////////////
 // Options accessible via Settings interface
@@ -110,7 +113,7 @@
 // Editing
 #define KEY_EDITOR_USE_EXTERNAL QSL("Edit/UseExternalEditor") // F4 runs KEY_EDITOR_PATH instead of the built-in editor
 #define KEY_EDITOR_PATH QSL("Edit/EditorProgramPath")
-#define KEY_EDITOR_FIND_ROOT QSL("Edit/Find") // The built-in editor's CFindBar (qtutils)
+#define KEY_EDITOR_SETTINGS_ROOT QSL("Edit") // The built-in editor's TextFileEditor (code-editor) keeps its find bar and view toggles in groups under it
 
 // Other
 #define KEY_OTHER_TERMINAL_COMMAND QSL("Other/Shell/TerminalCommand") // Empty: OsShell::defaultTerminalCommand

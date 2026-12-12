@@ -147,7 +147,8 @@ Shortcuts are given for Windows and Linux; on macOS, use Cmd in place of Ctrl.
 - **Text viewer**:
   - Keys 1 to 8 switch the view: 1 detect the encoding again, 2 Latin-1, 3 system code page, 4 UTF-8, 5 UTF-16, 6 hex,
     7 rendered HTML, 8 rendered Markdown.
-  - Shift+W toggles line wrapping.
+  - Shift+W toggles line wrapping. Shift+S shows spaces and tabs as faint marks, except in the fast viewer and rendered
+    HTML and Markdown. Both settings are remembered.
   - The encoding and the language are detected automatically. The status bar shows the result.
   - Syntax highlighting for about 400 languages, chosen by file name, type or first line (`#!` lines, `<?xml`, ...).
   - `.html` and `.md` files open rendered.
@@ -192,6 +193,7 @@ Shortcuts are given for Windows and Linux; on macOS, use Cmd in place of Ctrl.
   F4 button) always opens the built-in editor.
 - F4 on a file that is already open in an editor window brings that window to the front.
 - Syntax highlighting as in the text viewer. Ctrl+G goes to a line (Ctrl+L on macOS and GNOME).
+- The View menu has Wrap Lines and Show Whitespace; both are remembered.
 - Enter keeps the indentation. Tab / Shift+Tab indent / unindent the selected lines. Spaces or tabs are chosen to
   match the file.
 - **Encodings**: taken from the BOM, otherwise UTF-8. If the file is not valid UTF-8, the editor asks which encoding
@@ -340,7 +342,7 @@ Most of the features above work there too; this section covers only what is spec
 - **Mouse**: click and double-click in the lists, sort by clicking a column title, the wheel, the tabs and the key bar.
 - **F4** runs the editor from `$VISUAL` or `$EDITOR`, else nano or vi (Microsoft Edit on Windows). Ctrl+O suspends the
   UI and opens a shell in the current folder.
-- **Viewer**: text in several encodings, or hex. Keys 1 to 6 switch the encoding, Shift+W wraps, Ctrl+F finds.
+- **Viewer**: text in several encodings, or hex. Keys 1 to 6 switch the encoding, Shift+W wraps (remembered, as in the GUI viewer), Ctrl+F finds.
 - **Over SSH**, copying paths reaches the local computer's clipboard (OSC 52).
 - **25 colour themes**, light and dark, many in true colour (View > Theme). Moving through the list previews each theme
   on the whole screen.

@@ -1984,7 +1984,7 @@ TEST_CASE("An elided search result keeps emoji and accented letters whole", "[tu
 	CHECK_FALSE(screenText.contains(QStringLiteral(".") + QChar{ 0x301 }));
 }
 
-TEST_CASE("The viewer wraps a long line after a space; Shift+W turns wrapping off and on", "[tui]")
+TEST_CASE("The viewer wraps a long line after a space; Shift+W turns wrapping off and on; the next viewer keeps the choice", "[tui]")
 {
 	const Sandbox sandbox;
 	sandbox.createFile(QStringLiteral("work/long.txt"), "start " + QByteArray(120, 'x') + " finale\n");
@@ -1998,6 +1998,12 @@ TEST_CASE("The viewer wraps a long line after a space; Shift+W turns wrapping of
 	requireViewerStatus(*session, QStringLiteral("No wrap"));
 	CHECK_FALSE(session->screen().contains(QStringLiteral("finale")));
 	CHECK(rowWith(session->screen(), QStringLiteral("start xxx")) >= 0);
+
+	session->send(Keys::Escape);
+	requireScreen(*session, [](const CTerminalScreen& screen) { return !screen.contains(QStringLiteral("start xxx")); }, QStringLiteral("the viewer closed"));
+	session->send(Keys::F3);
+	requireViewer(*session);
+	requireViewerStatus(*session, QStringLiteral("No wrap"));
 
 	session->send(QStringLiteral("W"));
 	requireViewerStatus(*session, QStringLiteral("· Wrap"));

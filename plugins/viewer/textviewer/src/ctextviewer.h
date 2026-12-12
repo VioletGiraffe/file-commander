@@ -10,6 +10,7 @@
 #include <memory>
 #include <optional>
 
+class CodeEditorViewOptions;
 class CodeEditorWidget;
 class CFindBar;
 class CLightningFastViewerWidget;
@@ -54,6 +55,7 @@ private:
 
 	void encodingChanged(const QString& encoding, const QString& language = QString());
 
+	// Applies to the rich and fast views; _viewOptions sets the source view's wrapping
 	void setLineWrap(bool wrap);
 
 private:
@@ -94,7 +96,7 @@ private:
 	QAction* _hexAction = nullptr;
 	QAction* _htmlAction = nullptr;
 	QAction* _markdownAction = nullptr;
-	QAction* _lineWrapAction = nullptr;
+	CodeEditorViewOptions* _viewOptions = nullptr;
 
 	std::unique_ptr<CLightningFastViewerWidget> _lightningViewer;
 
