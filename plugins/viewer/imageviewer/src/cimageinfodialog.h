@@ -31,6 +31,7 @@ DISABLE_COMPILER_WARNINGS
 #include <QLabel>
 #include <QLocale>
 #include <QPainter>
+#include <QPixelFormat>
 #include <QScrollArea>
 #include <QStringList>
 #include <QTabWidget>
@@ -64,10 +65,9 @@ struct ImageFileInfo
 	std::vector<int> frameDelaysMs; // empty unless the file holds more than one frame
 	int loopCount = 0;              // QImageReader's
 	std::optional<ImageMetadata::JpegTraits> jpegTraits; // empty unless the file starts with SOI and its headers parse
-	ImageMetadata::ExifTags exif;           // every entry, those capture holds included
-	ImageMetadata::CaptureMetadata capture; // decoded from exif
-	QByteArray iccProfile;                  // the embedded one; empty without one
-	bool exifAdobeRgb = false;              // a JPEG's EXIF declares Adobe RGB
+	ImageMetadata::EmbeddedMetadata embedded; // every EXIF entry, those capture holds included
+	ImageMetadata::CaptureMetadata capture;   // decoded from embedded.exif
+	bool exifAdobeRgb = false;                // a JPEG's EXIF declares Adobe RGB
 };
 
 [[nodiscard]] ImageFileInfo readImageFileInfo(const QString& imagePath)
@@ -82,11 +82,9 @@ struct ImageFileInfo
 	if (const uchar* data = file.map(0, info.fileSize))
 	{
 		const QByteArrayView bytes{ data, info.fileSize };
-		ImageMetadata::EmbeddedMetadata embedded = ImageMetadata::readEmbeddedMetadata(bytes);
-		ImageMetadata::ExifTags undecodedExif = embedded.exif;
+		info.embedded = ImageMetadata::readEmbeddedMetadata(bytes);
+		ImageMetadata::ExifTags undecodedExif = info.embedded.exif;
 		info.capture = ImageMetadata::takeCaptureMetadata(undecodedExif);
-		info.exif = std::move(embedded.exif);
-		info.iccProfile = std::move(embedded.iccProfile);
 
 		if (bytes.startsWith("\xFF\xD8")) // SOI
 		{
@@ -126,6 +124,27 @@ struct ImageFileInfo
 	}
 
 	return runs;
+}
+
+// The decoded image's layout, by its format: QImage::isGrayscale() scans a 32-bit image's pixels, and gray content in an RGB format still takes 3 channels
+[[nodiscard]] std::pair<ImageMetadata::Channels, ImageMetadata::BitDepth> decodedPixelLayout(const QImage& image)
+{
+	using ChannelModel = ImageMetadata::Channels::Model;
+	const bool alpha = image.hasAlphaChannel();
+	switch (image.pixelFormat().colorModel())
+	{
+	case QPixelFormat::Indexed:
+		return { { .count = 1, .model = ChannelModel::Palette, .transparency = alpha }, { .bits = image.depth(), .unit = ImageMetadata::BitDepth::Unit::PaletteIndex } };
+	case QPixelFormat::Grayscale:
+		return { { .count = 1, .model = ChannelModel::Gray }, { .bits = image.bitPlaneCount() } };
+	case QPixelFormat::CMYK:
+		return { { .count = 4, .model = ChannelModel::Cmyk }, { .bits = image.bitPlaneCount() / 4 } };
+	default:
+	{
+		const int count = alpha ? 4 : 3;
+		return { { .count = count, .model = ChannelModel::Rgb, .alpha = alpha }, { .bits = image.bitPlaneCount() / count } };
+	}
+	}
 }
 
 // The whole width is the animation's duration, marked wherever the frame delay changes.
@@ -190,7 +209,7 @@ public:
 
 private:
 	QLabel* addRow(QFormLayout* form, const QString& label, const QString& value); // Returns the value label
-	[[nodiscard]] QGroupBox* createJpegGroup(const ImageMetadata::JpegTraits& traits);
+	[[nodiscard]] QGroupBox* createGroupBox(const ImageMetadata::MetadataGroup& group);
 	[[nodiscard]] QWidget* createGroupsPage(const std::vector<ImageMetadata::MetadataGroup>& groups);
 	[[nodiscard]] QTreeWidget* createExifTree(const ImageMetadata::ExifTags& tags);
 };
@@ -203,58 +222,13 @@ inline QLabel* CImageInfoDialog::addRow(QFormLayout* form, const QString& label,
 	return valueLabel;
 }
 
-inline QGroupBox* CImageInfoDialog::createJpegGroup(const ImageMetadata::JpegTraits& traits)
+inline QGroupBox* CImageInfoDialog::createGroupBox(const ImageMetadata::MetadataGroup& group)
 {
-	using ImageMetadata::JpegChromaSubsampling;
-	using ImageMetadata::JpegHuffmanTables;
-
-	QGroupBox* group = new QGroupBox(tr("JPEG"), this);
-	QFormLayout* form = new QFormLayout(group);
-
-	QString encoding = traits.lossless ? tr("Lossless") : traits.progressive ? tr("Progressive") : traits.baseline ? tr("Baseline") : tr("Extended sequential");
-	if (traits.arithmetic)
-		encoding += tr(", arithmetic coding");
-	if (traits.precision != 8)
-		encoding += tr(", %1-bit").arg(traits.precision);
-	addRow(form, tr("Encoding"), encoding);
-
-	QString huffmanTables;
-	switch (traits.huffmanTables)
-	{
-	case JpegHuffmanTables::NotProbed: break;
-	case JpegHuffmanTables::None: huffmanTables = tr("none (the standard ones implied)"); break;
-	case JpegHuffmanTables::Standard: huffmanTables = tr("standard (not optimized)"); break;
-	case JpegHuffmanTables::Optimized: huffmanTables = tr("optimized"); break;
-	case JpegHuffmanTables::Custom: huffmanTables = tr("custom (the encoder's fixed tables)"); break;
-	}
-	if (!huffmanTables.isEmpty())
-		addRow(form, tr("Huffman tables"), huffmanTables);
-
-	QString subsampling;
-	switch (traits.chromaSubsampling())
-	{
-	case JpegChromaSubsampling::Gray: subsampling = tr("none (grayscale)"); break;
-	case JpegChromaSubsampling::Chroma444: subsampling = QStringLiteral("4:4:4"); break;
-	case JpegChromaSubsampling::Chroma422: subsampling = QStringLiteral("4:2:2"); break;
-	case JpegChromaSubsampling::Chroma420: subsampling = QStringLiteral("4:2:0"); break;
-	case JpegChromaSubsampling::Chroma440: subsampling = QStringLiteral("4:4:0"); break;
-	case JpegChromaSubsampling::Chroma411: subsampling = QStringLiteral("4:1:1"); break;
-	case JpegChromaSubsampling::Chroma441: subsampling = QStringLiteral("4:4:1"); break;
-	case JpegChromaSubsampling::Other:
-	{
-		QStringList factors;
-		for (const ImageMetadata::JpegComponent& component : traits.components)
-			factors += QStringLiteral("%1x%2").arg(int{ component.horizontalSampling }).arg(int{ component.verticalSampling });
-		subsampling = factors.join(QStringLiteral(", "));
-		break;
-	}
-	}
-	addRow(form, tr("Chroma subsampling"), subsampling);
-
-	const int interval = traits.restartInterval;
-	addRow(form, tr("Restart markers"), interval == 0 ? tr("no") : (interval == 1 ? tr("every MCU") : tr("every %1 MCUs").arg(interval)));
-
-	return group;
+	QGroupBox* box = new QGroupBox(group.title, this);
+	QFormLayout* form = new QFormLayout(box);
+	for (const ImageMetadata::MetadataRow& row : group.rows)
+		addRow(form, row.key, row.value)->setWordWrap(true); // Free text, such as a description, can be any length
+	return box;
 }
 
 inline QWidget* CImageInfoDialog::createGroupsPage(const std::vector<ImageMetadata::MetadataGroup>& groups)
@@ -263,13 +237,7 @@ inline QWidget* CImageInfoDialog::createGroupsPage(const std::vector<ImageMetada
 	QVBoxLayout* layout = new QVBoxLayout(page);
 	layout->setContentsMargins({}); // as the general page's
 	for (const ImageMetadata::MetadataGroup& group : groups)
-	{
-		QGroupBox* box = new QGroupBox(group.title, page);
-		QFormLayout* form = new QFormLayout(box);
-		for (const ImageMetadata::MetadataRow& row : group.rows)
-			addRow(form, row.key, row.value)->setWordWrap(true); // Free text, such as a description, can be any length
-		layout->addWidget(box);
-	}
+		layout->addWidget(createGroupBox(group));
 	layout->addStretch();
 	return page;
 }
@@ -326,31 +294,36 @@ inline CImageInfoDialog::CImageInfoDialog(const QString& imagePath, const QImage
 		arg(image.width() * image.height() * 1e-6, 0, 'f', 1));
 	if (info.capture.orientation)
 		addRow(fileForm, tr("Orientation"), ImageMetadata::exifCodeText(*info.capture.orientation, ImageMetadata::orientationName));
-	const int channelCount = image.isGrayscale() ? 1 : (3 + (image.hasAlphaChannel() ? 1 : 0));
-	addRow(fileForm, tr("Pixel format"), tr("%1, %2 bits per pixel, %3 bits per channel%4").
-		arg(channelCount == 1 ? tr("1 channel") : tr("%1 channels").arg(channelCount)).
-		arg(image.bitPlaneCount()).
-		arg(image.bitPlaneCount() / channelCount).
-		arg(image.hasAlphaChannel() ? tr(", with transparency") : QString{}));
+
+	// The file's layout, else Qt's decoded format: Qt decodes a YCbCr JPEG to RGB, and a 4-bit palette to an 8-bit one
+	const auto [decodedChannels, decodedBitDepth] = decodedPixelLayout(image);
+	const ImageMetadata::Channels channels = info.embedded.channels.value_or(decodedChannels);
+	const ImageMetadata::BitDepth bitDepth = info.embedded.bitDepth.value_or(decodedBitDepth);
+	addRow(fileForm, tr("Channels"), ImageMetadata::channelsText(channels));
+	addRow(fileForm, tr("Bit depth"), ImageMetadata::bitDepthText(bitDepth));
+	if (info.embedded.pageCount > 1)
+		addRow(fileForm, tr("Pages"), QString::number(info.embedded.pageCount));
 
 	if (const QColorSpace colorSpace = image.colorSpace(); colorSpace.isValid())
 		addRow(fileForm, tr("Color space"), colorSpace.description());
-	else if (!info.iccProfile.isEmpty())
-		addRow(fileForm, tr("Color space"), tr("embedded profile, not supported by Qt (%1)").arg(QLocale{}.formattedDataSize(info.iccProfile.size())));
+	else if (const QByteArray& iccProfile = info.embedded.iccProfile; !iccProfile.isEmpty())
+		addRow(fileForm, tr("Color space"), tr("embedded profile, not supported by Qt (%1)").arg(QLocale{}.formattedDataSize(iccProfile.size())));
 	else if (info.exifAdobeRgb)
 		addRow(fileForm, tr("Color space"), tr("Adobe RGB (declared in EXIF)"));
 	if (info.capture.colorSpace)
 		addRow(fileForm, tr("EXIF color space"), ImageMetadata::exifCodeText(*info.capture.colorSpace, ImageMetadata::colorSpaceName));
 
-	if (info.fileSize > 0)
+	// Not for a multi-page file: the other pages' dimensions are unknown
+	if (info.fileSize > 0 && info.embedded.pageCount <= 1)
 	{
 		// The file holds every frame, so its size is spread over the pixels of all of them.
 		const double encodedPixels = (double)image.width() * image.height() * frameCount;
 		const double compressedBitsPerPixel = 8.0 * (double)info.fileSize / encodedPixels;
+		const int uncompressedBitsPerPixel = bitDepth.bits * channels.count;
 
 		addRow(fileForm, tr("Compressed size"), tr("%1 bits/pixel").arg(compressedBitsPerPixel, 0, 'f', 2));
 		addRow(fileForm, tr("Compression ratio"), tr("%1:1 (vs. uncompressed %2 bpp)").
-			arg(image.bitPlaneCount() / compressedBitsPerPixel, 0, 'f', 1).arg(image.bitPlaneCount()));
+			arg(uncompressedBitsPerPixel / compressedBitsPerPixel, 0, 'f', 1).arg(uncompressedBitsPerPixel));
 	}
 
 	QLabel* pathLabel = addRow(fileForm, tr("Path"), imagePath);
@@ -365,7 +338,7 @@ inline CImageInfoDialog::CImageInfoDialog(const QString& imagePath, const QImage
 	generalLayout->addLayout(fileForm);
 
 	if (info.jpegTraits)
-		generalLayout->addWidget(createJpegGroup(*info.jpegTraits));
+		generalLayout->addWidget(createGroupBox(ImageMetadata::jpegParametersGroup(*info.jpegTraits)));
 
 	if (!delaysMs.empty())
 	{
@@ -424,8 +397,8 @@ inline CImageInfoDialog::CImageInfoDialog(const QString& imagePath, const QImage
 	tabs->addTab(generalPage, tr("General"));
 	if (const std::vector<ImageMetadata::MetadataGroup> photoGroups = ImageMetadata::captureGroups(info.capture); !photoGroups.empty())
 		tabs->addTab(createGroupsPage(photoGroups), tr("Photo"));
-	if (!info.exif.entries.empty())
-		tabs->addTab(createExifTree(info.exif), tr("EXIF"));
+	if (!info.embedded.exif.entries.empty())
+		tabs->addTab(createExifTree(info.embedded.exif), tr("EXIF"));
 
 	QVBoxLayout* layout = new QVBoxLayout(this);
 	layout->addWidget(tabs);
