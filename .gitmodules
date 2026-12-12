@@ -29,3 +29,6 @@
 [submodule "tvision"]
 	path = tvision
 	url = https://github.com/magiblot/tvision.git
+[submodule "image-metadata"]
+	path = image-metadata
+	url = https://github.com/VioletGiraffe/image-metadata

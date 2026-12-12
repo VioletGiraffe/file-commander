@@ -117,7 +117,7 @@ for that effect: fcterm handles input in order.
 
 No suite covers a launch that opens a window (programs, terminals), volume enumeration, the GUI's favorites, settings other than the tabs', the favorites, the batch rename options and the terminal UI's settings dialog, the GUI outside file operations and the
 file list, or any plugin other than the CSV viewer. The `cpputils`, `cpp-template-utils`, `thin_io`,
-`image-processing` and `text-encoding-detector` submodules have their own suites, which this project neither builds
+`image-processing`, `image-metadata` and `text-encoding-detector` submodules have their own suites, which this project neither builds
 nor runs. After a `thin_io` change, run `thin_io/scripts/run_tests.bat` (or `.sh`) as well.
 
 ## Listing benchmark

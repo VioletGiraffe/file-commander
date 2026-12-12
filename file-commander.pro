@@ -1,6 +1,6 @@
 TEMPLATE = subdirs
 
-SUBDIRS = textviewerplugin ksyntaxhighlighting code_editor imageviewerplugin csvviewerplugin qt_app qtutils text_encoding_detector file_commander_core pluginapi fileoperations fileoperationsui autoupdater cpputils image-processing cpp-template-utils thin_io tvision fcterm
+SUBDIRS = textviewerplugin ksyntaxhighlighting code_editor imageviewerplugin csvviewerplugin qt_app qtutils text_encoding_detector file_commander_core pluginapi fileoperations fileoperationsui autoupdater cpputils image-processing image-metadata cpp-template-utils thin_io tvision fcterm
 
 autoupdater.subdir = github-releases-autoupdater
 
@@ -11,7 +11,7 @@ fileoperationsui.subdir = file-operations/libraries/fileoperationsui
 
 # Everything linking core also links fileoperations and thin_io: core calls into both.
 imageviewerplugin.subdir = plugins/viewer/imageviewer
-imageviewerplugin.depends = pluginapi file_commander_core fileoperations image-processing qtutils thin_io cpputils
+imageviewerplugin.depends = pluginapi file_commander_core fileoperations image-processing image-metadata qtutils thin_io cpputils
 
 ksyntaxhighlighting.subdir = code-editor/ksyntaxhighlighting
 code_editor.subdir = code-editor

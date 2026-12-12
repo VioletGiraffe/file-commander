@@ -58,5 +58,6 @@ See [testing.md](testing.md): suite layout, kinds of tests, coverage by componen
 | **text-encoding-detector** | Detects text encoding of bytes -> QString. Backs the text-viewer plugin. |
 | **code-editor** | `CodeEditorWidget`: a plain-text editor with line numbers and syntax highlighting, built on a vendored copy of KDE's syntax-highlighting library, and `TextFileEditor`, a complete editor of one file around it. The app's built-in editor and the text-viewer plugin's source view. |
 | **image-processing** | Image processing library used by the image-viewer plugin. Qt-free itself; Qt consumers include its header-only `resize/qimage_resize.h` bridge. |
+| **image-metadata** | JPEG header traits, EXIF and embedded metadata parsing, without an image library. The image-viewer plugin's info dialog reads JPEG traits from it. |
 | **github-releases-autoupdater** | Update check + download for GitHub-release-distributed builds (Windows-installer focused). |
 | **tvision** | Turbo Vision, the terminal UI's framework. Built by `tui/tvision/tvision.pro`, not by its own CMake. |

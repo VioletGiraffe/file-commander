@@ -3,12 +3,15 @@
 // Private to cimageviewer.cpp: nothing else includes this header, so everything in it has internal linkage.
 
 #include "compiler/compiler_warnings_control.h"
+#include "Jpeg.h"
 #include "utils/scoped_cursor.h"
 
 DISABLE_COMPILER_WARNINGS
+#include <QByteArrayView>
 #include <QColorSpace>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QFile>
 #include <QFileInfo>
 #include <QFontMetrics>
 #include <QFormLayout>
@@ -28,6 +31,7 @@ RESTORE_COMPILER_WARNINGS
 
 #include <algorithm>
 #include <numeric>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -74,6 +78,25 @@ struct DelayRun
 	}
 
 	return runs;
+}
+
+// Empty unless the file starts with SOI and its headers parse
+[[nodiscard]] std::optional<ImageMetadata::JpegTraits> readJpegFileTraits(const QString& imagePath)
+{
+	QFile file{ imagePath };
+	if (!file.open(QIODevice::ReadOnly))
+		return std::nullopt;
+
+	// Mapped: only the headers are read, however large the file
+	const uchar* data = file.map(0, file.size());
+	if (!data)
+		return std::nullopt;
+
+	const QByteArrayView jpeg{ data, file.size() };
+	if (!jpeg.startsWith("\xFF\xD8")) // SOI
+		return std::nullopt;
+
+	return ImageMetadata::readJpegTraits(jpeg);
 }
 
 // The whole width is the animation's duration, marked wherever the frame delay changes.
@@ -138,6 +161,7 @@ public:
 
 private:
 	QLabel* addRow(QFormLayout* form, const QString& label, const QString& value); // Returns the value label
+	[[nodiscard]] QGroupBox* createJpegGroup(const ImageMetadata::JpegTraits& traits);
 };
 
 inline QLabel* CImageInfoDialog::addRow(QFormLayout* form, const QString& label, const QString& value)
@@ -148,12 +172,54 @@ inline QLabel* CImageInfoDialog::addRow(QFormLayout* form, const QString& label,
 	return valueLabel;
 }
 
+inline QGroupBox* CImageInfoDialog::createJpegGroup(const ImageMetadata::JpegTraits& traits)
+{
+	using ImageMetadata::JpegChromaSubsampling;
+
+	QGroupBox* group = new QGroupBox(tr("JPEG"), this);
+	QFormLayout* form = new QFormLayout(group);
+
+	QString encoding = traits.lossless ? tr("Lossless") : traits.progressive ? tr("Progressive") : traits.baseline ? tr("Baseline") : tr("Extended sequential");
+	if (traits.arithmetic)
+		encoding += tr(", arithmetic coding");
+	if (traits.precision != 8)
+		encoding += tr(", %1-bit").arg(traits.precision);
+	addRow(form, tr("Encoding"), encoding);
+
+	QString subsampling;
+	switch (traits.chromaSubsampling())
+	{
+	case JpegChromaSubsampling::Gray: subsampling = tr("none (grayscale)"); break;
+	case JpegChromaSubsampling::Chroma444: subsampling = QStringLiteral("4:4:4"); break;
+	case JpegChromaSubsampling::Chroma422: subsampling = QStringLiteral("4:2:2"); break;
+	case JpegChromaSubsampling::Chroma420: subsampling = QStringLiteral("4:2:0"); break;
+	case JpegChromaSubsampling::Chroma440: subsampling = QStringLiteral("4:4:0"); break;
+	case JpegChromaSubsampling::Chroma411: subsampling = QStringLiteral("4:1:1"); break;
+	case JpegChromaSubsampling::Chroma441: subsampling = QStringLiteral("4:4:1"); break;
+	case JpegChromaSubsampling::Other:
+	{
+		QStringList factors;
+		for (const ImageMetadata::JpegComponent& component : traits.components)
+			factors += QStringLiteral("%1x%2").arg(int{ component.horizontalSampling }).arg(int{ component.verticalSampling });
+		subsampling = factors.join(QStringLiteral(", "));
+		break;
+	}
+	}
+	addRow(form, tr("Chroma subsampling"), subsampling);
+
+	const int interval = traits.restartInterval;
+	addRow(form, tr("Restart markers"), interval == 0 ? tr("no") : (interval == 1 ? tr("every MCU") : tr("every %1 MCUs").arg(interval)));
+
+	return group;
+}
+
 inline CImageInfoDialog::CImageInfoDialog(const QString& imagePath, const QImage& image, QWidget* parent) :
 	QDialog(parent)
 {
 	setWindowTitle(tr("Image info"));
 
 	const std::vector<int> delaysMs = readFrameDelays(imagePath);
+	const std::optional<ImageMetadata::JpegTraits> jpegTraits = readJpegFileTraits(imagePath);
 	const int frameCount = delaysMs.empty() ? 1 : static_cast<int>(delaysMs.size());
 	const qint64 fileSize = QFileInfo(imagePath).size();
 
@@ -192,6 +258,9 @@ inline CImageInfoDialog::CImageInfoDialog(const QString& imagePath, const QImage
 
 	QVBoxLayout* layout = new QVBoxLayout(this);
 	layout->addLayout(fileForm);
+
+	if (jpegTraits)
+		layout->addWidget(createJpegGroup(*jpegTraits));
 
 	if (!delaysMs.empty())
 	{

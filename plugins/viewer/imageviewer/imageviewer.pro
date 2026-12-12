@@ -19,11 +19,12 @@ INCLUDEPATH += \
 	../../../cpputils \
 	../../../cpp-template-utils \
 	../../../image-processing \
+	../../../image-metadata/src \
 	$$PWD/src/
 
 DEFINES += PLUGIN_MODULE
 
-LIBS += -L$${DESTDIR} -limage-processing -lqtutils -lcpputils
+LIBS += -L$${DESTDIR} -limage-processing -limage-metadata -lqtutils -lcpputils
 include(../../../file-commander-core/pluginapi.pri)
 
 HEADERS += \
@@ -36,5 +37,5 @@ SOURCES += \
 	src/cimageviewer.cpp
 
 mac*|linux*|freebsd{
-	PRE_TARGETDEPS += $${DESTDIR}/libimage-processing.a $${DESTDIR}/libcpputils.a $${DESTDIR}/libqtutils.a
+	PRE_TARGETDEPS += $${DESTDIR}/libimage-processing.a $${DESTDIR}/libimage-metadata.a $${DESTDIR}/libcpputils.a $${DESTDIR}/libqtutils.a
 }
