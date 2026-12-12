@@ -2,12 +2,18 @@
 
 // Private to cimageviewer.cpp: nothing else includes this header, so everything in it has internal linkage.
 
+#include "CaptureMetadata.h"
 #include "compiler/compiler_warnings_control.h"
+#include "EmbeddedMetadata.h"
+#include "Exif.h"
 #include "Jpeg.h"
+#include "MetadataRows.h"
 #include "utils/scoped_cursor.h"
 
 DISABLE_COMPILER_WARNINGS
+#include <QAction>
 #include <QByteArrayView>
+#include <QClipboard>
 #include <QColorSpace>
 #include <QDialog>
 #include <QDialogButtonBox>
@@ -17,13 +23,19 @@ DISABLE_COMPILER_WARNINGS
 #include <QFormLayout>
 #include <QFrame>
 #include <QGroupBox>
+#include <QGuiApplication>
+#include <QHeaderView>
 #include <QImage>
 #include <QImageReader>
+#include <QKeySequence>
 #include <QLabel>
 #include <QLocale>
 #include <QPainter>
 #include <QScrollArea>
 #include <QStringList>
+#include <QTabWidget>
+#include <QTreeWidget>
+#include <QTreeWidgetItemIterator>
 #include <QVBoxLayout>
 #include <QWidget>
 #include <QtMath>
@@ -52,6 +64,10 @@ struct ImageFileInfo
 	std::vector<int> frameDelaysMs; // empty unless the file holds more than one frame
 	int loopCount = 0;              // QImageReader's
 	std::optional<ImageMetadata::JpegTraits> jpegTraits; // empty unless the file starts with SOI and its headers parse
+	ImageMetadata::ExifTags exif;           // every entry, those capture holds included
+	ImageMetadata::CaptureMetadata capture; // decoded from exif
+	QByteArray iccProfile;                  // the embedded one; empty without one
+	bool exifAdobeRgb = false;              // a JPEG's EXIF declares Adobe RGB
 };
 
 [[nodiscard]] ImageFileInfo readImageFileInfo(const QString& imagePath)
@@ -66,8 +82,17 @@ struct ImageFileInfo
 	if (const uchar* data = file.map(0, info.fileSize))
 	{
 		const QByteArrayView bytes{ data, info.fileSize };
+		ImageMetadata::EmbeddedMetadata embedded = ImageMetadata::readEmbeddedMetadata(bytes);
+		ImageMetadata::ExifTags undecodedExif = embedded.exif;
+		info.capture = ImageMetadata::takeCaptureMetadata(undecodedExif);
+		info.exif = std::move(embedded.exif);
+		info.iccProfile = std::move(embedded.iccProfile);
+
 		if (bytes.startsWith("\xFF\xD8")) // SOI
+		{
 			info.jpegTraits = ImageMetadata::readJpegTraits(bytes);
+			info.exifAdobeRgb = ImageMetadata::readJpegExif(bytes).adobeRgb;
+		}
 	}
 
 	// format() and loopCount() go before the frame loop, which consumes the reader
@@ -160,12 +185,14 @@ inline void CFrameDelayBar::paintEvent(QPaintEvent*)
 class CImageInfoDialog final : public QDialog
 {
 public:
-	// image is the frame on screen; imagePath is re-read for the facts only the file carries.
+	// image is the frame on screen, with the color space Qt read from the file; imagePath is re-read for the facts only the file carries.
 	CImageInfoDialog(const QString& imagePath, const QImage& image, QWidget* parent);
 
 private:
 	QLabel* addRow(QFormLayout* form, const QString& label, const QString& value); // Returns the value label
 	[[nodiscard]] QGroupBox* createJpegGroup(const ImageMetadata::JpegTraits& traits);
+	[[nodiscard]] QWidget* createGroupsPage(const std::vector<ImageMetadata::MetadataGroup>& groups);
+	[[nodiscard]] QTreeWidget* createExifTree(const ImageMetadata::ExifTags& tags);
 };
 
 inline QLabel* CImageInfoDialog::addRow(QFormLayout* form, const QString& label, const QString& value)
@@ -217,6 +244,58 @@ inline QGroupBox* CImageInfoDialog::createJpegGroup(const ImageMetadata::JpegTra
 	return group;
 }
 
+inline QWidget* CImageInfoDialog::createGroupsPage(const std::vector<ImageMetadata::MetadataGroup>& groups)
+{
+	QWidget* page = new QWidget(this);
+	QVBoxLayout* layout = new QVBoxLayout(page);
+	layout->setContentsMargins({}); // as the general page's
+	for (const ImageMetadata::MetadataGroup& group : groups)
+	{
+		QGroupBox* box = new QGroupBox(group.title, page);
+		QFormLayout* form = new QFormLayout(box);
+		for (const ImageMetadata::MetadataRow& row : group.rows)
+			addRow(form, row.key, row.value)->setWordWrap(true); // Free text, such as a description, can be any length
+		layout->addWidget(box);
+	}
+	layout->addStretch();
+	return page;
+}
+
+inline QTreeWidget* CImageInfoDialog::createExifTree(const ImageMetadata::ExifTags& tags)
+{
+	QTreeWidget* tree = new QTreeWidget(this);
+	tree->setHeaderLabels({ tr("Tag"), tr("Value") });
+	tree->setSelectionMode(QAbstractItemView::ExtendedSelection);
+	tree->setUniformRowHeights(true);
+	for (const ImageMetadata::MetadataGroup& group : ImageMetadata::exifGroups(tags))
+	{
+		QTreeWidgetItem* directory = new QTreeWidgetItem(tree, { group.title });
+		directory->setFirstColumnSpanned(true);
+		for (const ImageMetadata::MetadataRow& row : group.rows)
+			(new QTreeWidgetItem(directory, { row.key, row.value }))->setToolTip(0, row.keyToolTip);
+	}
+	tree->expandAll();
+	tree->header()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
+
+	// The selected rows as "tag: value" lines, in tree order
+	QAction* copyAction = new QAction(tr("Copy"), tree);
+	copyAction->setShortcut(QKeySequence::Copy);
+	copyAction->setShortcutContext(Qt::WidgetShortcut);
+	tree->addAction(copyAction);
+	tree->setContextMenuPolicy(Qt::ActionsContextMenu);
+	connect(copyAction, &QAction::triggered, tree, [tree] {
+		QStringList lines;
+		for (QTreeWidgetItemIterator it{ tree, QTreeWidgetItemIterator::Selected }; *it; ++it)
+		{
+			const QTreeWidgetItem* item = *it;
+			lines += item->parent() ? item->text(0) + QStringLiteral(": ") + item->text(1) : item->text(0);
+		}
+		if (!lines.empty())
+			QGuiApplication::clipboard()->setText(lines.join(u'\n'));
+	});
+	return tree;
+}
+
 inline CImageInfoDialog::CImageInfoDialog(const QString& imagePath, const QImage& image, QWidget* parent) :
 	QDialog(parent)
 {
@@ -232,6 +311,8 @@ inline CImageInfoDialog::CImageInfoDialog(const QString& imagePath, const QImage
 	addRow(fileForm, tr("File size"), QLocale{}.formattedDataSize(info.fileSize));
 	addRow(fileForm, tr("Dimensions"), tr("%1 x %2 (%3 MP)").arg(image.width()).arg(image.height()).
 		arg(image.width() * image.height() * 1e-6, 0, 'f', 1));
+	if (info.capture.orientation)
+		addRow(fileForm, tr("Orientation"), ImageMetadata::exifCodeText(*info.capture.orientation, ImageMetadata::orientationName));
 	const int channelCount = image.isGrayscale() ? 1 : (3 + (image.hasAlphaChannel() ? 1 : 0));
 	addRow(fileForm, tr("Pixel format"), tr("%1, %2 bits per pixel, %3 bits per channel%4").
 		arg(channelCount == 1 ? tr("1 channel") : tr("%1 channels").arg(channelCount)).
@@ -241,6 +322,12 @@ inline CImageInfoDialog::CImageInfoDialog(const QString& imagePath, const QImage
 
 	if (const QColorSpace colorSpace = image.colorSpace(); colorSpace.isValid())
 		addRow(fileForm, tr("Color space"), colorSpace.description());
+	else if (!info.iccProfile.isEmpty())
+		addRow(fileForm, tr("Color space"), tr("embedded profile, not supported by Qt (%1)").arg(QLocale{}.formattedDataSize(info.iccProfile.size())));
+	else if (info.exifAdobeRgb)
+		addRow(fileForm, tr("Color space"), tr("Adobe RGB (declared in EXIF)"));
+	if (info.capture.colorSpace)
+		addRow(fileForm, tr("EXIF color space"), ImageMetadata::exifCodeText(*info.capture.colorSpace, ImageMetadata::colorSpaceName));
 
 	if (info.fileSize > 0)
 	{
@@ -259,11 +346,13 @@ inline CImageInfoDialog::CImageInfoDialog(const QString& imagePath, const QImage
 	pathLabel->setWordWrap(true);
 	pathLabel->setMaximumWidth(fontMetrics().horizontalAdvance(u'x') * 80); // The width QTextDocument wraps to
 
-	QVBoxLayout* layout = new QVBoxLayout(this);
-	layout->addLayout(fileForm);
+	QWidget* generalPage = new QWidget(this);
+	QVBoxLayout* generalLayout = new QVBoxLayout(generalPage);
+	generalLayout->setContentsMargins({}); // The dialog's layout has the margins: alone, the page shows without a tab bar
+	generalLayout->addLayout(fileForm);
 
 	if (info.jpegTraits)
-		layout->addWidget(createJpegGroup(*info.jpegTraits));
+		generalLayout->addWidget(createJpegGroup(*info.jpegTraits));
 
 	if (!delaysMs.empty())
 	{
@@ -311,8 +400,22 @@ inline CImageInfoDialog::CImageInfoDialog(const QString& imagePath, const QImage
 			animationForm->addRow(breakdownArea);
 		}
 
-		layout->addWidget(animationGroup);
+		generalLayout->addWidget(animationGroup);
 	}
+	generalLayout->addStretch();
+
+	// The capture groups on a page of their own: the general page with them would not fit a small screen
+	QTabWidget* tabs = new QTabWidget(this);
+	tabs->setDocumentMode(true);
+	tabs->setTabBarAutoHide(true);
+	tabs->addTab(generalPage, tr("General"));
+	if (const std::vector<ImageMetadata::MetadataGroup> photoGroups = ImageMetadata::captureGroups(info.capture); !photoGroups.empty())
+		tabs->addTab(createGroupsPage(photoGroups), tr("Photo"));
+	if (!info.exif.entries.empty())
+		tabs->addTab(createExifTree(info.exif), tr("EXIF"));
+
+	QVBoxLayout* layout = new QVBoxLayout(this);
+	layout->addWidget(tabs);
 
 	QDialogButtonBox* buttons = new QDialogButtonBox(QDialogButtonBox::Close, this);
 	connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
