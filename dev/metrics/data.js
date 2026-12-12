@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797082925063,
+  "lastUpdate": 1797093195280,
   "repoUrl": "https://github.com/VioletGiraffe/file-commander",
   "entries": {
     "File Commander metrics": [
@@ -45315,6 +45315,95 @@ window.BENCHMARK_DATA = {
           {
             "name": "plugin_imageviewer.dll size",
             "value": 3507,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_textviewer.dll size",
+            "value": 1980.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_csvviewer.dll size",
+            "value": 361,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rdata",
+            "value": 1815.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .text",
+            "value": 1645,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .pdata",
+            "value": 79,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rsrc",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .data",
+            "value": 52.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .reloc",
+            "value": 18,
+            "unit": "KB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "committer": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "distinct": true,
+          "id": "716e57b570b49d8800ab13bdbdc35ea3dc3c8865",
+          "message": "Image info: standard or optimized Huffman tables for baseline JPEGs",
+          "timestamp": "2026-12-12T18:21:27+02:00",
+          "tree_id": "a3411a971862382a929e939ea14128b8055dbad3",
+          "url": "https://github.com/VioletGiraffe/file-commander/commit/716e57b570b49d8800ab13bdbdc35ea3dc3c8865"
+        },
+        "date": 1797093190722,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Lines of code (app)",
+            "value": 31423,
+            "unit": "LOC"
+          },
+          {
+            "name": "Lines of code (libs)",
+            "value": 44921,
+            "unit": "LOC"
+          },
+          {
+            "name": "FileCommander.exe size",
+            "value": 3685,
+            "unit": "KB"
+          },
+          {
+            "name": "fcterm.exe size",
+            "value": 1293.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_imageviewer.dll size",
+            "value": 3606,
             "unit": "KB"
           },
           {
