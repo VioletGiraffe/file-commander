@@ -45,24 +45,47 @@ struct DelayRun
 	int delayMs;
 };
 
-// Empty unless the file holds more than one frame. Qt exposes a frame's delay only at that frame, and the GIF
-// handler cannot seek, so every frame must be decoded to read them all.
-[[nodiscard]] std::vector<int> readFrameDelays(const QString& imagePath)
+struct ImageFileInfo
 {
-	QImageReader reader(imagePath);
+	QByteArray format; // QImageReader's
+	qint64 fileSize = 0;
+	std::vector<int> frameDelaysMs; // empty unless the file holds more than one frame
+	int loopCount = 0;              // QImageReader's
+	std::optional<ImageMetadata::JpegTraits> jpegTraits; // empty unless the file starts with SOI and its headers parse
+};
+
+[[nodiscard]] ImageFileInfo readImageFileInfo(const QString& imagePath)
+{
+	QFile file{ imagePath };
+	if (!file.open(QIODevice::ReadOnly))
+		return { .fileSize = QFileInfo{ imagePath }.size() };
+
+	ImageFileInfo info{ .fileSize = file.size() };
+
+	// Mapped: only the headers are read, however large the file
+	if (const uchar* data = file.map(0, info.fileSize))
+	{
+		const QByteArrayView bytes{ data, info.fileSize };
+		if (bytes.startsWith("\xFF\xD8")) // SOI
+			info.jpegTraits = ImageMetadata::readJpegTraits(bytes);
+	}
+
+	// format() and loopCount() go before the frame loop, which consumes the reader
+	QImageReader reader{ &file };
+	info.format = reader.format();
 	if (!reader.supportsAnimation()) // True for every GIF, single-frame ones included
-		return {};
+		return info;
+	info.loopCount = reader.loopCount();
 
+	// Qt exposes a frame's delay only at that frame, and the GIF handler cannot seek, so every frame must be decoded to read them all.
 	const ScopedWaitCursor waitCursor;
-
 	std::vector<int> delaysMs;
 	while (!reader.read().isNull())
 		delaysMs.push_back(reader.nextImageDelay());
 
-	if (delaysMs.size() <= 1)
-		return {};
-
-	return delaysMs;
+	if (delaysMs.size() > 1)
+		info.frameDelaysMs = std::move(delaysMs);
+	return info;
 }
 
 [[nodiscard]] std::vector<DelayRun> collapseDelayRuns(const std::vector<int>& delaysMs)
@@ -78,25 +101,6 @@ struct DelayRun
 	}
 
 	return runs;
-}
-
-// Empty unless the file starts with SOI and its headers parse
-[[nodiscard]] std::optional<ImageMetadata::JpegTraits> readJpegFileTraits(const QString& imagePath)
-{
-	QFile file{ imagePath };
-	if (!file.open(QIODevice::ReadOnly))
-		return std::nullopt;
-
-	// Mapped: only the headers are read, however large the file
-	const uchar* data = file.map(0, file.size());
-	if (!data)
-		return std::nullopt;
-
-	const QByteArrayView jpeg{ data, file.size() };
-	if (!jpeg.startsWith("\xFF\xD8")) // SOI
-		return std::nullopt;
-
-	return ImageMetadata::readJpegTraits(jpeg);
 }
 
 // The whole width is the animation's duration, marked wherever the frame delay changes.
@@ -218,15 +222,14 @@ inline CImageInfoDialog::CImageInfoDialog(const QString& imagePath, const QImage
 {
 	setWindowTitle(tr("Image info"));
 
-	const std::vector<int> delaysMs = readFrameDelays(imagePath);
-	const std::optional<ImageMetadata::JpegTraits> jpegTraits = readJpegFileTraits(imagePath);
+	const ImageFileInfo info = readImageFileInfo(imagePath);
+	const std::vector<int>& delaysMs = info.frameDelaysMs;
 	const int frameCount = delaysMs.empty() ? 1 : static_cast<int>(delaysMs.size());
-	const qint64 fileSize = QFileInfo(imagePath).size();
 
 	QFormLayout* fileForm = new QFormLayout;
 
-	addRow(fileForm, tr("Format"), QString::fromLatin1(QImageReader(imagePath).format()).toUpper());
-	addRow(fileForm, tr("File size"), QLocale{}.formattedDataSize(fileSize));
+	addRow(fileForm, tr("Format"), QString::fromLatin1(info.format).toUpper());
+	addRow(fileForm, tr("File size"), QLocale{}.formattedDataSize(info.fileSize));
 	addRow(fileForm, tr("Dimensions"), tr("%1 x %2 (%3 MP)").arg(image.width()).arg(image.height()).
 		arg(image.width() * image.height() * 1e-6, 0, 'f', 1));
 	const int channelCount = image.isGrayscale() ? 1 : (3 + (image.hasAlphaChannel() ? 1 : 0));
@@ -239,11 +242,11 @@ inline CImageInfoDialog::CImageInfoDialog(const QString& imagePath, const QImage
 	if (const QColorSpace colorSpace = image.colorSpace(); colorSpace.isValid())
 		addRow(fileForm, tr("Color space"), colorSpace.description());
 
-	if (fileSize > 0)
+	if (info.fileSize > 0)
 	{
 		// The file holds every frame, so its size is spread over the pixels of all of them.
 		const double encodedPixels = (double)image.width() * image.height() * frameCount;
-		const double compressedBitsPerPixel = 8.0 * (double)fileSize / encodedPixels;
+		const double compressedBitsPerPixel = 8.0 * (double)info.fileSize / encodedPixels;
 
 		addRow(fileForm, tr("Compressed size"), tr("%1 bits/pixel").arg(compressedBitsPerPixel, 0, 'f', 2));
 		addRow(fileForm, tr("Compression ratio"), tr("%1:1 (vs. uncompressed %2 bpp)").
@@ -259,8 +262,8 @@ inline CImageInfoDialog::CImageInfoDialog(const QString& imagePath, const QImage
 	QVBoxLayout* layout = new QVBoxLayout(this);
 	layout->addLayout(fileForm);
 
-	if (jpegTraits)
-		layout->addWidget(createJpegGroup(*jpegTraits));
+	if (info.jpegTraits)
+		layout->addWidget(createJpegGroup(*info.jpegTraits));
 
 	if (!delaysMs.empty())
 	{
@@ -276,8 +279,7 @@ inline CImageInfoDialog::CImageInfoDialog(const QString& imagePath, const QImage
 		addRow(animationForm, tr("Average rate"), tr("%1 FPS").arg(frameCount * 1000.0 / totalMs, 0, 'f', 1));
 
 		// Reported, not honored: the viewer always loops forever.
-		const int loopCount = QImageReader(imagePath).loopCount();
-		const QString loops = loopCount < 0 ? tr("forever") : (loopCount == 0 ? tr("once") : tr("%1 times").arg(loopCount));
+		const QString loops = info.loopCount < 0 ? tr("forever") : (info.loopCount == 0 ? tr("once") : tr("%1 times").arg(info.loopCount));
 		addRow(animationForm, tr("Loops"), loops);
 
 		if (runs.size() == 1)
