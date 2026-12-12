@@ -108,7 +108,7 @@ CFilesSearchWindow::CFilesSearchWindow(const QString& initialSearchInText, CIcon
 	});
 	connect(ui->resultsList, &QWidget::customContextMenuRequested, this, &CFilesSearchWindow::showContextMenu);
 
-	_copyPathAction = new QAction(tr("Copy path to clipboard"), this);
+	_copyPathAction = new QAction(tr("Copy Path to Clipboard"), this);
 	_copyPathAction->setShortcut(QKeySequence{ QSL("Ctrl+Shift+X") }); // The main window's key for copying paths
 	connect(_copyPathAction, &QAction::triggered, this, &CFilesSearchWindow::copyCurrentResultPath);
 	addAction(_copyPathAction);

@@ -21,7 +21,7 @@ Shortcuts are given for Windows and Linux; on macOS, use Cmd in place of Ctrl.
 - **Ctrl+/** or **Ctrl+\\** goes to the root of the current drive, and so does the button next to the path.
 - **Ctrl+Home** jumps to the first file, skipping over the folders.
 - **Typing** in the list jumps to the item whose name starts with the typed letters.
-- **Ctrl+G** (Go to file location) opens the folder of the item under the cursor, with the cursor on that item. Useful
+- **Ctrl+G** (Go to File Location) opens the folder of the item under the cursor, with the cursor on that item. Useful
   in search results and the flat "all files below" view.
 - **Path bar**:
   - Click a folder in the path to go there; the cursor lands on the subfolder you came from.
@@ -38,7 +38,7 @@ Shortcuts are given for Windows and Linux; on macOS, use Cmd in place of Ctrl.
 - **Thumbnails**: the details and thumbnail views can show the thumbnails Explorer or Finder shows, 64 to 256 pixels in size; the details view
   shows icons unless you choose a size. On Linux, the ones the desktop's file manager has made, and the installed
   thumbnailers make the rest, sandboxed when bubblewrap is installed.
-  Choose the size in View > Thumbnail size, or hold Ctrl (Cmd on macOS) and turn the mouse wheel over the list. Each view
+  Choose the size in View > Thumbnail Size, or hold Ctrl (Cmd on macOS) and turn the mouse wheel over the list. Each view
   of a tab keeps its own size.
   On Windows and Linux, the thumbnails made for File Commander are saved in the system's thumbnail cache; turn this off in Settings > Interface.
 - The window title shows the folder names of both panels.
@@ -48,8 +48,8 @@ Shortcuts are given for Windows and Linux; on macOS, use Cmd in place of Ctrl.
 - **Ctrl+T** opens a new tab, Ctrl+W or a middle-click on a tab closes it, Ctrl+Shift+T reopens the last closed tab.
 - **Ctrl+Tab** / **Ctrl+Shift+Tab** cycle through the tabs; Ctrl+1 to Ctrl+9 switch to a tab by its position.
 - **Ctrl+Up** opens the folder under the cursor in a new tab. A middle-click on a folder opens it in a background tab.
-- Right-click a tab for Duplicate tab (opens in the background), Copy path to clipboard, Close tab and Close all other
-  tabs.
+- Right-click a tab for Duplicate Tab (opens in the background), Copy Path to Clipboard, Close Tab and Close All Other
+  Tabs.
 - A tab's tooltip shows its folder, the number of folders and files in it and their total size.
 - Drag the tabs to reorder them. The tab bar wraps into rows instead of scrolling.
 - Each tab has its own view, sorting, column layout and name filter. All tabs are restored on the next start.
@@ -138,7 +138,7 @@ Shortcuts are given for Windows and Linux; on macOS, use Cmd in place of Ctrl.
 
 - **F3** opens the viewer that suits the file. Shift+F3 (or a Shift+click on the F3 button) always opens the text
   viewer.
-- **Quick view (Ctrl+Shift+Q, Cmd+Option+Q on macOS)** shows the file under the cursor in the other panel and follows the cursor. With the
+- **Quick View (Ctrl+Shift+Q, Cmd+Option+Q on macOS)** shows the file under the cursor in the other panel and follows the cursor. With the
   cursor on a folder, it keeps showing the last file. Click inside it to use the viewer's keyboard shortcuts.
 - **Viewer window**:
   - Ctrl+O opens another file in the same window, F5 reloads, Esc closes.
@@ -167,12 +167,12 @@ Shortcuts are given for Windows and Linux; on macOS, use Cmd in place of Ctrl.
   - A navigator thumbnail in the corner shows the visible area; click or drag on it to move there.
   - Animated GIF and WebP: Space pauses, Left / Right step through the frames.
   - I toggles the info strip (format, size, zoom).
-  - Alt+Enter opens Image info: format, channels and bit depth as the file stores them, colour space, compression ratio, EXIF orientation,
+  - Alt+Enter opens Image Info: format, channels and bit depth as the file stores them, colour space, compression ratio, EXIF orientation,
     a TIFF's page count; for JPEGs the coding process (baseline, progressive, ...), standard or optimized Huffman tables, chroma subsampling and
     restart markers; for animations the frame count, duration and a chart of the frame delays. For JPEG, TIFF, PNG and WebP files with EXIF: camera, lens, exposure, capture time and
     GPS location on a Photo tab, and every EXIF tag on an EXIF tab.
   - Save As (Ctrl+Shift+S) converts to PNG, JPEG, TIFF or WebP.
-  - Ctrl+C copies the image. "Copy to clipboard as displayed" copies the visible part at its displayed size.
+  - Ctrl+C copies the image. "Copy to Clipboard as Displayed" copies the visible part at its displayed size.
   - EXIF orientation is applied. The window sizes itself to the image, and its icon becomes a thumbnail of the image.
 - **CSV viewer** (`.csv`, `.tsv`):
   - The delimiter, the encoding and the header row are detected automatically. The delimiter can also be set manually.
@@ -229,10 +229,10 @@ Shortcuts are given for Windows and Linux; on macOS, use Cmd in place of Ctrl.
 
 - **Occupied space (Ctrl+L)**: the number of files and folders and the total size of the selection, along with its
   largest files. Enter on a file shows it in the panel. Several of these windows can be open.
-- **Compare folders by contents** (Commands menu) compares the folders of the left and right panels recursively, byte
+- **Compare Folders by Contents** (Commands menu) compares the folders of the left and right panels recursively, byte
   by byte. The list shows what exists on one side only, what differs, and what could not be read. Enter shows the item
   in the panel that has it.
-- **Compare files by contents** (Commands menu) compares the file under the cursor with the file under the cursor in
+- **Compare Files by Contents** (Commands menu) compares the file under the cursor with the file under the cursor in
   the other panel, or with the file of the same name in the other panel's folder. On Windows it also compares
   alternate data streams.
 
@@ -283,7 +283,7 @@ Your own commands, which get the current state of the panels as arguments. Set t
 - **Ctrl+D**, the star button, or a double-click on the free-space label opens the favorites.
   - Type to filter by name or path.
   - Shift+Enter or Shift+click opens the location in the other panel.
-  - "Add current folder" is at the top. The entry of the current folder is shown in bold.
+  - "Add Current Folder" is at the top. The entry of the current folder is shown in bold.
 - **Manage** organises the favorites into nested groups with separators. Drag to reorder, or move items with Alt+arrow
   keys. Locations whose folder no longer exists are greyed out.
 - Paths can contain environment variables.
@@ -302,7 +302,7 @@ Your own commands, which get the current state of the panels as arguments. Set t
   used, unless you fix it to light or dark. Themes differ in layout and shape, not only in colours. The Settings
   dialog previews a theme live, and Cancel restores the previous one.
 - The font of the file list can be chosen. The lines between the columns can be turned off.
-- **Full screen** (F11). **Tablet mode** (View menu) goes full screen with a larger font.
+- **Full screen** (F11). **Tablet Mode** (View menu) goes full screen with a larger font.
 - Right-click the divider between the panels to make them equal in width.
 
 ## System integration
@@ -316,9 +316,9 @@ Your own commands, which get the current state of the panels as arguments. Set t
 
 ## Settings and maintenance
 
-- **Check for updates** shows the changelog of every newer release, and on Windows installs the update from there.
+- **Check for Updates** shows the changelog of every newer release, and on Windows installs the update from there.
   Updates are also checked automatically, at most once a day.
-- **Report a bug** opens the issue tracker and shows the application log to attach.
+- **Report a Bug** opens the issue tracker and shows the application log to attach.
 - The About window lists the active plugins.
 - **Plugins** add viewers may and commands: see [doc/plugins.md](doc/plugins.md).
 

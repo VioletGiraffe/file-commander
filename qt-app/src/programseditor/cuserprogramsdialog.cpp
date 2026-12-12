@@ -254,12 +254,12 @@ QWidget* CUserProgramsDialog::createDetailsPane()
 	connect(btnBrowseProgram, &QToolButton::clicked, this, &CUserProgramsDialog::browseForProgram);
 
 	const std::pair<Placeholder, QString> placeholders[]{
-		{ Placeholder::File,      tr("Path of the item under the cursor") },
-		{ Placeholder::Name,      tr("Name of the item under the cursor") },
-		{ Placeholder::Selection, tr("Paths of the selected items, or of the item under the cursor") },
-		{ Placeholder::Dir,       tr("Current panel's folder") },
-		{ Placeholder::Other,     tr("Other panel's folder") },
-		{ Placeholder::OtherFile, tr("Path of the item under the cursor in the other panel") },
+		{ Placeholder::File,      tr("Path of the Item Under the Cursor") },
+		{ Placeholder::Name,      tr("Name of the Item Under the Cursor") },
+		{ Placeholder::Selection, tr("Paths of the Selected Items, or of the Item Under the Cursor") },
+		{ Placeholder::Dir,       tr("Current Panel's Folder") },
+		{ Placeholder::Other,     tr("Other Panel's Folder") },
+		{ Placeholder::OtherFile, tr("Path of the Item Under the Cursor in the Other Panel") },
 	};
 
 	auto* btnInsertPlaceholder = new QToolButton;

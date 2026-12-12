@@ -50,7 +50,7 @@ namespace {
 QtMessageHandler g_previousMessageHandler = nullptr;
 
 // Global sink for every Qt message (qDebug/qInfo/qWarning/qCritical, plus our asserts, which route through qInfo).
-// Captures into the in-memory log so "Report a bug" can display it, then reproduces the output the default handler
+// Captures into the in-memory log so "Report a Bug" can display it, then reproduces the output the default handler
 // would have written, so console/debugger visibility isn't lost. Fires on any thread; CLoggerInMemory is thread-safe.
 void appMessageHandler(QtMsgType type, const QMessageLogContext& context, const QString& message)
 {

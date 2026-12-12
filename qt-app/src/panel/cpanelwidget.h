@@ -97,7 +97,7 @@ public:
 	void switchTabBy(int step);   // +1: the next tab, -1: the previous one, wrapping around
 	void openCurrentItemInNewTab(); // Ctrl+Up: opens the folder under the cursor in a new tab (no-op if it's not a folder)
 	void reopenLastClosedTab();   // Reopens this side's most recently closed tab as a new tab at the end (path only, history is not preserved)
-	void duplicateCurrentTab();   // Opens a background tab with the same path (menu counterpart of the tab context menu's "Duplicate tab")
+	void duplicateCurrentTab();   // Opens a background tab with the same path (menu counterpart of the tab context menu's "Duplicate Tab")
 	void closeAllTabsExceptCurrent();
 
 	// CPanel observers

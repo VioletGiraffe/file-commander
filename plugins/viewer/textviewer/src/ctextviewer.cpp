@@ -83,7 +83,7 @@ CTextViewer::CTextViewer() noexcept
 	addMenu(editMenu);
 
 	auto* const viewMenu = new QMenu{ tr("&View"), this };
-	addMenuAction(viewMenu, tr("Auto &detect encoding"), "1", [this] { redecodeCurrentFile(&CTextViewer::asDetectedAutomatically); });
+	addMenuAction(viewMenu, tr("Auto &Detect Encoding"), "1", [this] { redecodeCurrentFile(&CTextViewer::asDetectedAutomatically); });
 
 	_viewAsGroup = new QActionGroup{ this };
 	const auto addViewAsAction = [&](const QString& text, const QString& shortcut, auto onTriggered) {
@@ -94,7 +94,7 @@ CTextViewer::CTextViewer() noexcept
 	};
 
 	_asciiAction = addViewAsAction(tr("&ASCII"), "2", [this] { redecodeCurrentFile(&CTextViewer::asAscii); });
-	_systemLocaleAction = addViewAsAction(tr("&System locale"), "3", [this] { redecodeCurrentFile(&CTextViewer::asSystemDefault); });
+	_systemLocaleAction = addViewAsAction(tr("&System Locale"), "3", [this] { redecodeCurrentFile(&CTextViewer::asSystemDefault); });
 	_utf8Action = addViewAsAction(tr("UTF-&8"), "4", [this] { redecodeCurrentFile(&CTextViewer::asUtf8); });
 	_utf16Action = addViewAsAction(tr("UTF-1&6"), "5", [this] { redecodeCurrentFile(&CTextViewer::asUtf16); });
 	_hexAction = addViewAsAction(tr("&Hex"), "6", [this] { renderCurrentFile(&CTextViewer::asHexFast); });
@@ -112,7 +112,7 @@ CTextViewer::CTextViewer() noexcept
 	_encodingLabel = new QLabel(this);
 	_contentTypeLabel = new QLabel(this);
 	_fastModeLabel = new QLabel(tr("Fast mode: no syntax highlighting"), this);
-	_detectionSkippedLabel = new QLabel(tr("Encoding detection skipped: View > Auto detect encoding to run it"), this);
+	_detectionSkippedLabel = new QLabel(tr("Encoding detection skipped: View > Auto Detect Encoding to run it"), this);
 	for (QLabel* label : { _encodingLabel, _contentTypeLabel, _fastModeLabel, _detectionSkippedLabel })
 		label->setContentsMargins(4, 0, 4, 0);
 

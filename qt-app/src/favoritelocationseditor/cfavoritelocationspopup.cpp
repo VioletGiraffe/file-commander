@@ -270,7 +270,7 @@ void CFavoriteLocationsPopup::fillRows(const QString& filter)
 		}
 	};
 
-	QTreeWidgetItem* const addCurrentFolder = newRow(RowKind::AddCurrentFolder, tr("Add current folder"), toNativeSeparators(_currentFolderPosix));
+	QTreeWidgetItem* const addCurrentFolder = newRow(RowKind::AddCurrentFolder, tr("Add Current Folder"), toNativeSeparators(_currentFolderPosix));
 	_tree->addTopLevelItem(addCurrentFolder);
 	QTreeWidgetItem* const separatorAfterAdding = addSeparator(*_tree, nullptr);
 	const int rowCountBeforeFavorites = _tree->topLevelItemCount();

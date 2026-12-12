@@ -39,17 +39,17 @@ CImageViewer::CImageViewer(CPluginProxy& proxy) noexcept :
 	});
 
 	auto* editMenu = new QMenu(tr("&Edit"), this);
-	editMenu->addAction(tr("&Copy to clipboard"), QKeySequence{ Qt::CTRL | Qt::Key_C }, _imageViewerWidget, &CImageViewerWidget::copyToClipboard);
-	editMenu->addAction(tr("Copy to clipboard as displa&yed"), _imageViewerWidget, &CImageViewerWidget::copyDisplayedToClipboard);
+	editMenu->addAction(tr("&Copy to Clipboard"), QKeySequence{ Qt::CTRL | Qt::Key_C }, _imageViewerWidget, &CImageViewerWidget::copyToClipboard);
+	editMenu->addAction(tr("Copy to Clipboard as Displa&yed"), _imageViewerWidget, &CImageViewerWidget::copyDisplayedToClipboard);
 	addMenu(editMenu);
 
 	auto* viewMenu = new QMenu(tr("&View"), this);
-	viewMenu->addAction(tr("&Fit to screen"), QKeySequence{ Qt::CTRL | Qt::Key_0 }, _imageViewerWidget, &CImageViewerWidget::fitToWindow);
+	viewMenu->addAction(tr("&Fit to Screen"), QKeySequence{ Qt::CTRL | Qt::Key_0 }, _imageViewerWidget, &CImageViewerWidget::fitToWindow);
 	viewMenu->addAction(tr("&Zoom 1:1"), QKeySequence{ Qt::CTRL | Qt::Key_1 }, _imageViewerWidget, &CImageViewerWidget::zoomToActualPixels);
 	viewMenu->addSeparator();
-	QAction* pauseAnimationAction = viewMenu->addAction(tr("Pause/resume &animation"), QKeySequence{ Qt::Key_Space }, _imageViewerWidget, &CImageViewerWidget::togglePause);
-	QAction* previousFrameAction = viewMenu->addAction(tr("Pre&vious frame"), QKeySequence{ Qt::Key_Left }, _imageViewerWidget, &CImageViewerWidget::stepToPreviousFrame);
-	QAction* nextFrameAction = viewMenu->addAction(tr("&Next frame"), QKeySequence{ Qt::Key_Right }, _imageViewerWidget, &CImageViewerWidget::stepToNextFrame);
+	QAction* pauseAnimationAction = viewMenu->addAction(tr("Pause/Resume &Animation"), QKeySequence{ Qt::Key_Space }, _imageViewerWidget, &CImageViewerWidget::togglePause);
+	QAction* previousFrameAction = viewMenu->addAction(tr("Pre&vious Frame"), QKeySequence{ Qt::Key_Left }, _imageViewerWidget, &CImageViewerWidget::stepToPreviousFrame);
+	QAction* nextFrameAction = viewMenu->addAction(tr("&Next Frame"), QKeySequence{ Qt::Key_Right }, _imageViewerWidget, &CImageViewerWidget::stepToNextFrame);
 	// Disabled only while the menu shows them, so that the shortcuts work on the next file: they do nothing without an animation
 	const auto enableAnimationActions = [=](const bool enabled) {
 		for (QAction* action : { pauseAnimationAction, previousFrameAction, nextFrameAction })
@@ -59,7 +59,7 @@ CImageViewer::CImageViewer(CPluginProxy& proxy) noexcept :
 	connect(viewMenu, &QMenu::aboutToHide, this, [enableAnimationActions] { enableAnimationActions(true); });
 	viewMenu->addSeparator();
 
-	QAction* showInfoStripAction = viewMenu->addAction(tr("Show the &info strip"), QKeySequence{ Qt::Key_I });
+	QAction* showInfoStripAction = viewMenu->addAction(tr("Show the &Info Strip"), QKeySequence{ Qt::Key_I });
 	showInfoStripAction->setCheckable(true);
 	showInfoStripAction->setChecked(true);
 	_imageViewerWidget->setInfoStripHint(tr("Press %1 to hide, right-click for options").arg(showInfoStripAction->shortcut().toString(QKeySequence::NativeText)));
@@ -67,7 +67,7 @@ CImageViewer::CImageViewer(CPluginProxy& proxy) noexcept :
 	addMenu(viewMenu);
 
 	addFileAction(tr("Save &As..."), QKeySequence{ Qt::CTRL | Qt::SHIFT | Qt::Key_S }, this, &CImageViewer::saveImageAs);
-	addFileAction(tr("Image &info..."), QKeySequence{ Qt::ALT | Qt::Key_Return }, this, &CImageViewer::showImageInfo);
+	addFileAction(tr("Image &Info..."), QKeySequence{ Qt::ALT | Qt::Key_Return }, this, &CImageViewer::showImageInfo);
 }
 
 QString CImageViewer::tryLoadFile(const QString& path)

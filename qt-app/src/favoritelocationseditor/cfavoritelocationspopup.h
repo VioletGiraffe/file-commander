@@ -15,7 +15,7 @@ class QPoint;
 class QTreeWidget;
 class QTreeWidgetItem;
 
-// The favorites in a popup, under a filter box that keeps the focus. "Add current folder" comes first and "Manage..." last.
+// The favorites in a popup, under a filter box that keeps the focus. "Add Current Folder" comes first and "Manage..." last.
 //   Typing lists the locations whose name or path holds the text, without their groups.
 //   Enter or a click goes to the location: in the other panel with Shift. Up and Down move between rows, Esc and a click outside close.
 //   The current folder's entries are in bold. Nothing here touches the file system.
@@ -25,7 +25,7 @@ class CFavoriteLocationsPopup final : public QFrame
 public:
 	using GoTo = std::function<void(const QString& absolutePath, bool inOtherPanel)>;
 
-	// currentFolderPosix: the folder "Add current folder" adds, and the one relative paths are resolved against.
+	// currentFolderPosix: the folder "Add Current Folder" adds, and the one relative paths are resolved against.
 	// manage: opens the favorites editor; called once the popup has closed. Requires a parent.
 	CFavoriteLocationsPopup(CFavoriteLocations& favorites, QString currentFolderPosix, GoTo goTo, std::function<void()> manage, QWidget* parent);
 

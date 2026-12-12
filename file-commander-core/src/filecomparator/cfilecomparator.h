@@ -18,7 +18,7 @@ RESTORE_COMPILER_WARNINGS
 #include <expected>
 #include <optional>
 
-// The two files "Compare files by contents" compares
+// The two files "Compare Files by Contents" compares
 struct FilesToCompare
 {
 	QString pathA, pathB;

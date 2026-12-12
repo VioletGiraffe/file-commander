@@ -115,9 +115,9 @@ CCsvViewer::CCsvViewer() noexcept :
 	_tableView->setSortingEnabled(true);
 
 	auto* viewMenu = new QMenu(tr("&View"), this);
-	_firstRowIsHeaderAction = viewMenu->addAction(tr("First row is &header"), this, [this](bool checked) { _model->setFirstRowIsHeader(checked); });
+	_firstRowIsHeaderAction = viewMenu->addAction(tr("First Row Is &Header"), this, [this](bool checked) { _model->setFirstRowIsHeader(checked); });
 	_firstRowIsHeaderAction->setCheckable(true);
-	_commentLinesAction = viewMenu->addAction(tr("Show # lines as &comments"), this, [this] { reload(); });
+	_commentLinesAction = viewMenu->addAction(tr("Show # Lines as &Comments"), this, [this] { reload(); });
 	_commentLinesAction->setCheckable(true);
 
 	_commentList->setModel(_commentListModel);
@@ -127,14 +127,14 @@ CCsvViewer::CCsvViewer() noexcept :
 	connect(_commentList, &QAbstractItemView::clicked, this, [this](const QModelIndex& index) { goToRow(_commentListModel->tableRow(index.row())); });
 	connect(_commentList, &QAbstractItemView::activated, this, [this](const QModelIndex& index) { goToRow(_commentListModel->tableRow(index.row())); });
 
-	_commentListAction = viewMenu->addAction(tr("Comment &list"));
+	_commentListAction = viewMenu->addAction(tr("Comment &List"));
 	_commentListAction->setCheckable(true);
 	connect(_commentListAction, &QAction::toggled, _commentList, &QWidget::setVisible);
 	connect(_commentListAction, &QAction::triggered, this, [this] { _commentListVisibilityChosen = true; }); // Not emitted for setChecked()
 
 	viewMenu->addSeparator();
-	_nextCommentAction = viewMenu->addAction(tr("&Next comment"), QKeySequence{ Qt::Key_F8 }, this, [this] { goToAdjacentComment(true); });
-	_previousCommentAction = viewMenu->addAction(tr("&Previous comment"), QKeySequence{ Qt::SHIFT | Qt::Key_F8 }, this, [this] { goToAdjacentComment(false); });
+	_nextCommentAction = viewMenu->addAction(tr("&Next Comment"), QKeySequence{ Qt::Key_F8 }, this, [this] { goToAdjacentComment(true); });
+	_previousCommentAction = viewMenu->addAction(tr("&Previous Comment"), QKeySequence{ Qt::SHIFT | Qt::Key_F8 }, this, [this] { goToAdjacentComment(false); });
 
 	QMenu* delimiterMenu = viewMenu->addMenu(tr("&Delimiter"));
 	_delimiterGroup = new QActionGroup(this);
@@ -145,7 +145,7 @@ CCsvViewer::CCsvViewer() noexcept :
 		_delimiterGroup->addAction(action);
 		return action;
 	};
-	addDelimiterAction(tr("&Auto-detect"), {})->setChecked(true);
+	addDelimiterAction(tr("&Auto-Detect"), {})->setChecked(true);
 	delimiterMenu->addSeparator();
 	for (const DelimiterOption& option : delimiterOptions)
 		addDelimiterAction(tr(option.name), QString{ option.character });

@@ -246,7 +246,7 @@
     </property>
     <widget class="QMenu" name="menuThumbnails">
      <property name="title">
-      <string>Th&amp;umbnail size</string>
+      <string>Th&amp;umbnail Size</string>
      </property>
     </widget>
     <addaction name="actionFull_screen_mode"/>
@@ -321,7 +321,7 @@
   </action>
   <action name="actionOpen_Console_Here">
    <property name="text">
-    <string>&amp;Open console here</string>
+    <string>&amp;Open Console Here</string>
    </property>
    <property name="shortcut">
     <string>Shift+F2</string>
@@ -334,7 +334,7 @@
   </action>
   <action name="actionShowAllFiles">
    <property name="text">
-    <string>&amp;Show all files in this folder and below</string>
+    <string>&amp;Show All Files in This Folder and Below</string>
    </property>
    <property name="shortcut">
     <string>Ctrl+B</string>
@@ -342,7 +342,7 @@
   </action>
   <action name="actionGoToFileLocation">
    <property name="text">
-    <string>&amp;Go to file location</string>
+    <string>&amp;Go to File Location</string>
    </property>
    <property name="shortcut">
     <string>Ctrl+G</string>
@@ -361,7 +361,7 @@
     <bool>true</bool>
    </property>
    <property name="text">
-    <string>&amp;Show hidden files</string>
+    <string>&amp;Show Hidden Files</string>
    </property>
    <property name="shortcut">
     <string>Ctrl+S</string>
@@ -369,7 +369,7 @@
   </action>
   <action name="actionCalculate_occupied_space">
    <property name="text">
-    <string>Calculate occupied space</string>
+    <string>Calculate Occupied Space</string>
    </property>
    <property name="shortcut">
     <string>Ctrl+L</string>
@@ -377,17 +377,17 @@
   </action>
   <action name="actionCompare_files">
    <property name="text">
-    <string>Compare files by contents</string>
+    <string>Compare Files by Contents</string>
    </property>
   </action>
   <action name="actionCompare_folders">
    <property name="text">
-    <string>Compare folders by contents</string>
+    <string>Compare Folders by Contents</string>
    </property>
   </action>
   <action name="actionBatch_rename">
    <property name="text">
-    <string>Batch rename...</string>
+    <string>Batch Rename...</string>
    </property>
    <property name="shortcut">
     <string>Ctrl+M</string>
@@ -400,7 +400,7 @@
   </action>
   <action name="actionQuick_view">
    <property name="text">
-    <string>Quick view</string>
+    <string>Quick View</string>
    </property>
    <property name="shortcut">
     <string>Ctrl+Shift+Q</string>
@@ -408,7 +408,7 @@
   </action>
   <action name="action_Invert_selection">
    <property name="text">
-    <string>&amp;Invert selection</string>
+    <string>&amp;Invert Selection</string>
    </property>
    <property name="shortcut">
     <string>*</string>
@@ -416,7 +416,7 @@
   </action>
   <action name="action_Select_by_pattern">
    <property name="text">
-    <string>&amp;Select by pattern...</string>
+    <string>&amp;Select by Pattern...</string>
    </property>
    <property name="shortcut">
     <string>Num++</string>
@@ -424,7 +424,7 @@
   </action>
   <action name="action_Deselect_by_pattern">
    <property name="text">
-    <string>&amp;Deselect by pattern...</string>
+    <string>&amp;Deselect by Pattern...</string>
    </property>
    <property name="shortcut">
     <string>Num+-</string>
@@ -432,7 +432,7 @@
   </action>
   <action name="action_Select_by_extension">
    <property name="text">
-    <string>Select files with the same &amp;extension</string>
+    <string>Select Files with the Same &amp;Extension</string>
    </property>
    <property name="shortcut">
     <string>Alt+Num++</string>
@@ -443,7 +443,7 @@
     <bool>true</bool>
    </property>
    <property name="text">
-    <string>&amp;Full screen mode</string>
+    <string>&amp;Full Screen Mode</string>
    </property>
    <property name="shortcut">
     <string>F11</string>
@@ -465,12 +465,12 @@
     <bool>true</bool>
    </property>
    <property name="text">
-    <string>Tablet mode</string>
+    <string>Tablet Mode</string>
    </property>
   </action>
   <action name="action_Report_a_bug">
    <property name="text">
-    <string>&amp;Report a bug...</string>
+    <string>&amp;Report a Bug...</string>
    </property>
   </action>
   <action name="actionAbout">
@@ -480,12 +480,12 @@
   </action>
   <action name="action_Check_for_updates">
    <property name="text">
-    <string>&amp;Check for updates...</string>
+    <string>&amp;Check for Updates...</string>
    </property>
   </action>
   <action name="actionOpen_Admin_console_here">
    <property name="text">
-    <string>Open Admin console here</string>
+    <string>Open Admin Console Here</string>
    </property>
    <property name="shortcut">
     <string>Alt+Shift+F2</string>
@@ -493,7 +493,7 @@
   </action>
   <action name="actionCopy_paths_to_clipboard">
    <property name="text">
-    <string>&amp;Copy path(s) to clipboard</string>
+    <string>&amp;Copy Path(s) to Clipboard</string>
    </property>
    <property name="shortcut">
     <string>Ctrl+Shift+X</string>
@@ -501,7 +501,7 @@
   </action>
   <action name="actionFilter_items">
    <property name="text">
-    <string>Filter items by name</string>
+    <string>Filter Items by Name</string>
    </property>
    <property name="shortcut">
     <string>Ctrl+F</string>
@@ -542,7 +542,7 @@
   </action>
   <action name="actionSort_by_name">
    <property name="text">
-    <string>Sort by &amp;name</string>
+    <string>Sort by &amp;Name</string>
    </property>
    <property name="shortcut">
     <string>Alt+Shift+F3</string>
@@ -550,7 +550,7 @@
   </action>
   <action name="actionSort_by_extension">
    <property name="text">
-    <string>Sort by &amp;extension</string>
+    <string>Sort by &amp;Extension</string>
    </property>
    <property name="shortcut">
     <string>Alt+Shift+F4</string>
@@ -558,7 +558,7 @@
   </action>
   <action name="actionSort_by_date">
    <property name="text">
-    <string>Sort by &amp;date</string>
+    <string>Sort by &amp;Date</string>
    </property>
    <property name="shortcut">
     <string>Alt+Shift+F5</string>
@@ -566,7 +566,7 @@
   </action>
   <action name="actionSort_by_size">
    <property name="text">
-    <string>Sort by si&amp;ze</string>
+    <string>Sort by Si&amp;ze</string>
    </property>
    <property name="shortcut">
     <string>Alt+Shift+F6</string>
@@ -574,7 +574,7 @@
   </action>
   <action name="actionCalculate_each_folder_s_size">
    <property name="text">
-    <string>Calculate each folder's size</string>
+    <string>Calculate Each Folder's Size</string>
    </property>
    <property name="shortcut">
     <string>Ctrl+Shift+L</string>
@@ -582,7 +582,7 @@
   </action>
   <action name="actionJump_to_first_file">
    <property name="text">
-    <string>Jump to first file</string>
+    <string>Jump to First File</string>
    </property>
    <property name="shortcut">
     <string>Ctrl+Home</string>
@@ -606,7 +606,7 @@
   </action>
   <action name="actionGo_to_root">
    <property name="text">
-    <string>Go to &amp;root</string>
+    <string>Go to &amp;Root</string>
    </property>
    <property name="shortcut">
     <string>Ctrl+/</string>
@@ -614,7 +614,7 @@
   </action>
   <action name="actionGo_to_address_bar">
    <property name="text">
-    <string>Go to &amp;address bar</string>
+    <string>Go to &amp;Address Bar</string>
    </property>
    <property name="shortcut">
     <string>Alt+D</string>
