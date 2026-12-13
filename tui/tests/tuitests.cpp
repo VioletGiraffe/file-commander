@@ -372,6 +372,13 @@ void requireViewer(CTerminalSession& session)
 	requireText(session, QStringLiteral("Esc Close"));
 }
 
+// Must wait until the viewer closes: see TerminalKeys::Escape
+void closeViewer(CTerminalSession& session)
+{
+	session.send(Keys::Escape);
+	requireScreen(session, [](const CTerminalScreen& screen) { return !screen.contains(QStringLiteral("Esc Close")); }, QStringLiteral("the viewer closed"));
+}
+
 // Opens the file in the sandbox's work folder with F3
 void openInViewer(CTerminalSession& session, const Sandbox& sandbox, const QString& name)
 {
@@ -916,7 +923,6 @@ TEST_CASE("A sort keeps the cursor on its search result and lasts through the ne
 
 	sandbox.createFile(QStringLiteral("work/needle_d.txt"), "the largest of the four files by far");
 	session->send(Keys::Escape);
-	// Must wait: on POSIX, Turbo Vision reads an Esc directly before an escape sequence as Alt on that key
 	requireScreen(*session, [](const CTerminalScreen& shown) { return !shown.contains(QStringLiteral("Search for:")); }, QStringLiteral("the search dialog closed"));
 	findByName(*session, QStringLiteral("needle"), QStringLiteral("Search completed, 4 items found"));
 	const CTerminalScreen& screen = session->screen();
@@ -2026,8 +2032,7 @@ TEST_CASE("The viewer wraps a long line after a space; Shift+W turns wrapping of
 	CHECK_FALSE(session->screen().contains(QStringLiteral("finale")));
 	CHECK(rowWith(session->screen(), QStringLiteral("start xxx")) >= 0);
 
-	session->send(Keys::Escape);
-	requireScreen(*session, [](const CTerminalScreen& screen) { return !screen.contains(QStringLiteral("start xxx")); }, QStringLiteral("the viewer closed"));
+	closeViewer(*session);
 	session->send(Keys::F3);
 	requireViewer(*session);
 	requireViewerStatus(*session, QStringLiteral("No wrap"));
@@ -2128,11 +2133,11 @@ TEST_CASE("The viewer shows a file that is not an image as text and 7 says so; a
 	session->send(QStringLiteral("7"));
 	requireViewerStatus(*session, QStringLiteral("The file is not an image"));
 	CHECK(session->screen().contains(QStringLiteral("plain text")));
-	session->send(Keys::Escape);
+	closeViewer(*session);
 
 	openInViewer(*session, sandbox, QStringLiteral("damaged.png"));
 	requireViewerStatus(*session, QStringLiteral("Not shown as an image: "));
-	session->send(Keys::Escape);
+	closeViewer(*session);
 
 	openInViewer(*session, sandbox, QStringLiteral("drawing.svg"));
 	requireViewerStatus(*session, QStringLiteral("Not shown as an image: SVG images are not supported"));
@@ -2154,14 +2159,14 @@ TEST_CASE("The viewer goes by the extension - a text starting like a PBM image s
 	session->send(QStringLiteral("7"));
 	requireViewerStatus(*session, QStringLiteral("Unable to read image data"));
 	CHECK(session->screen().contains(QStringLiteral("second line")));
-	session->send(Keys::Escape);
+	closeViewer(*session);
 
 	openInViewer(*session, sandbox, QStringLiteral("picture.bin"));
 	requireViewerStatus(*session, QStringLiteral("Latin-1"));
 	session->send(QStringLiteral("7"));
 	requireViewerStatus(*session, QStringLiteral("PNG · 20×10"));
 	CHECK(imageRowCount(session->screen(), 20) == 5);
-	session->send(Keys::Escape);
+	closeViewer(*session);
 
 	openInViewer(*session, sandbox, QStringLiteral("photo.jpg"));
 	requireViewerStatus(*session, QStringLiteral("PNG · 20×10"));

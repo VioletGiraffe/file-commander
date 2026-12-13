@@ -18,7 +18,8 @@ RESTORE_COMPILER_WARNINGS
 #include <string_view>
 #include <thread>
 
-// Keys as a VT terminal sends them
+// Keys as a VT terminal sends them.
+// Escape: wait for its effect on the screen before sending the next key. On POSIX, Turbo Vision reads an Esc that arrives together with the next key as Alt on that key.
 namespace TerminalKeys {
 inline constexpr std::string_view Enter = "\r", Escape = "\x1b", Tab = "\t", Up = "\x1b[A", Down = "\x1b[B", Home = "\x1b[H", End = "\x1b[F", Insert = "\x1b[2~", Delete = "\x1b[3~", Backspace = "\x7f",
 	F2 = "\x1bOQ", ShiftF2 = "\x1b[1;2Q", F3 = "\x1bOR", ShiftF3 = "\x1b[1;2R", F4 = "\x1bOS", F5 = "\x1b[15~", ShiftF5 = "\x1b[15;2~", F7 = "\x1b[18~", F10 = "\x1b[21~", ShiftF7 = "\x1b[18;2~", ShiftF8 = "\x1b[19;2~", AltF7 = "\x1b[18;3~",

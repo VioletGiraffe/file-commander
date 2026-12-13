@@ -114,6 +114,9 @@ Turbo Vision writes each screen update row by row, top to bottom, and the test c
 test waits for the last text of an update it will check (the lowest row, the rightmost on that row) before it reads
 the text above it. A check that something did not happen first sends a later input with a visible effect and waits
 for that effect: fcterm handles input in order.
+After Esc, a test waits for its effect (a dialog or the viewer closed) before sending the next key. On POSIX, Turbo Vision
+reads an Esc that arrives together with the next key as Alt on that key. Windows input does not have this ambiguity,
+so only the macOS and Linux CI jobs catch a missing wait.
 
 No suite covers a launch that opens a window (programs, terminals), volume enumeration, the GUI's favorites, settings other than the tabs', the favorites, the batch rename options and the terminal UI's settings dialog, the GUI outside file operations and the
 file list, or any plugin other than the CSV viewer. The `cpputils`, `cpp-template-utils`, `thin_io`,
