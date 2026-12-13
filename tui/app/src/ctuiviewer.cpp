@@ -934,11 +934,21 @@ void CTuiFileView::showFile(const QString& filePath, QByteArray data, QString no
 {
 	_unreadable = false;
 
-	RasterImage read = readRasterImage(filePath);
-	const bool isImage = !read.image.isNull();
-	_imageDescription = isImage ? QStringLiteral("%1 · %2×%3").arg(QString::fromLatin1(read.format).toUpper()).arg(read.image.width()).arg(read.image.height()) : QString{};
-	_imageError = std::move(read.errorText);
-	_imageContent->setImage(std::move(read.image));
+	// Content alone misleads: Qt's PBM reader claims a text starting with "P1", and its TGA reader may claim a binary file
+	QByteArray imageFormat;
+	if (hasQtReadableImageExtension(filePath))
+	{
+		_unreadImagePath.clear();
+		imageFormat = readImage(filePath);
+	}
+	else
+	{
+		_unreadImagePath = filePath;
+		_imageDescription.clear();
+		_imageContent->setImage({});
+	}
+
+	const bool isImage = _imageContent->hasImage();
 	if (isImage)
 	{
 		// The note is about the bytes: the image is read whole
@@ -951,7 +961,7 @@ void CTuiFileView::showFile(const QString& filePath, QByteArray data, QString no
 		_message = std::move(note);
 		_pendingTextData.clear();
 		_content->showFile(std::move(data));
-		if (!read.format.isEmpty())
+		if (!imageFormat.isEmpty())
 		{
 			if (!_message.isEmpty())
 				_message += QStringLiteral("  ");
@@ -962,11 +972,21 @@ void CTuiFileView::showFile(const QString& filePath, QByteArray data, QString no
 	updateStatusLine();
 }
 
+QByteArray CTuiFileView::readImage(const QString& filePath)
+{
+	RasterImage read = readRasterImage(filePath);
+	_imageDescription = read.image.isNull() ? QString{} : QStringLiteral("%1 · %2×%3").arg(QString::fromLatin1(read.format).toUpper()).arg(read.image.width()).arg(read.image.height());
+	_imageError = std::move(read.errorText);
+	_imageContent->setImage(std::move(read.image));
+	return read.format;
+}
+
 void CTuiFileView::showError(QString message)
 {
 	_unreadable = true;
 	_message = std::move(message);
 	_imageError = _message;
+	_unreadImagePath.clear();
 	_imageContent->setImage({});
 	_pendingTextData.clear();
 	_content->showFile({});
@@ -978,6 +998,8 @@ void CTuiFileView::showAs(const ViewAs viewAs)
 	bool shown = false;
 	if (viewAs == ViewAs::Image)
 	{
+		if (!_unreadImagePath.isEmpty())
+			readImage(std::exchange(_unreadImagePath, {}));
 		shown = _imageContent->hasImage();
 		_message = shown ? QString{} : _imageError;
 	}

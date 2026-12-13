@@ -2139,6 +2139,34 @@ TEST_CASE("The viewer shows a file that is not an image as text and 7 says so; a
 	CHECK(session->screen().contains(QStringLiteral("<svg")));
 }
 
+TEST_CASE("The viewer goes by the extension - a text starting like a PBM image shows as text; 7 decodes any file; a PNG named .jpg shows as an image", "[tui]")
+{
+	const Sandbox sandbox;
+	sandbox.createFile(QStringLiteral("work/priorities.txt"), "P1 priorities\nsecond line\n");
+	createImage(sandbox, QStringLiteral("picture.png"), 20, 10);
+	REQUIRE(QFile::copy(sandbox.work(QStringLiteral("picture.png")), sandbox.work(QStringLiteral("picture.bin"))));
+	REQUIRE(QFile::copy(sandbox.work(QStringLiteral("picture.png")), sandbox.work(QStringLiteral("photo.jpg"))));
+	auto session = startFcterm(sandbox);
+
+	openInViewer(*session, sandbox, QStringLiteral("priorities.txt"));
+	requireViewerStatus(*session, QStringLiteral("UTF-8"));
+	CHECK_FALSE(session->screen().row(viewerStatusRow).contains(QStringLiteral("Not shown as an image")));
+	session->send(QStringLiteral("7"));
+	requireViewerStatus(*session, QStringLiteral("Unable to read image data"));
+	CHECK(session->screen().contains(QStringLiteral("second line")));
+	session->send(Keys::Escape);
+
+	openInViewer(*session, sandbox, QStringLiteral("picture.bin"));
+	requireViewerStatus(*session, QStringLiteral("Latin-1"));
+	session->send(QStringLiteral("7"));
+	requireViewerStatus(*session, QStringLiteral("PNG · 20×10"));
+	CHECK(imageRowCount(session->screen(), 20) == 5);
+	session->send(Keys::Escape);
+
+	openInViewer(*session, sandbox, QStringLiteral("photo.jpg"));
+	requireViewerStatus(*session, QStringLiteral("PNG · 20×10"));
+}
+
 TEST_CASE("In the viewer - Ctrl+F finds text below the screen; F3 the next match and Shift+F3 the previous one; restarting from the other end", "[tui]")
 {
 	const Sandbox sandbox;

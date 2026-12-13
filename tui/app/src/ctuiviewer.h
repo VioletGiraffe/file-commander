@@ -43,12 +43,12 @@ public:
 	// The scroll bar is the owner's, on its frame
 	CTuiFileView(const TRect& bounds, TScrollBar* verticalScrollBar);
 
-	// As an image when it decodes as one, else as text in the encoding detected, from the start.
+	// As an image when it has an image type's extension and decodes as an image, else as text in the encoding detected, from the start.
 	// data: the file's bytes, or the first part of them; the image is read from the file. note: about data, for the status row unless the image shows; empty for none.
 	void showFile(const QString& filePath, QByteArray data, QString note = {});
 	// No content, and the message in the status row
 	void showError(QString message);
-	// Says so when the file is not text in that encoding, or not an image
+	// Says so when the file is not text in that encoding, or not an image. Image decodes the file whatever its extension.
 	void showAs(ViewAs viewAs);
 	// True, with a message in the status row, while the image shows: text commands do not apply to it
 	[[nodiscard]] bool refusedForImage();
@@ -57,6 +57,8 @@ public:
 
 private:
 	[[nodiscard]] bool imageShown() const;
+	// Gives _imageContent the file's image, if any. Returns the format that recognized the content; empty when none did.
+	QByteArray readImage(const QString& filePath);
 	void showImageContent(bool image);
 	void updateStatusLine();
 
@@ -68,6 +70,7 @@ private:
 	QByteArray _pendingTextData; // The bytes _content receives when the view first switches from the image to text
 	QString _imageDescription; // Format and size, for the status row; empty without an image
 	QString _imageError; // Why the file has no image to show
+	QString _unreadImagePath; // A file without an image type's extension, decoded only when Image is chosen
 	QString _message; // The last command's outcome
 	bool _unreadable = false; // showError() emptied the view: the status row shows only its message
 };
