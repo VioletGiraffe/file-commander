@@ -819,6 +819,7 @@ public:
 		_image = std::move(image);
 		_fittedImage = {};
 		_fittedImageFor = { -1, -1 };
+		drawView();
 	}
 
 	[[nodiscard]] bool hasImage() const noexcept { return !_image.isNull(); }

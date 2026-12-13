@@ -2216,10 +2216,11 @@ TEST_CASE("Quick view reads at most 20 MiB of a file; it says so", "[tui]")
 		QStringLiteral("the note in quick view's status row"));
 }
 
-TEST_CASE("Quick view shows an image", "[tui]")
+TEST_CASE("Quick view shows an image; the next image when the cursor moves", "[tui]")
 {
 	const Sandbox sandbox;
 	createImage(sandbox, QStringLiteral("picture.png"), 20, 10);
+	createImage(sandbox, QStringLiteral("second.png"), 30, 10);
 	auto session = startFcterm(sandbox);
 	goTo(*session, sandbox.work({}), QStringLiteral("picture.png"));
 	moveCursorTo(*session, QStringLiteral("picture.png"));
@@ -2228,6 +2229,12 @@ TEST_CASE("Quick view shows an image", "[tui]")
 	requireScreen(*session, [](const CTerminalScreen& screen) { return panelStatus(screen, Side::Right).contains(QStringLiteral("PNG · 20×10")); },
 		QStringLiteral("the image's format and size in quick view's status row"));
 	CHECK(session->screen().contains(QString(20, QChar{ u'▀' })));
+	CHECK_FALSE(session->screen().contains(QString(21, QChar{ u'▀' })));
+
+	session->send(Keys::Down);
+	requireScreen(*session, [](const CTerminalScreen& screen) { return panelStatus(screen, Side::Right).contains(QStringLiteral("PNG · 30×10")); },
+		QStringLiteral("the second image's format and size in quick view's status row"));
+	requireText(*session, QString(30, QChar{ u'▀' }));
 }
 
 TEST_CASE("F4 opens the editor on the file in its folder", "[tui]")
