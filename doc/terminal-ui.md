@@ -124,6 +124,11 @@ call, or the closing dialog would handle the event.
   legacy code page other than the system's is not detected. Its keys, find options, find history and line wrap setting are the GUI text viewer's.
 - Quick view (Ctrl+Q) is a window over the other panel, showing the file under the active panel's cursor. Neither the
   window nor the panel under it takes the focus, so it scrolls by the mouse only. It reads at most 20 MiB of a file.
+- The viewer and quick view show a file that decodes as an image as the image, read whole from the file on the UI thread.
+  - A cell shows two pixels, one above the other: `▀` in the upper pixel's colour on the lower one's. With cells about
+    twice as tall as wide, the pixels come out square.
+  - The image is shrunk to fit, never enlarged. A 256-colour terminal gets the pixels rounded to its palette.
+  - Keys 1 to 6 show the file's text or bytes instead; 7 shows the image again.
 - The hint row and the key bar show the items of the top view's help context: the viewer's while it is open.
 - Editing, opening a document and running a program: see [process-launching.md](process-launching.md).
 - `CTuiApplication::copyToClipboard` sends a copy over SSH to the terminal (OSC 52), to reach the clipboard of the

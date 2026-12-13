@@ -5,27 +5,27 @@ DISABLE_COMPILER_WARNINGS
 #include <QImageReader>
 RESTORE_COMPILER_WARNINGS
 
-QImage readRasterImage(const QString& path, QString& errorText)
+RasterImage readRasterImage(const QString& path)
 {
 	QFile file{ path };
 	if (!file.open(QFile::ReadOnly))
-	{
-		errorText = file.errorString();
-		return {};
-	}
+		return { .errorText = file.errorString() };
 
 	// A device: a reader given a name it cannot open retries it with every format's extension appended
 	QImageReader reader{ &file };
+	reader.setAutoTransform(true);
 	// format() is the handler that recognized the content, whatever the extension
+	RasterImage result{ .format = reader.format() };
+	if (result.format.isEmpty())
+		result.errorText = QStringLiteral("The file is not an image");
 	// QtSvg lays out text through the font database, which aborts the process without a QGuiApplication
-	if (reader.format().startsWith("svg"))
+	else if (result.format.startsWith("svg"))
+		result.errorText = QStringLiteral("SVG images are not supported");
+	else
 	{
-		errorText = QStringLiteral("SVG images are not supported");
-		return {};
+		result.image = reader.read();
+		if (result.image.isNull())
+			result.errorText = reader.errorString();
 	}
-
-	QImage image = reader.read();
-	if (image.isNull())
-		errorText = reader.errorString();
-	return image;
+	return result;
 }

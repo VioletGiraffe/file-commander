@@ -3,6 +3,7 @@
 #include "ctuifields.h"
 #include "ctuipalette.h"
 #include "ctuipanel.h"
+#include "rasterimage.h"
 
 #include "filesystemhelperfunctions.h"
 #include "settings.h"
@@ -25,15 +26,19 @@
 #define Uses_TWindow
 DISABLE_COMPILER_WARNINGS
 #include <tvision/tv.h>
+#include <QColorSpace>
 #include <QFile>
 #include <QFileInfo>
+#include <QImage>
 #include <QRegularExpression>
+#include <QRgb>
 #include <QSettings>
 #include <QStringDecoder>
 RESTORE_COMPILER_WARNINGS
 
 #include <algorithm>
 #include <climits>
+#include <cmath>
 #include <cstdint>
 #include <functional>
 #include <limits>
@@ -83,7 +88,7 @@ struct DecodedText
 	return { QStringDecoder{ encoding }.decode(data), std::move(encodingName) };
 }
 
-// Empty when the file is not text in this encoding. Never called for hex.
+// Empty when the file is not text in this encoding. Never called for hex or an image.
 [[nodiscard]] std::optional<DecodedText> decoded(const QByteArray& data, const ViewAs viewAs)
 {
 	switch (viewAs)
@@ -117,9 +122,10 @@ struct DecodedText
 	case ViewAs::Utf16:
 		return decodedAs(data, QStringConverter::Utf16, QStringLiteral("UTF-16")); // The BOM's byte order, else the host's
 	case ViewAs::Hex:
+	case ViewAs::Image:
 		break;
 	}
-	assert_and_return_unconditional_r("Hex is not decoded", std::nullopt);
+	assert_and_return_unconditional_r("Hex and images are not decoded", std::nullopt);
 }
 
 // As Turbo Vision draws it: a control character as one code page glyph
@@ -424,7 +430,7 @@ private:
 	QByteArray _data;
 	QString _text; // Text: the decoded file. Hex: empty until haystack() fills it.
 	QString _encodingName;
-	ViewAs _viewAs = ViewAs::DetectedEncoding;
+	ViewAs _viewAs = ViewAs::DetectedEncoding; // Never Image: CTuiImageContent shows the image
 	bool _wrapped = QSettings{}.value(KEY_TEXT_VIEWER_LINE_WRAP, true).toBool();
 
 	std::vector<qsizetype> _rowStarts = { 0 }; // Text: each row's first offset, then the text's size
@@ -440,6 +446,8 @@ private:
 
 bool CTuiViewerContent::showAs(const ViewAs viewAs)
 {
+	assert_and_return_r(viewAs != ViewAs::Image, false);
+
 	DecodedText decodedText;
 	if (viewAs != ViewAs::Hex)
 	{
@@ -536,6 +544,8 @@ void CTuiViewerContent::handleEvent(TEvent& event)
 	switch (event.what)
 	{
 	case evMouseWheel:
+		if (!getState(sfVisible)) // Turbo Vision offers the wheel to hidden views too
+			return;
 		switch (event.mouse.wheel)
 		{
 		case mwUp:    scrollTo(_topRow - wheelStep, _leftColumn); break;
@@ -787,6 +797,89 @@ void CTuiViewerContent::drawHexRow(TDrawBuffer& line, const qsizetype row, const
 	}
 }
 
+// A premultiplied pixel composited over an opaque colour
+[[nodiscard]] static TColorRGB composited(const QRgb pixel, const TColorRGB background)
+{
+	const int transparency = 255 - qAlpha(pixel);
+	const auto channel = [transparency](const int premultiplied, const int back) { return (uint8_t)(premultiplied + (back * transparency + 127) / 255); };
+	return { channel(qRed(pixel), background.getRed()), channel(qGreen(pixel), background.getGreen()), channel(qBlue(pixel), background.getBlue()) };
+}
+
+// The image centred and shrunk to fit, never enlarged. A cell shows two pixels: the upper one in its glyph's colour, the lower one in its background.
+class CTuiImageContent final : public TView
+{
+public:
+	explicit CTuiImageContent(const TRect& bounds) noexcept : TView(bounds)
+	{
+		growMode = gfGrowHiX | gfGrowHiY;
+	}
+
+	void setImage(QImage image)
+	{
+		_image = std::move(image);
+		_fittedImage = {};
+		_fittedImageFor = { -1, -1 };
+	}
+
+	[[nodiscard]] bool hasImage() const noexcept { return !_image.isNull(); }
+
+	void draw() override;
+
+private:
+	void fitImageToView();
+
+private:
+	QImage _image;
+	QImage _fittedImage; // _image fitted into _fittedImageFor, in sRGB, as premultiplied ARGB32
+	TPoint _fittedImageFor{ -1, -1 }; // The view's size in cells
+};
+
+void CTuiImageContent::draw()
+{
+	if (_fittedImageFor != size)
+		fitImageToView();
+
+	const TColorAttr background = mapColor(ppFileListRow);
+	assert_r(background.getBackground().isRGB()); // The themes define the panel's colours in RGB
+	const TColorRGB backgroundRgb = background.getBackground().asRGB();
+
+	const int width = _fittedImage.width(), height = _fittedImage.height();
+	const int left = (size.x - width) / 2, top = (size.y - (height + 1) / 2) / 2;
+	for (int y = 0; y < size.y; ++y)
+	{
+		TDrawBuffer line;
+		line.moveChar(0, ' ', background, (ushort)size.x);
+		if (const int upperRow = (y - top) * 2; upperRow >= 0 && upperRow < height)
+		{
+			const auto* const upper = reinterpret_cast<const QRgb*>(_fittedImage.constScanLine(upperRow));
+			const auto* const lower = upperRow + 1 < height ? reinterpret_cast<const QRgb*>(_fittedImage.constScanLine(upperRow + 1)) : nullptr;
+			for (int x = 0; x < width; ++x)
+			{
+				const TColorRGB lowerColor = lower ? composited(lower[x], backgroundRgb) : backgroundRgb;
+				line.moveStr((ushort)(left + x), "▀", TColorAttr{ composited(upper[x], backgroundRgb), lowerColor });
+			}
+		}
+		writeLine(0, (short)y, (short)size.x, 1, line);
+	}
+}
+
+void CTuiImageContent::fitImageToView()
+{
+	_fittedImageFor = size;
+	const double scale = std::min({ 1.0, (double)size.x / _image.width(), (double)(size.y * 2) / _image.height() });
+	QImage fitted = _image;
+	if (scale < 1.0)
+	{
+		const int width = std::max((int)std::lround(_image.width() * scale), 1), height = std::max((int)std::lround(_image.height() * scale), 1);
+		fitted = _image.scaled(width, height, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+		fitted.setColorSpace(_image.colorSpace()); // QImage::scaled() does not document keeping it
+	}
+	// Changes nothing without a colour space: the image is then taken as sRGB
+	fitted.convertToColorSpace(QColorSpace::SRgb, QImage::Format_ARGB32_Premultiplied);
+	fitted.convertTo(QImage::Format_ARGB32_Premultiplied);
+	_fittedImage = std::move(fitted);
+}
+
 // The viewer's bottom row: how the file is shown and the last command's outcome on the left, the position on the right
 class CTuiViewerStatusLine final : public TView
 {
@@ -820,37 +913,94 @@ private:
 };
 
 CTuiFileView::CTuiFileView(const TRect& bounds, TScrollBar* verticalScrollBar) :
-	TGroup(bounds)
+	TGroup(bounds),
+	_verticalScrollBar(verticalScrollBar)
 {
 	growMode = gfGrowHiX | gfGrowHiY;
 
 	_statusLine = new CTuiViewerStatusLine({ 0, size.y - 1, size.x, size.y });
 	insert(_statusLine);
+	_imageContent = new CTuiImageContent({ 0, 0, size.x, size.y - 1 });
+	insert(_imageContent);
+	_imageContent->hide();
 	_content = new CTuiViewerContent({ 0, 0, size.x, size.y - 1 }, verticalScrollBar);
 	_content->onScrolled = [this] { updateStatusLine(); };
 	insert(_content);
 	_content->select();
 }
 
-void CTuiFileView::showFile(QByteArray data, QString note)
+void CTuiFileView::showFile(const QString& filePath, QByteArray data, QString note)
 {
 	_unreadable = false;
-	_message = std::move(note);
-	_content->showFile(std::move(data));
+
+	RasterImage read = readRasterImage(filePath);
+	const bool isImage = !read.image.isNull();
+	_imageDescription = isImage ? QStringLiteral("%1 · %2×%3").arg(QString::fromLatin1(read.format).toUpper()).arg(read.image.width()).arg(read.image.height()) : QString{};
+	_imageError = std::move(read.errorText);
+	_imageContent->setImage(std::move(read.image));
+	if (isImage)
+	{
+		// The note is about the bytes: the image is read whole
+		_message.clear();
+		_pendingTextData = std::move(data);
+		_content->showFile({});
+	}
+	else
+	{
+		_message = std::move(note);
+		_pendingTextData.clear();
+		_content->showFile(std::move(data));
+		if (!read.format.isEmpty())
+		{
+			if (!_message.isEmpty())
+				_message += QStringLiteral("  ");
+			_message += QStringLiteral("Not shown as an image: ") + _imageError;
+		}
+	}
+	showImageContent(isImage);
+	updateStatusLine();
 }
 
 void CTuiFileView::showError(QString message)
 {
 	_unreadable = true;
 	_message = std::move(message);
+	_imageError = _message;
+	_imageContent->setImage({});
+	_pendingTextData.clear();
 	_content->showFile({});
+	showImageContent(false);
 }
 
 void CTuiFileView::showAs(const ViewAs viewAs)
 {
-	const bool shown = _content->showAs(viewAs);
-	_message = shown ? QString{} : QStringLiteral("The file is not text in this encoding");
+	bool shown = false;
+	if (viewAs == ViewAs::Image)
+	{
+		shown = _imageContent->hasImage();
+		_message = shown ? QString{} : _imageError;
+	}
+	else
+	{
+		if (!_pendingTextData.isEmpty())
+			_content->showFile(std::exchange(_pendingTextData, {}));
+		shown = _content->showAs(viewAs);
+		_message = shown ? QString{} : QStringLiteral("The file is not text in this encoding");
+	}
+
+	if (shown)
+		showImageContent(viewAs == ViewAs::Image);
 	updateStatusLine();
+}
+
+bool CTuiFileView::refusedForImage()
+{
+	if (!imageShown())
+		return false;
+
+	_message = QStringLiteral("Not available for an image");
+	updateStatusLine();
+	return true;
 }
 
 void CTuiFileView::toggleWrap()
@@ -881,6 +1031,28 @@ void CTuiFileView::find(const SearchSpec& search, const bool backward)
 	updateStatusLine();
 }
 
+bool CTuiFileView::imageShown() const
+{
+	return _imageContent->getState(sfVisible);
+}
+
+void CTuiFileView::showImageContent(const bool image)
+{
+	if (image)
+	{
+		_content->hide();
+		_verticalScrollBar->hide();
+		_imageContent->show();
+	}
+	else
+	{
+		_imageContent->hide();
+		_verticalScrollBar->show();
+		_content->show();
+		_content->select();
+	}
+}
+
 void CTuiFileView::updateStatusLine()
 {
 	if (_unreadable)
@@ -890,7 +1062,9 @@ void CTuiFileView::updateStatusLine()
 	}
 
 	QString shownAs;
-	if (_content->viewAs() == ViewAs::Hex)
+	if (imageShown())
+		shownAs = _imageDescription;
+	else if (_content->viewAs() == ViewAs::Hex)
 		shownAs = QStringLiteral("Hex");
 	else
 	{
@@ -902,7 +1076,7 @@ void CTuiFileView::updateStatusLine()
 		shownAs += QStringLiteral("  ");
 		shownAs += _message;
 	}
-	_statusLine->setText(shownAs, _content->positionText());
+	_statusLine->setText(shownAs, imageShown() ? QString{} : _content->positionText());
 }
 
 // Shows one file above the bottom rows until Esc. Its help context puts its keys on the hint row and the key bar.
@@ -926,7 +1100,7 @@ public:
 		_fileView->select();
 	}
 
-	void showFile(QByteArray data) { _fileView->showFile(std::move(data)); }
+	void showFile(const QString& filePath, QByteArray data) { _fileView->showFile(filePath, std::move(data)); }
 
 	void handleEvent(TEvent& event) override
 	{
@@ -961,6 +1135,8 @@ private:
 			endModal(cmCancel);
 			return true;
 		case cmFindInViewer:
+			if (_fileView->refusedForImage())
+				return true;
 			if (std::optional<SearchSpec> search = askForSearch(_search))
 			{
 				_search = std::move(*search);
@@ -969,12 +1145,15 @@ private:
 			return true;
 		case cmFindNextInViewer:
 		case cmFindPreviousInViewer:
+			if (_fileView->refusedForImage())
+				return true;
 			if (_search.text.isEmpty())
 				return runCommand(cmFindInViewer);
 			_fileView->find(_search, command == cmFindPreviousInViewer);
 			return true;
 		case cmToggleLineWrap:
-			_fileView->toggleWrap();
+			if (!_fileView->refusedForImage())
+				_fileView->toggleWrap();
 			return true;
 		default:
 			return false;
@@ -1036,7 +1215,7 @@ void CTuiQuickView::showFile(const QString& filePath)
 
 	QByteArray data = file.read(quickViewMaxBytes);
 	const bool cut = !file.atEnd();
-	_fileView->showFile(std::move(data), cut ? QStringLiteral("First %1 MiB").arg(quickViewMaxBytes / (1024 * 1024)) : QString{});
+	_fileView->showFile(filePath, std::move(data), cut ? QStringLiteral("First %1 MiB").arg(quickViewMaxBytes / (1024 * 1024)) : QString{});
 }
 
 void viewFile(const QString& filePath)
@@ -1054,7 +1233,7 @@ void viewFile(const QString& filePath)
 	auto* window = new CTuiViewerWindow(bounds, filePath);
 	try
 	{
-		window->showFile(file.readAll());
+		window->showFile(filePath, file.readAll());
 	}
 	catch (const std::bad_alloc&)
 	{

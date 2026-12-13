@@ -4,6 +4,7 @@
 #include "qtcore_helpers/catch_qt.hpp"
 
 DISABLE_COMPILER_WARNINGS
+#include <QBuffer>
 #include <QCoreApplication>
 #include <QDataStream>
 #include <QDir>
@@ -397,15 +398,37 @@ void findInViewer(CTerminalSession& session, const QString& text)
 	session.send(Keys::Enter);
 }
 
+// The image with EXIF orientation 6, which turns it a quarter clockwise: Qt's JPEG writer stores no orientation
+[[nodiscard]] QByteArray jpegTurnedByExif(const QImage& image)
+{
+	QByteArray jpeg;
+	QBuffer buffer{ &jpeg };
+	REQUIRE(buffer.open(QIODevice::WriteOnly));
+	REQUIRE(image.save(&buffer, "JPEG"));
+	// APP1 after the start marker: the Exif header, a big-endian TIFF header, and one IFD holding only the orientation
+	static constexpr char app1[] = "\xFF\xE1\x00\x22" "Exif\0\0" "MM\x00\x2A\x00\x00\x00\x08" "\x00\x01" "\x01\x12\x00\x03\x00\x00\x00\x01\x00\x06\x00\x00" "\x00\x00\x00\x00";
+	jpeg.insert(2, app1, sizeof(app1) - 1);
+	return jpeg;
+}
+
+// A red image in work/name
+void createImage(const Sandbox& sandbox, const QString& name, const int width, const int height)
+{
+	QImage image{ width, height, QImage::Format_RGB32 };
+	image.fill(Qt::red);
+	REQUIRE(image.save(sandbox.work(name)));
+}
+
 } // namespace
 
-TEST_CASE("Image loading reads PNG and JPEG; it refuses SVG with or without text and whatever the file's extension", "[tui]")
+TEST_CASE("Image loading reads PNG and JPEG and applies the EXIF orientation; it refuses SVG with or without text and whatever the file's extension", "[tui]")
 {
 	const Sandbox sandbox;
 	QImage image{ 16, 8, QImage::Format_RGB32 };
 	image.fill(Qt::red);
 	REQUIRE(image.save(sandbox.work(QStringLiteral("image.png"))));
 	REQUIRE(image.save(sandbox.work(QStringLiteral("image.jpg"))));
+	sandbox.createFile(QStringLiteral("work/turned.jpg"), jpegTurnedByExif(image));
 	const QByteArray svgStart = R"(<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8"><rect width="16" height="8" fill="red"/>)";
 	sandbox.createFile(QStringLiteral("work/plain.svg"), svgStart + "</svg>");
 	sandbox.createFile(QStringLiteral("work/text.svg"), svgStart + R"(<text y="8">Hi</text></svg>)");
@@ -431,6 +454,9 @@ TEST_CASE("Image loading reads PNG and JPEG; it refuses SVG with or without text
 		CHECK(result.exitCode == 0);
 		CHECK(result.output == QStringLiteral("16x8"));
 	}
+	const LoadResult turned = load(QStringLiteral("turned.jpg"));
+	CHECK(turned.exitCode == 0);
+	CHECK(turned.output == QStringLiteral("8x16"));
 	for (const char* name : { "plain.svg", "text.svg", "text-svg.png" })
 	{
 		INFO(name);
@@ -1929,6 +1955,7 @@ TEST_CASE("F3 shows the file in the viewer over the menu bar; its encoding and t
 	CHECK(session->screen().row(viewerStatusRow).contains(QStringLiteral("UTF-8 · Wrap")));
 	CHECK(session->screen().row(hintRow).contains(QStringLiteral("1 Auto")));
 	CHECK(session->screen().row(hintRow).contains(QStringLiteral("6 Hex")));
+	CHECK(session->screen().row(hintRow).contains(QStringLiteral("7 Image")));
 	CHECK(session->screen().row(keyRow).contains(QStringLiteral("Ctrl-F Find")));
 	CHECK(session->screen().row(keyRow).contains(QStringLiteral("Esc Close")));
 
@@ -2041,6 +2068,77 @@ TEST_CASE("The viewer reads a UTF-16 file by its byte order mark", "[tui]")
 	CHECK(session->screen().row(viewerFirstRow).mid(1).startsWith(QStringLiteral("wide")));
 }
 
+// The viewer's rows holding a run of `width` half-block cells
+[[nodiscard]] static int imageRowCount(const CTerminalScreen& screen, const int width)
+{
+	const QString cells(width, QChar{ u'▀' });
+	int count = 0;
+	for (int row = viewerFirstRow; row < viewerStatusRow; ++row)
+		count += screen.row(row).contains(cells) ? 1 : 0;
+	return count;
+}
+
+TEST_CASE("The viewer shows an image as half-block cells - two pixel rows a cell and never enlarged; 6 shows its bytes and 7 the image again; Find and Shift+W are not available for it", "[tui]")
+{
+	const Sandbox sandbox;
+	createImage(sandbox, QStringLiteral("picture.png"), 20, 10);
+	auto session = startFcterm(sandbox);
+	openInViewer(*session, sandbox, QStringLiteral("picture.png"));
+	requireViewerStatus(*session, QStringLiteral("PNG · 20×10"));
+	CHECK(imageRowCount(session->screen(), 20) == 5);
+	CHECK(imageRowCount(session->screen(), 21) == 0);
+
+	session->send(QStringLiteral("6"));
+	requireText(*session, QStringLiteral("00000000  89 50 4E 47"));
+	requireViewerStatus(*session, QStringLiteral("Hex"));
+
+	session->send(QStringLiteral("7"));
+	requireViewerStatus(*session, QStringLiteral("PNG · 20×10"));
+	CHECK(imageRowCount(session->screen(), 20) == 5);
+
+	session->send(Keys::CtrlF);
+	requireViewerStatus(*session, QStringLiteral("Not available for an image"));
+	session->send(QStringLiteral("7"));
+	requireScreen(*session, [](const CTerminalScreen& screen) { return !screen.row(viewerStatusRow).contains(QStringLiteral("Not available")); }, QStringLiteral("the message cleared"));
+	session->send(QStringLiteral("W"));
+	requireViewerStatus(*session, QStringLiteral("Not available for an image"));
+}
+
+TEST_CASE("The viewer shrinks an image larger than itself to fit and keeps its shape", "[tui]")
+{
+	const Sandbox sandbox;
+	createImage(sandbox, QStringLiteral("wide.png"), 392, 100);
+	auto session = startFcterm(sandbox);
+	openInViewer(*session, sandbox, QStringLiteral("wide.png"));
+	requireViewerStatus(*session, QStringLiteral("PNG · 392×100"));
+	// A quarter: the viewer is 98 cells wide; 25 pixel rows take 13 cells, the last one half
+	CHECK(imageRowCount(session->screen(), 98) == 13);
+}
+
+TEST_CASE("The viewer shows a file that is not an image as text and 7 says so; a damaged image and an SVG show as text with the reason", "[tui]")
+{
+	const Sandbox sandbox;
+	sandbox.createFile(QStringLiteral("work/notes.txt"), "plain text");
+	sandbox.createFile(QStringLiteral("work/damaged.png"), QByteArray("\x89PNG\r\n\x1a\n", 8) + "not image data");
+	sandbox.createFile(QStringLiteral("work/drawing.svg"), R"(<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8"></svg>)");
+	auto session = startFcterm(sandbox);
+
+	openInViewer(*session, sandbox, QStringLiteral("notes.txt"));
+	requireViewerStatus(*session, QStringLiteral("UTF-8"));
+	session->send(QStringLiteral("7"));
+	requireViewerStatus(*session, QStringLiteral("The file is not an image"));
+	CHECK(session->screen().contains(QStringLiteral("plain text")));
+	session->send(Keys::Escape);
+
+	openInViewer(*session, sandbox, QStringLiteral("damaged.png"));
+	requireViewerStatus(*session, QStringLiteral("Not shown as an image: "));
+	session->send(Keys::Escape);
+
+	openInViewer(*session, sandbox, QStringLiteral("drawing.svg"));
+	requireViewerStatus(*session, QStringLiteral("Not shown as an image: SVG images are not supported"));
+	CHECK(session->screen().contains(QStringLiteral("<svg")));
+}
+
 TEST_CASE("In the viewer - Ctrl+F finds text below the screen; F3 the next match and Shift+F3 the previous one; restarting from the other end", "[tui]")
 {
 	const Sandbox sandbox;
@@ -2116,6 +2214,20 @@ TEST_CASE("Quick view reads at most 20 MiB of a file; it says so", "[tui]")
 	session->send(Keys::CtrlQ);
 	requireScreen(*session, [](const CTerminalScreen& screen) { return panelStatus(screen, Side::Right).contains(QStringLiteral("First 20 MiB")); },
 		QStringLiteral("the note in quick view's status row"));
+}
+
+TEST_CASE("Quick view shows an image", "[tui]")
+{
+	const Sandbox sandbox;
+	createImage(sandbox, QStringLiteral("picture.png"), 20, 10);
+	auto session = startFcterm(sandbox);
+	goTo(*session, sandbox.work({}), QStringLiteral("picture.png"));
+	moveCursorTo(*session, QStringLiteral("picture.png"));
+
+	session->send(Keys::CtrlQ);
+	requireScreen(*session, [](const CTerminalScreen& screen) { return panelStatus(screen, Side::Right).contains(QStringLiteral("PNG · 20×10")); },
+		QStringLiteral("the image's format and size in quick view's status row"));
+	CHECK(session->screen().contains(QString(20, QChar{ u'▀' })));
 }
 
 TEST_CASE("F4 opens the editor on the file in its folder", "[tui]")

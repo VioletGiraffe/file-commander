@@ -66,14 +66,13 @@ int main(int argc, char* argv[])
 	parser.process(app);
 	if (parser.isSet(testLoadImageOption))
 	{
-		QString errorText;
-		const QImage image = readRasterImage(parser.value(testLoadImageOption), errorText);
-		if (image.isNull())
+		const RasterImage read = readRasterImage(parser.value(testLoadImageOption));
+		if (read.image.isNull())
 		{
-			std::fprintf(stderr, "%s\n", qUtf8Printable(errorText));
+			std::fprintf(stderr, "%s\n", qUtf8Printable(read.errorText));
 			return 1;
 		}
-		std::printf("%dx%d\n", image.width(), image.height());
+		std::printf("%dx%d\n", read.image.width(), read.image.height());
 		return 0;
 	}
 

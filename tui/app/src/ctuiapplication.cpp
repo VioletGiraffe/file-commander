@@ -618,6 +618,7 @@ TStatusLine* CTuiApplication::initHintLine(TRect r)
 			*new TStatusItem("~4~ UTF-8", kbNoKey, cmViewAs(ViewAs::Utf8)) +
 			*new TStatusItem("~5~ UTF-16", kbNoKey, cmViewAs(ViewAs::Utf16)) +
 			*new TStatusItem("~6~ Hex", kbNoKey, cmViewAs(ViewAs::Hex)) +
+			*new TStatusItem("~7~ Image", kbNoKey, cmViewAs(ViewAs::Image)) +
 		*new TStatusDef(0, 0xFFFF) +
 			*new TStatusItem("~Alt-D~ Go to", kbNoKey, cmGoToFolder) +
 			*new TStatusItem("~Alt-F1/F2~ Volume", kbNoKey, 0) +
