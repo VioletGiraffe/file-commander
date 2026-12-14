@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797269337776,
+  "lastUpdate": 1797271965599,
   "repoUrl": "https://github.com/VioletGiraffe/file-commander",
   "entries": {
     "File Commander metrics": [
@@ -45869,6 +45869,95 @@ window.BENCHMARK_DATA = {
           {
             "name": "Section .text",
             "value": 1655,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .pdata",
+            "value": 79.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rsrc",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .data",
+            "value": 52.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .reloc",
+            "value": 18,
+            "unit": "KB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "committer": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "distinct": true,
+          "id": "c83da68e6bad361f5f0c1fcf27069935150b0c49",
+          "message": "Inactive panel is activated by a click anywhere in it - tabs, drive buttons, column header, scrollbars",
+          "timestamp": "2026-12-14T19:33:00+02:00",
+          "tree_id": "346f5dd280e17b3d9ad03b0a3aaa002a1c0c6b98",
+          "url": "https://github.com/VioletGiraffe/file-commander/commit/c83da68e6bad361f5f0c1fcf27069935150b0c49"
+        },
+        "date": 1797271961673,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Lines of code (app)",
+            "value": 31661,
+            "unit": "LOC"
+          },
+          {
+            "name": "Lines of code (libs)",
+            "value": 45687,
+            "unit": "LOC"
+          },
+          {
+            "name": "FileCommander.exe size",
+            "value": 3699,
+            "unit": "KB"
+          },
+          {
+            "name": "fcterm.exe size",
+            "value": 1308.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_imageviewer.dll size",
+            "value": 3618,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_textviewer.dll size",
+            "value": 1990,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_csvviewer.dll size",
+            "value": 361,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rdata",
+            "value": 1818.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .text",
+            "value": 1655.5,
             "unit": "KB"
           },
           {
