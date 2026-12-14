@@ -240,9 +240,9 @@ void CPanelWidget::init(CController* controller, CShellOperationRunner& shellOpe
 	_thumbnailProvider->addThumbnailsChangedListener(this);
 }
 
-void CPanelWidget::setFocusToFileList()
+void CPanelWidget::setFocusToFileList(const Qt::FocusReason reason)
 {
-	_view->itemView().setFocus();
+	_view->itemView().setFocus(reason);
 }
 
 void CPanelWidget::focusPathNavigatorWithPathSelected()

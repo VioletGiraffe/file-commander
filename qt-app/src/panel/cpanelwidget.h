@@ -66,7 +66,7 @@ public:
 
 	void init(CController* controller, CShellOperationRunner& shellOperations, CIconProvider& iconProvider, CThumbnailProvider& thumbnailProvider);
 
-	void setFocusToFileList();
+	void setFocusToFileList(Qt::FocusReason reason = Qt::OtherFocusReason);
 	void focusPathNavigatorWithPathSelected();
 	// The active panel has an accent border; see also IFileListView::setShownAsActivePanel()
 	void setShownAsActivePanel(bool active);

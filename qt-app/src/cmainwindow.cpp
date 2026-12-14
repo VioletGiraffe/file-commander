@@ -74,6 +74,7 @@ DISABLE_COMPILER_WARNINGS
 #include "ui_cmainwindow.h"
 
 #include <QActionGroup>
+#include <QApplication>
 #include <QCheckBox>
 #include <QCloseEvent>
 #include <QDesktopServices>
@@ -112,6 +113,7 @@ RESTORE_COMPILER_WARNINGS
 #endif
 
 #include <algorithm>
+#include <functional>
 #include <initializer_list>
 #include <memory>
 #include <optional>
@@ -122,6 +124,34 @@ RESTORE_COMPILER_WARNINGS
 #define KEY_LAST_ACTIVE_PANEL QSL("Ui/LastActivePanel")
 
 CMainWindow * CMainWindow::_instance = nullptr;
+
+namespace
+{
+// An application event filter: sees every mouse press before the widget pressed does
+class CMousePressObserver final : public QObject
+{
+public:
+	CMousePressObserver(QObject* parent, std::function<void(QWidget*)> onPress) : QObject(parent), _onPress(std::move(onPress))
+	{
+		qApp->installEventFilter(this);
+	}
+
+	~CMousePressObserver() override
+	{
+		qApp->removeEventFilter(this);
+	}
+
+	bool eventFilter(QObject* watched, QEvent* event) override
+	{
+		if (event->type() == QEvent::MouseButtonPress && watched->isWidgetType())
+			_onPress(static_cast<QWidget*>(watched));
+		return false;
+	}
+
+private:
+	const std::function<void(QWidget*)> _onPress;
+};
+}
 
 #ifdef _WIN32
 static constexpr UINT ShellChangeNotificationMessage = WM_APP + 1;
@@ -1592,6 +1622,15 @@ void CMainWindow::focusChanged(QWidget * /*old*/, QWidget * now)
 		currentPanelChanged(Panel::RightPanel);
 }
 
+void CMainWindow::activatePanelPressedIn(QWidget* pressed)
+{
+	if (pressed->window() != this)
+		return;
+
+	if (CPanelWidget* inactivePanel = otherPanelDisplayController().panelWidget(); WidgetUtils::widgetBelongsToHierarchy(pressed, inactivePanel))
+		inactivePanel->setFocusToFileList(Qt::MouseFocusReason);
+}
+
 void CMainWindow::onPanelContentsChanged(Panel p, qulonglong tabId, FileListRefreshCause /*operation*/, const PanelContentsChange& /*change*/)
 {
 	if (tabId == _controller->activeTabId(p))
@@ -1622,6 +1661,7 @@ void CMainWindow::initCore()
 	_controller->activePanelChanged((Panel)QSettings().value(KEY_LAST_ACTIVE_PANEL, (int)Panel::LeftPanel).toInt());
 
 	connect(qApp, &QApplication::focusChanged, this, &CMainWindow::focusChanged);
+	new CMousePressObserver(this, [this](QWidget* pressed) { activatePanelPressedIn(pressed); });
 	connect(std::addressof(CSettingsNotifier::instance()), &CSettingsNotifier::settingsChanged, this, &CMainWindow::settingsChanged);
 
 	_pluginEngine.loadPlugins();

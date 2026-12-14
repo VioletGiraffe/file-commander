@@ -164,6 +164,8 @@ private:
 
 // Focus management
 	void focusChanged(QWidget * old, QWidget * now);
+	// Activates the inactive panel on a press anywhere in it by moving the focus there: the tab strip and the drive buttons, among others, take no focus themselves
+	void activatePanelPressedIn(QWidget* pressed);
 
 private:
 	void onPanelContentsChanged(Panel p, qulonglong tabId, FileListRefreshCause operation, const PanelContentsChange& change) override;
