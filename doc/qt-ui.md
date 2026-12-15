@@ -13,6 +13,7 @@ owners. Filesystem and panel access goes through `CController`.
 | Panel tabs and visible-side state | `src/panel/cpanelwidget.{h,cpp,ui}` |
 | File-list view/model/delegate | `src/panel/filelistwidget/` |
 | Context menu of files, folders and volumes | `src/panel/filecontextmenu.{h,cpp}`: Explorer's on Windows; elsewhere the system's actions the app has no command for. Linux and FreeBSD reach the file manager and UDisks2 over D-Bus: `src/panel/freedesktopshell.{h,cpp}`. macOS: Finder, Share, Quick Look and Eject in `src/panel/macshell.{h,mm}` |
+| Clipboard: files cut, copied and pasted; an image or text pasted as a new file | `src/panel/fileclipboard.{h,cpp}` |
 | Quick view | `src/panel/cpaneldisplaycontroller.{h,cpp}` |
 | Viewer windows (F3) | `src/viewerwindow/` |
 | Editor windows (F4) | `src/editorwindow/` |

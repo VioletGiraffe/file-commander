@@ -26,6 +26,10 @@ SUBDIRS += gui-filelist
 gui-filelist.subdir = ../../qt-app/gui-tests/filelist
 gui-filelist.depends = core fileoperations-lib qtutils cpputils thin_io catch2-runner
 
+SUBDIRS += gui-clipboard
+gui-clipboard.subdir = ../../qt-app/gui-tests/clipboard
+gui-clipboard.depends = core fileoperations-lib qtutils cpputils thin_io catch2-runner
+
 SUBDIRS += csvviewer
 csvviewer.subdir = ../../plugins/viewer/csvviewer/tests
 csvviewer.depends = cpputils catch2-runner

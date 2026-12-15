@@ -52,10 +52,10 @@ DISABLE_COMPILER_WARNINGS
 #include <QApplication>
 #include <QBoxLayout>
 #include <QClipboard>
+#include <QCoreApplication>
 #include <QDebug>
 #include <QHeaderView>
 #include <QHelpEvent>
-#include <QImage>
 #include <QItemSelectionModel>
 #include <QLocale>
 #include <QMenu>
@@ -1326,16 +1326,63 @@ void CPanelWidget::putSelectionOnClipboard(bool cut)
 	}
 }
 
+// Empty when the menu was dismissed
+static std::optional<ClipboardFileFormat> chooseClipboardFileFormat(const std::vector<ClipboardFileFormat>& formats, QAbstractItemView& view)
+{
+	QMenu menu{ &view };
+	for (const ClipboardFileFormat format : formats)
+	{
+		QString name;
+		switch (format)
+		{
+		case ClipboardFileFormat::Png:       name = QCoreApplication::translate("CPanelWidget", "P&NG image (.png)"); break;
+		case ClipboardFileFormat::Jpeg:      name = QCoreApplication::translate("CPanelWidget", "&JPEG image (.jpg)"); break;
+		case ClipboardFileFormat::Markdown:  name = QCoreApplication::translate("CPanelWidget", "&Markdown (.md)"); break;
+		case ClipboardFileFormat::Html:      name = QCoreApplication::translate("CPanelWidget", "&HTML (.html)"); break;
+		case ClipboardFileFormat::PlainText: name = QCoreApplication::translate("CPanelWidget", "&Plain text (.txt)"); break;
+		}
+		menu.addAction(name)->setData(static_cast<int>(format));
+	}
+	menu.setActiveAction(menu.actions().front());
+
+	// Paste comes from the keyboard: the menu opens at the cursor's row, not at the mouse pointer
+	const QRect itemRect = view.visualRect(view.currentIndex()).intersected(view.viewport()->rect());
+	const QPoint position = itemRect.isEmpty() ? view.viewport()->rect().topLeft() : itemRect.bottomLeft();
+	const QAction* chosenAction = menu.exec(view.viewport()->mapToGlobal(position));
+	if (!chosenAction)
+		return {};
+
+	return static_cast<ClipboardFileFormat>(chosenAction->data().toInt());
+}
+
 void CPanelWidget::pasteSelectionFromClipboard(bool specialPaste)
 {
 	const QMimeData* clipboardData = QApplication::clipboard()->mimeData();
 	if (!clipboardData)
 		return;
 
-	// If the clipboard contains an image (not a file), paste it into a file
-	if (clipboardData->hasImage())
+	if (const std::vector<ClipboardFileFormat> formats = clipboardFileFormats(*clipboardData, specialPaste); !formats.empty())
 	{
-		if (const auto message = saveImageAsNewFile(qvariant_cast<QImage>(clipboardData->imageData()), currentDirPathNative(), specialPaste))
+		ClipboardFileFormat format = formats.front();
+		if (formats.size() > 1)
+		{
+			const auto chosenFormat = chooseClipboardFileFormat(formats, _view->itemView());
+			if (!chosenFormat)
+				return;
+
+			// The menu's event loop lets the clipboard change
+			clipboardData = QApplication::clipboard()->mimeData();
+			if (!clipboardData)
+				return;
+
+			const std::vector<ClipboardFileFormat> currentFormats = clipboardFileFormats(*clipboardData, specialPaste);
+			if (std::find(currentFormats.cbegin(), currentFormats.cend(), *chosenFormat) == currentFormats.cend())
+				return;
+
+			format = *chosenFormat;
+		}
+
+		if (const auto message = saveClipboardAsNewFile(*clipboardData, format, currentDirPathNative()))
 			showUserMessage(this, *message);
 		else
 			_controller->refreshUnwatchedViews();
