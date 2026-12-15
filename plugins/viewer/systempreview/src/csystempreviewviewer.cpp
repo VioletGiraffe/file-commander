@@ -13,6 +13,7 @@
 
 
 DISABLE_COMPILER_WARNINGS
+#include <QDebug>
 #include <QEvent>
 #include <QFileInfo>
 #include <QImage>
@@ -23,6 +24,7 @@ RESTORE_COMPILER_WARNINGS
 
 #include <algorithm>
 #include <chrono>
+#include <expected>
 #include <functional>
 #include <utility>
 
@@ -140,8 +142,11 @@ void CSystemPreviewViewer::requestThumbnail(const QString& path, const bool ofDi
 		if (weakRequest.expired())
 			return;
 
-		QImage thumbnail = systemThumbnail(path, requestedSize, source);
-		proxy->execOnUiThread([this, path, requestedSize, weakRequest, thumbnail = std::move(thumbnail)] {
+		std::expected<QImage, QString> thumbnail = systemThumbnail(path, requestedSize, source);
+		if (!thumbnail)
+			qInfo() << "No system thumbnail for" << path << "-" << thumbnail.error();
+
+		proxy->execOnUiThread([this, path, requestedSize, weakRequest, thumbnail = std::move(thumbnail).value_or(QImage{})] {
 			// The viewer holds the only lasting reference: a live request means this viewer is alive and still wants it
 			const auto pendingRequest = weakRequest.lock();
 			if (!pendingRequest)

@@ -163,7 +163,7 @@ TEST_CASE("A cached thumbnail is found under the MD5 of the file's URI as GLib e
 	const QString file = cache.createFile(QStringLiteral("a b;c@d+e,f&g=h$i!j~k(l)m*n'o#p?q%r[s]t ü.txt"));
 	cache.storeThumbnail(cache.uriOf("a%20b%3Bc@d+e,f&g=h$i!j~k(l)m*n'o%23p%3Fq%25r%5Bs%5Dt%20%C3%BC.txt"), QStringLiteral("large"), 256, modificationTime(file));
 
-	const QImage thumbnail = systemThumbnail(file, 256, ThumbnailSource::CacheOnly);
+	const QImage thumbnail = systemThumbnail(file, 256, ThumbnailSource::CacheOnly).value();
 	CHECK(thumbnail.width() == 256);
 	CHECK(thumbnail.format() == QImage::Format_ARGB32_Premultiplied);
 }
@@ -176,9 +176,9 @@ TEST_CASE("The smallest cached size at least the requested one is used", "[thumb
 	cache.storeThumbnail(uri, QStringLiteral("normal"), 128, modificationTime(file));
 	cache.storeThumbnail(uri, QStringLiteral("x-large"), 512, modificationTime(file));
 
-	CHECK(systemThumbnail(file, 100, ThumbnailSource::CacheOnly).width() == 128);
-	CHECK(systemThumbnail(file, 200, ThumbnailSource::CacheOnly).width() == 512);
-	CHECK(systemThumbnail(file, 600, ThumbnailSource::CacheOnly).isNull());
+	CHECK(systemThumbnail(file, 100, ThumbnailSource::CacheOnly).value().width() == 128);
+	CHECK(systemThumbnail(file, 200, ThumbnailSource::CacheOnly).value().width() == 512);
+	CHECK(!systemThumbnail(file, 600, ThumbnailSource::CacheOnly).has_value());
 }
 
 TEST_CASE("A thumbnail whose Thumb::MTime is not the file's modification time is stale", "[thumbnails]")
@@ -186,10 +186,10 @@ TEST_CASE("A thumbnail whose Thumb::MTime is not the file's modification time is
 	const ThumbnailCache cache;
 	const QString file = cache.createFile(QStringLiteral("photo.jpg"));
 	cache.storeThumbnail(cache.uriOf("photo.jpg"), QStringLiteral("normal"), 128, modificationTime(file) - 60);
-	CHECK(systemThumbnail(file, 128, ThumbnailSource::CacheOnly).isNull());
+	CHECK(!systemThumbnail(file, 128, ThumbnailSource::CacheOnly).has_value());
 
 	cache.storeThumbnail(cache.uriOf("photo.jpg"), QStringLiteral("normal"), 128, modificationTime(file));
-	CHECK(systemThumbnail(file, 128, ThumbnailSource::CacheOnly).width() == 128);
+	CHECK(systemThumbnail(file, 128, ThumbnailSource::CacheOnly).value().width() == 128);
 }
 
 TEST_CASE("A thumbnail without Thumb::MTime is current when it is no older than the file", "[thumbnails]")
@@ -197,13 +197,13 @@ TEST_CASE("A thumbnail without Thumb::MTime is current when it is no older than 
 	const ThumbnailCache cache;
 	const QString file = cache.createFile(QStringLiteral("photo.jpg"));
 	const QString thumbnail = cache.storeThumbnail(cache.uriOf("photo.jpg"), QStringLiteral("normal"), 128, std::nullopt);
-	CHECK(systemThumbnail(file, 128, ThumbnailSource::CacheOnly).width() == 128);
+	CHECK(systemThumbnail(file, 128, ThumbnailSource::CacheOnly).value().width() == 128);
 
 	QFile thumbnailFile{ thumbnail };
 	REQUIRE(thumbnailFile.open(QIODevice::ReadWrite));
 	REQUIRE(thumbnailFile.setFileTime(QFileInfo{ file }.lastModified().addSecs(-60), QFileDevice::FileModificationTime));
 	thumbnailFile.close();
-	CHECK(systemThumbnail(file, 128, ThumbnailSource::CacheOnly).isNull());
+	CHECK(!systemThumbnail(file, 128, ThumbnailSource::CacheOnly).has_value());
 }
 
 TEST_CASE("A missing thumbnail is made by the thumbnailer for the file's type and stored in the cache", "[thumbnails]")
@@ -215,7 +215,7 @@ TEST_CASE("A missing thumbnail is made by the thumbnailer for the file's type an
 	cache.makeThumbnailerOutput(256);
 
 	// 200 px: the large folder's size, 256, is the size the thumbnailer is asked for
-	CHECK(systemThumbnail(file, 200, ThumbnailSource::CacheOrExtract).width() == 256);
+	CHECK(systemThumbnail(file, 200, ThumbnailSource::CacheOrExtract).value().width() == 256);
 
 	const QString stored = cache.cachePath(uri, QStringLiteral("large"));
 	const QImage storedImage{ stored };
@@ -223,7 +223,7 @@ TEST_CASE("A missing thumbnail is made by the thumbnailer for the file's type an
 	CHECK(storedImage.text(QStringLiteral("Thumb::URI")) == QString::fromUtf8(uri));
 	CHECK(storedImage.text(QStringLiteral("Thumb::MTime")).toLongLong() == modificationTime(file));
 	CHECK(QFileInfo{ stored }.permissions() == (QFile::ReadOwner | QFile::WriteOwner | QFile::ReadUser | QFile::WriteUser));
-	CHECK(systemThumbnail(file, 200, ThumbnailSource::CacheOnly).width() == 256);
+	CHECK(systemThumbnail(file, 200, ThumbnailSource::CacheOnly).value().width() == 256);
 }
 
 TEST_CASE("A thumbnailer is found through the file type's parent types", "[thumbnails]")
@@ -233,7 +233,7 @@ TEST_CASE("A thumbnailer is found through the file type's parent types", "[thumb
 	cache.installThumbnailer(QStringLiteral("text/plain"), copyingScript(cache, cache.uriOf("code.c")));
 	cache.makeThumbnailerOutput(128);
 
-	CHECK(systemThumbnail(file, 128, ThumbnailSource::CacheOrExtractWithoutStoring).width() == 128);
+	CHECK(systemThumbnail(file, 128, ThumbnailSource::CacheOrExtractWithoutStoring).value().width() == 128);
 }
 
 TEST_CASE("A thumbnail made without storing leaves the cache as it was; CacheOnly runs no thumbnailer", "[thumbnails]")
@@ -244,8 +244,8 @@ TEST_CASE("A thumbnail made without storing leaves the cache as it was; CacheOnl
 	cache.installThumbnailer(QStringLiteral("text/plain"), copyingScript(cache, uri));
 	cache.makeThumbnailerOutput(128);
 
-	CHECK(systemThumbnail(file, 128, ThumbnailSource::CacheOnly).isNull());
-	CHECK(systemThumbnail(file, 128, ThumbnailSource::CacheOrExtractWithoutStoring).width() == 128);
+	CHECK(!systemThumbnail(file, 128, ThumbnailSource::CacheOnly).has_value());
+	CHECK(systemThumbnail(file, 128, ThumbnailSource::CacheOrExtractWithoutStoring).value().width() == 128);
 	CHECK(!QFileInfo::exists(cache.cachePath(uri, QStringLiteral("normal"))));
 }
 
@@ -262,7 +262,7 @@ TEST_CASE("A symlink in a folder the sandbox hides gets the thumbnail of the fil
 	const QString link = linkFolder.filePath(QStringLiteral("link.txt"));
 	REQUIRE(QFile::link(file, link));
 
-	CHECK(systemThumbnail(link, 128, ThumbnailSource::CacheOrExtractWithoutStoring).width() == 128);
+	CHECK(systemThumbnail(link, 128, ThumbnailSource::CacheOrExtractWithoutStoring).value().width() == 128);
 }
 
 TEST_CASE("A cancelled thumbnailer is killed", "[thumbnails]")
@@ -279,9 +279,9 @@ TEST_CASE("A cancelled thumbnailer is killed", "[thumbnails]")
 
 	QElapsedTimer elapsed;
 	elapsed.start();
-	const QImage thumbnail = systemThumbnail(file, 128, ThumbnailSource::CacheOrExtract, &cancelled);
+	const bool madeThumbnail = systemThumbnail(file, 128, ThumbnailSource::CacheOrExtract, &cancelled).has_value();
 	canceller.join();
-	CHECK(thumbnail.isNull());
+	CHECK(!madeThumbnail);
 	CHECK(elapsed.elapsed() < 5000);
 	CHECK(!QFileInfo::exists(cache.failureRecordPath(cache.uriOf("notes.txt"))));
 }
@@ -294,7 +294,7 @@ TEST_CASE("A file the thumbnailer fails on is recorded; no thumbnailer runs for 
 	cache.installThumbnailer(QStringLiteral("text/plain"), QStringLiteral("exit 1\n"));
 	cache.makeThumbnailerOutput(128);
 
-	CHECK(systemThumbnail(file, 128, ThumbnailSource::CacheOrExtract).isNull());
+	CHECK(!systemThumbnail(file, 128, ThumbnailSource::CacheOrExtract).has_value());
 	const QString record = cache.failureRecordPath(uri);
 	const QImage recordImage{ record };
 	REQUIRE(!recordImage.isNull());
@@ -305,13 +305,13 @@ TEST_CASE("A file the thumbnailer fails on is recorded; no thumbnailer runs for 
 
 	// A thumbnailer that would succeed now is not run
 	cache.installThumbnailer(QStringLiteral("text/plain"), copyingScript(cache, uri));
-	CHECK(systemThumbnail(file, 128, ThumbnailSource::CacheOrExtract).isNull());
+	CHECK(!systemThumbnail(file, 128, ThumbnailSource::CacheOrExtract).has_value());
 
 	QFile changedFile{ file };
 	REQUIRE(changedFile.open(QIODevice::ReadWrite));
 	REQUIRE(changedFile.setFileTime(QFileInfo{ file }.lastModified().addSecs(60), QFileDevice::FileModificationTime));
 	changedFile.close();
-	CHECK(systemThumbnail(file, 128, ThumbnailSource::CacheOrExtract).width() == 128);
+	CHECK(systemThumbnail(file, 128, ThumbnailSource::CacheOrExtract).value().width() == 128);
 }
 
 TEST_CASE("A thumbnailer that succeeds without making an image is recorded as failed", "[thumbnails]")
@@ -320,7 +320,7 @@ TEST_CASE("A thumbnailer that succeeds without making an image is recorded as fa
 	const QString file = cache.createFile(QStringLiteral("notes.txt"));
 	cache.installThumbnailer(QStringLiteral("text/plain"), QStringLiteral("exit 0\n"));
 
-	CHECK(systemThumbnail(file, 128, ThumbnailSource::CacheOrExtract).isNull());
+	CHECK(!systemThumbnail(file, 128, ThumbnailSource::CacheOrExtract).has_value());
 	CHECK(QFileInfo::exists(cache.failureRecordPath(cache.uriOf("notes.txt"))));
 }
 
@@ -331,7 +331,7 @@ TEST_CASE("A failure is not recorded without storing", "[thumbnails]")
 	const QByteArray uri = cache.uriOf("notes.txt");
 	cache.installThumbnailer(QStringLiteral("text/plain"), QStringLiteral("exit 1\n"));
 
-	CHECK(systemThumbnail(file, 128, ThumbnailSource::CacheOrExtractWithoutStoring).isNull());
+	CHECK(!systemThumbnail(file, 128, ThumbnailSource::CacheOrExtractWithoutStoring).has_value());
 	CHECK(!QFileInfo::exists(cache.failureRecordPath(uri)));
 }
 

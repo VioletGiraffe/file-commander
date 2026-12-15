@@ -41,7 +41,7 @@ static constexpr size_t maxRememberedFilesWithoutThumbnail = 32768;
 // Null if the file has no thumbnail
 [[nodiscard]] static QImage makeThumbnail(const QString& path, const int pixelSize, const ThumbnailSource source, const std::atomic_bool& cancelled)
 {
-	const QImage image = systemThumbnail(path, pixelSize, source, &cancelled);
+	const QImage image = systemThumbnail(path, pixelSize, source, &cancelled).value_or(QImage{});
 	// Windows' cache and the freedesktop.org cache return the size they store, which can be larger
 	if (image.width() <= pixelSize && image.height() <= pixelSize)
 		return image;
