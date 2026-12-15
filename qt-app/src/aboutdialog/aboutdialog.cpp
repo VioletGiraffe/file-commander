@@ -33,11 +33,12 @@ QString pluginTypeName(CFileCommanderPlugin::PluginType type)
 void showAboutDialog(QWidget* parent, const std::vector<CPluginEngine::PluginInfo>& activePlugins)
 {
 	const CAboutDialog::Acknowledgement acknowledgements[] = {
+		{ QObject::tr("Terminal UI framework"),        "Turbo Vision by magiblot",    "https://github.com/magiblot/tvision",                   "MIT, Borland's release terms" },
 		{ QObject::tr("Syntax highlighter"),           "syntax-highlighting by KDE",  "https://invent.kde.org/frameworks/syntax-highlighting", "MIT" },
 		{ QObject::tr("Hash map"),                     "unordered_dense by martinus", "https://github.com/martinus/unordered_dense",           "MIT" },
 		{ QObject::tr("Hash map"),                     "Boost.Unordered by boostorg", "https://github.com/boostorg/unordered",                 "BSL 1.0" },
 		{ QObject::tr("Move-only function wrapper"),   "function2 by Naios",          "https://github.com/Naios/function2",                    "BSL 1.0" },
-		{ QObject::tr("Unit testing framework"),       "Catch2 by catchorg",          "https://github.com/catchorg/Catch2",                    "BSL 1.0" },
+		{ QObject::tr("Unit testing framework"),       "Catch2 v2 by catchorg",       "https://github.com/catchorg/Catch2/tree/v2.x",          "BSL 1.0" },
 		{ QObject::tr("Compile-time enum reflection"), "magic_enum by Neargye",       "https://github.com/Neargye/magic_enum",                 "MIT" },
 	};
 
