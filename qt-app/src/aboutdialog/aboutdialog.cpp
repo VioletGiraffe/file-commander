@@ -22,44 +22,27 @@ RESTORE_COMPILER_WARNINGS
 
 namespace {
 
-constexpr struct {
-	const char* what;
-	const char* project;
-	const char* url;
-} ACKNOWLEDGEMENTS[] = {
-	{ "Syntax highlighter",           "syntax-highlighting by KDE",  "https://invent.kde.org/frameworks/syntax-highlighting" },
-	{ "Hash map",                     "unordered_dense by martinus", "https://github.com/martinus/unordered_dense" },
-	{ "Hash map",                     "Boost.Unordered by boostorg", "https://github.com/boostorg/unordered" },
-	{ "Move-only function wrapper",   "function2 by Naios",          "https://github.com/Naios/function2" },
-	{ "Unit testing framework",       "Catch2 by catchorg",          "https://github.com/catchorg/Catch2" },
-	{ "Compile-time enum reflection", "magic_enum by Neargye",       "https://github.com/Neargye/magic_enum" }
-};
-
 QString pluginTypeName(CFileCommanderPlugin::PluginType type)
 {
 	const std::string_view name = magic_enum::enum_name(type);
 	return QString::fromLatin1(name.data(), static_cast<qsizetype>(name.size()));
 }
 
-QString acknowledgementsText()
-{
-	QString text = "3rdparty acknowledgements:";
-	for (const auto& [what, project, url] : ACKNOWLEDGEMENTS)
-		text += QString{ "<br/>%1 - <a href=\"%3\">%2</a>" }.arg(what, project, url);
-
-	return text;
-}
-
 }
 
 void showAboutDialog(QWidget* parent, const std::vector<CPluginEngine::PluginInfo>& activePlugins)
 {
-	CAboutDialog dialog(VERSION_STRING, parent, "2013");
+	const CAboutDialog::Acknowledgement acknowledgements[] = {
+		{ QObject::tr("Syntax highlighter"),           "syntax-highlighting by KDE",  "https://invent.kde.org/frameworks/syntax-highlighting", "MIT" },
+		{ QObject::tr("Hash map"),                     "unordered_dense by martinus", "https://github.com/martinus/unordered_dense",           "MIT" },
+		{ QObject::tr("Hash map"),                     "Boost.Unordered by boostorg", "https://github.com/boostorg/unordered",                 "BSL 1.0" },
+		{ QObject::tr("Move-only function wrapper"),   "function2 by Naios",          "https://github.com/Naios/function2",                    "BSL 1.0" },
+		{ QObject::tr("Unit testing framework"),       "Catch2 by catchorg",          "https://github.com/catchorg/Catch2",                    "BSL 1.0" },
+		{ QObject::tr("Compile-time enum reflection"), "magic_enum by Neargye",       "https://github.com/Neargye/magic_enum",                 "MIT" },
+	};
 
-	QLabel* acknowledgements = new QLabel(acknowledgementsText(), &dialog);
-	acknowledgements->setTextFormat(Qt::RichText);
-	acknowledgements->setOpenExternalLinks(true);
-	acknowledgements->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+	CAboutDialog dialog(VERSION_STRING, parent, "2013");
+	dialog.addAcknowledgements(acknowledgements);
 
 	QListWidget* plugins = new QListWidget(&dialog);
 	plugins->setSelectionMode(QAbstractItemView::NoSelection);
@@ -82,8 +65,6 @@ void showAboutDialog(QWidget* parent, const std::vector<CPluginEngine::PluginInf
 	}
 
 	QVBoxLayout& layout = dialog.customContentLayout();
-	layout.addSpacing(20);
-	layout.addWidget(acknowledgements);
 	layout.addSpacing(30);
 	layout.addWidget(new QLabel(QObject::tr("Active plugins:"), &dialog));
 	layout.addWidget(plugins, 1);

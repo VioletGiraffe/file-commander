@@ -20,7 +20,8 @@ INCLUDEPATH += \
 	../../../cpp-template-utils \
 	../../../image-processing \
 	../../../image-metadata/src \
-	$$PWD/src/
+	$$PWD/src/ \
+	$$PWD/..
 
 DEFINES += PLUGIN_MODULE
 
@@ -28,6 +29,7 @@ LIBS += -L$${DESTDIR} -limage-processing -limage-metadata -lqtutils -lcpputils
 include(../../../file-commander-core/pluginapi.pri)
 
 HEADERS += \
+	../viewerimagescaler.h \
 	src/cimageinfodialog.h \
 	src/cimageviewerplugin.h \
 	src/cimageviewer.h

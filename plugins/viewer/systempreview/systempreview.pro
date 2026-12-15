@@ -19,7 +19,8 @@ INCLUDEPATH += \
 	../../../cpputils \
 	../../../cpp-template-utils \
 	../../../image-processing \
-	$$PWD/src/
+	$$PWD/src/ \
+	$$PWD/..
 
 DEFINES += PLUGIN_MODULE
 
@@ -29,6 +30,7 @@ include(../../../cpputils/dependencies.pri)
 include(../../../file-commander-core/pluginapi.pri)
 
 HEADERS += \
+	../viewerimagescaler.h \
 	src/csystempreviewer.h \
 	src/csystempreviewplugin.h \
 	src/csystempreviewviewer.h

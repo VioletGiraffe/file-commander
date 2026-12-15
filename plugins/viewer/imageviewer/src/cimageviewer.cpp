@@ -3,9 +3,10 @@
 
 #include "plugininterface/cpluginproxy.h"
 
+#include "viewerimagescaler.h"
+
 
 // Submodule includes
-#include "resize/qimage_resize.h"
 #include "widgets/cimageviewerwidget.h"
 
 
@@ -23,7 +24,6 @@ DISABLE_COMPILER_WARNINGS
 RESTORE_COMPILER_WARNINGS
 
 #include <algorithm>
-#include <functional>
 #include <iterator>
 
 CImageViewer::CImageViewer(CPluginProxy& proxy) noexcept :
@@ -33,10 +33,7 @@ CImageViewer::CImageViewer(CPluginProxy& proxy) noexcept :
 	layout->setContentsMargins(0, 0, 0, 0);
 	layout->addWidget(_imageViewerWidget);
 
-	// The proxy outlives every viewer, so the captured pointer stays valid in copies of the scaler that outlive this one.
-	_imageViewerWidget->setImageScaler([proxy = &proxy](QImage& dest, const QImage& source, const QRect& srcRect, Qt::TransformationMode mode) {
-		ImageProcessing::resizeOrScaleWithQt(dest, source, srcRect, std::bind_front(&CPluginProxy::parallelFor, proxy), mode);
-	});
+	_imageViewerWidget->setImageScaler(viewerImageScaler(proxy));
 
 	auto* editMenu = new QMenu(tr("&Edit"), this);
 	editMenu->addAction(tr("&Copy to Clipboard"), QKeySequence{ Qt::CTRL | Qt::Key_C }, _imageViewerWidget, &CImageViewerWidget::copyToClipboard);
