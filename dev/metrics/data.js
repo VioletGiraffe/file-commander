@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797353942803,
+  "lastUpdate": 1797380626939,
   "repoUrl": "https://github.com/VioletGiraffe/file-commander",
   "entries": {
     "File Commander metrics": [
@@ -46052,6 +46052,95 @@ window.BENCHMARK_DATA = {
           {
             "name": "Section .pdata",
             "value": 79.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rsrc",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .data",
+            "value": 52.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .reloc",
+            "value": 18,
+            "unit": "KB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "committer": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "distinct": true,
+          "id": "9cc3f2a4c9ee98d199f63b3766b4ccf92c0219e8",
+          "message": "About: Turbo Vision acknowledged; Catch2 entry specifies v2",
+          "timestamp": "2026-12-15T21:52:23+02:00",
+          "tree_id": "48689778c4f20a81e414ed950818ad72917e6f03",
+          "url": "https://github.com/VioletGiraffe/file-commander/commit/9cc3f2a4c9ee98d199f63b3766b4ccf92c0219e8"
+        },
+        "date": 1797380623220,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Lines of code (app)",
+            "value": 31788,
+            "unit": "LOC"
+          },
+          {
+            "name": "Lines of code (libs)",
+            "value": 47031,
+            "unit": "LOC"
+          },
+          {
+            "name": "FileCommander.exe size",
+            "value": 3714.5,
+            "unit": "KB"
+          },
+          {
+            "name": "fcterm.exe size",
+            "value": 1308.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_imageviewer.dll size",
+            "value": 4583.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_textviewer.dll size",
+            "value": 1990,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_csvviewer.dll size",
+            "value": 361,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rdata",
+            "value": 1822,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .text",
+            "value": 1667,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .pdata",
+            "value": 80,
             "unit": "KB"
           },
           {
