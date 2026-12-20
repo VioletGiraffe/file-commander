@@ -176,15 +176,14 @@ TEST_CASE("HTML is converted to GitHub Markdown", "[clipboard][save]")
 {
 	QMimeData mimeData;
 	mimeData.setHtml(renderedMarkdownHtml);
-	const QString markdown = QString::fromUtf8(savedFileContents(mimeData, Markdown, QSL("clipboard.md")));
-	INFO(markdown);
-
-	CHECK(markdown.contains(QSL("### How the two relate\n")));
-	CHECK(markdown.contains(QSL("Write `r = (signal + 0.1) / (base + 0.1)`. Then:\n")));
-	CHECK(markdown.contains(QSL("\n- current: `d1 = r − 1`\n- **R1. Symmetric weights.** Today\n")));
-	CHECK(markdown.contains(QSL("|Signal vs base|d1")));
-	CHECK(markdown.contains(QSL("|2 times")));
-	CHECK(markdown.contains(QSL("1.00 / −0.50")));
+	CHECK(QString::fromUtf8(savedFileContents(mimeData, Markdown, QSL("clipboard.md"))) == QSL(
+		"### How the two relate\n\n"
+		"Write `r = (signal + 0.1) / (base + 0.1)`. Then:\n\n"
+		"- current: `d1 = r − 1`\n"
+		"- **R1. Symmetric weights.** Today\n\n"
+		"| Signal vs base | `d1` |\n"
+		"| --- | --- |\n"
+		"| 2 times | +1.00 / −0.50 |\n"));
 }
 
 TEST_CASE("Markdown as copied is saved unchanged", "[clipboard][save]")

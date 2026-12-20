@@ -7,6 +7,7 @@
 // Submodule includes
 #include "assert/advanced_assert.h"
 #include "qtcore_helpers/qstring_helpers.hpp"
+#include "text/markdownwriter.h"
 
 
 DISABLE_COMPILER_WARNINGS
@@ -17,7 +18,6 @@ DISABLE_COMPILER_WARNINGS
 #include <QImageWriter>
 #include <QMimeData>
 #include <QSaveFile>
-#include <QTextDocument>
 #include <QUrl>
 RESTORE_COMPILER_WARNINGS
 
@@ -140,10 +140,7 @@ static QByteArray clipboardMarkdown(const QMimeData& mimeData)
 	if (mimeData.hasFormat(markdownMimeType))
 		return mimeData.data(markdownMimeType);
 
-	// toMarkdown() takes bold, italics and code from the system font each fragment matches, not from its format
-	QTextDocument document;
-	document.setHtml(mimeData.html());
-	return document.toMarkdown(QTextDocument::MarkdownDialectGitHub).toUtf8();
+	return htmlToMarkdown(mimeData.html()).toUtf8();
 }
 
 // lossy: JPEG instead of PNG
