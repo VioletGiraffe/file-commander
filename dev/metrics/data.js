@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797774040048,
+  "lastUpdate": 1797804481466,
   "repoUrl": "https://github.com/VioletGiraffe/file-commander",
   "entries": {
     "File Commander metrics": [
@@ -46190,6 +46190,95 @@ window.BENCHMARK_DATA = {
           {
             "name": "Lines of code (libs)",
             "value": 47678,
+            "unit": "LOC"
+          },
+          {
+            "name": "FileCommander.exe size",
+            "value": 3741.5,
+            "unit": "KB"
+          },
+          {
+            "name": "fcterm.exe size",
+            "value": 1308.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_imageviewer.dll size",
+            "value": 4583.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_textviewer.dll size",
+            "value": 1990,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_csvviewer.dll size",
+            "value": 361,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rdata",
+            "value": 1827,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .text",
+            "value": 1688.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .pdata",
+            "value": 80.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rsrc",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .data",
+            "value": 52.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .reloc",
+            "value": 18,
+            "unit": "KB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "committer": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "distinct": true,
+          "id": "32f6e69c5d48ecd2c9f2533e6777e18a54dd15b7",
+          "message": "cpputils, cpp-template-utils, image-processing, text-encoding-detector updated: CThreadPool::enqueue reports a task dropped for a retiring tag; test scripts take a lone Catch2 spec; benchmarks no longer run on a module-tag spec",
+          "timestamp": "2026-12-20T23:54:05+02:00",
+          "tree_id": "d9df3b2362048dd3129d7172202469ff69304c0c",
+          "url": "https://github.com/VioletGiraffe/file-commander/commit/32f6e69c5d48ecd2c9f2533e6777e18a54dd15b7"
+        },
+        "date": 1797804478311,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Lines of code (app)",
+            "value": 31786,
+            "unit": "LOC"
+          },
+          {
+            "name": "Lines of code (libs)",
+            "value": 47891,
             "unit": "LOC"
           },
           {
