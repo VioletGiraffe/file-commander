@@ -17,17 +17,10 @@ OBJECTS_DIR = ../../build/$${OUTPUT_DIR}/$${TARGET}
 MOC_DIR     = ../../build/$${OUTPUT_DIR}/$${TARGET}
 
 include(../../cpp-template-utils/3rdparty/catch2/catch2.pri)
-
-linux*|freebsd: LIBS += -lutil # forkpty
+include(../../terminal-ui-support/test-harness/test-harness.pri)
 
 INCLUDEPATH += ../../file-operations/test-utils/src/ # link_helpers.hpp is header-only, so no test_utils link dependency
 
 SOURCES += \
 	main.cpp \
-	cterminalscreen.cpp \
-	cterminalsession.cpp \
 	tuitests.cpp
-
-HEADERS += \
-	cterminalscreen.h \
-	cterminalsession.h

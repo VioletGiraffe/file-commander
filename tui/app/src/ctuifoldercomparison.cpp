@@ -1,13 +1,15 @@
 #include "ctuifoldercomparison.h"
-#include "ctuidialogs.h"
-#include "ctuirowlist.h"
 
 #include "ccontroller.h"
 #include "filesystemhelperfunctions.h"
 
+
+// Submodule includes
+#include "assert/advanced_assert.h"
+#include "ctuidialogs.h"
+#include "ctuirowlist.h"
 #include "fileoperations/centrypath.h"
 
-#include "assert/advanced_assert.h"
 
 #define Uses_TButton
 #define Uses_TDeskTop

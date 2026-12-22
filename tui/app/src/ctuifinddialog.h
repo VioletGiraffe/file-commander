@@ -1,11 +1,13 @@
 #pragma once
 
-#include "ctuifields.h"
-
 #include "filesearchengine/cfilesearchengine.h"
 #include "filesearchengine/cfilesearchresultsbuffer.h"
 
+
+// Submodule includes
 #include "compiler/compiler_warnings_control.h"
+#include "ctuifields.h"
+
 
 #define Uses_TDialog
 DISABLE_COMPILER_WARNINGS

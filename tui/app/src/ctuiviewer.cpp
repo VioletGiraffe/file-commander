@@ -1,6 +1,5 @@
 #include "ctuiviewer.h"
-#include "ctuidialogs.h"
-#include "ctuifields.h"
+#include "ctuifieldhistories.h"
 #include "ctuipalette.h"
 #include "ctuipanel.h"
 #include "rasterimage.h"
@@ -8,7 +7,12 @@
 #include "filesystemhelperfunctions.h"
 #include "settings.h"
 
+
+// Submodule includes
 #include "assert/advanced_assert.h"
+#include "ctuidialogs.h"
+#include "ctuifields.h"
+
 
 #define Uses_TButton
 #define Uses_TCheckBoxes
@@ -302,7 +306,7 @@ enum class FindOutcome { Found, FoundAfterWrapAround, NotFound };
 // Saves the text and the options, which the GUI's find bar shares.
 [[nodiscard]] std::optional<SearchSpec> askForSearch(const SearchSpec& current)
 {
-	CTuiSavedFieldHistory history{ KEY_TEXT_VIEWER_FIND_HISTORY, viewerFindHistoryId };
+	CTuiSavedFieldHistory history = savedFieldHistory(KEY_TEXT_VIEWER_FIND_HISTORY, viewerFindHistoryId);
 
 	auto* dialog = new TDialog({ 0, 0, 60, 9 }, "Find");
 	dialog->options |= ofCentered;

@@ -39,10 +39,11 @@ qtutils-tests.subdir = ../../qtutils/tests/qtutils_test
 qtutils-tests.depends = qtutils cpputils catch2-runner
 
 # The terminal UI suite drives fcterm in a pseudo-terminal, so fcterm builds with the suites
-SUBDIRS += tvision fcterm tui
-tvision.subdir = ../../tui/tvision
+SUBDIRS += tvision terminal_ui_support fcterm tui
+tvision.subdir = ../../terminal-ui-support/tvision-lib
+terminal_ui_support.subdir = ../../terminal-ui-support
 fcterm.subdir = ../../tui/app
-fcterm.depends = tvision core fileoperations-lib thin_io cpputils
+fcterm.depends = terminal_ui_support tvision core fileoperations-lib thin_io cpputils
 tui.subdir = ../../tui/tests
 tui.depends = fcterm catch2-runner
 

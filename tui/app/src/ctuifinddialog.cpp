@@ -1,10 +1,7 @@
 #include "ctuifinddialog.h"
-#include "ctuiapplication.h"
-#include "ctuidialogs.h"
-#include "ctuifields.h"
+#include "ctuifieldhistories.h"
 #include "ctuifilelist.h"
 #include "ctuiprograms.h"
-#include "ctuirowlist.h"
 #include "ctuiviewer.h"
 
 #include "cfilesystemobject.h"
@@ -14,8 +11,15 @@
 #include "filesystemhelperfunctions.h"
 #include "settings.h"
 
+
+// Submodule includes
 #include "assert/advanced_assert.h"
+#include "ctuidialogs.h"
+#include "ctuifields.h"
+#include "ctuirowlist.h"
+#include "ctuiterminal.h"
 #include "hash/hash_functors.hpp"
+
 
 #define Uses_TButton
 #define Uses_TCheckBoxes
@@ -243,9 +247,9 @@ private:
 CTuiFindDialog::CTuiFindDialog(const TPoint desktopSize) :
 	TWindowInit(&TDialog::initFrame),
 	TDialog(findDialogBounds(desktopSize), "Find files"),
-	_nameHistory(KEY_FILE_SEARCH_NAME_HISTORY, findNameHistoryId),
-	_contentsHistory(KEY_FILE_SEARCH_CONTENTS_HISTORY, findContentsHistoryId),
-	_searchInHistory(KEY_FILE_SEARCH_ROOT_HISTORY, findSearchInHistoryId)
+	_nameHistory(savedFieldHistory(KEY_FILE_SEARCH_NAME_HISTORY, findNameHistoryId)),
+	_contentsHistory(savedFieldHistory(KEY_FILE_SEARCH_CONTENTS_HISTORY, findContentsHistoryId)),
+	_searchInHistory(savedFieldHistory(KEY_FILE_SEARCH_ROOT_HISTORY, findSearchInHistoryId))
 {
 	flags &= ~wfMove;
 
@@ -411,7 +415,7 @@ void CTuiFindDialog::handleEvent(TEvent& event)
 		if (key == kbAltC)
 		{
 			if (const CFileSystemObject* item = _results->currentItem())
-				CTuiApplication::copyToClipboard(shellQuotedPath(toNativeSeparators(item->fullAbsolutePath())));
+				copyToClipboard(shellQuotedPath(toNativeSeparators(item->fullAbsolutePath())));
 			clearEvent(event);
 			return;
 		}

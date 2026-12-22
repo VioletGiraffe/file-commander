@@ -1,15 +1,17 @@
 #pragma once
 
-#include "ctuirowlist.h"
-
 #include "cfilesystemobject.h"
 #include "filelist/filelistsorter.h"
 #include "filelist/filetimetext.h"
 #include "filelist/foldercontentssummary.h"
 #include "filelist/sortedfilelist.h"
 
+
+// Submodule includes
 #include "compiler/compiler_warnings_control.h"
+#include "ctuirowlist.h"
 #include "hash/hash_functors.hpp"
+
 
 #define Uses_TDrawBuffer
 #define Uses_TView

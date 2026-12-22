@@ -1,11 +1,14 @@
 #include "ctuisettingsdialog.h"
-#include "ctuidialogs.h"
-#include "ctuifields.h"
 #include "ctuifilelist.h"
 
 #include "settings.h"
 
+
+// Submodule includes
 #include "compiler/compiler_warnings_control.h"
+#include "ctuidialogs.h"
+#include "ctuifields.h"
+
 
 #define Uses_TCheckBoxes
 #define Uses_TDialog

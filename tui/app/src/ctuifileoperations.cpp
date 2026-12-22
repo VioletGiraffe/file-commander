@@ -1,16 +1,19 @@
 #include "ctuifileoperations.h"
 #include "ctuiapplication.h"
-#include "ctuidialogs.h"
+#include "ctuiusermessage.h"
 
 #include "ccontroller.h"
 #include "fileoperationlaunch.h"
 #include "filesystemhelperfunctions.h"
 
+
+// Submodule includes
+#include "assert/advanced_assert.h"
+#include "compiler/compiler_warnings_control.h"
+#include "ctuidialogs.h"
 #include "fileoperations/cfileoperationjob.h"
 #include "fileoperations/fileoperationtexts.h"
 
-#include "assert/advanced_assert.h"
-#include "compiler/compiler_warnings_control.h"
 
 #define Uses_TButton
 #define Uses_TDeskTop

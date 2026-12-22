@@ -1,7 +1,8 @@
+// Submodule includes
 #include "cterminalsession.h"
-
 #include "link_helpers.hpp"
 #include "qtcore_helpers/catch_qt.hpp"
+
 
 DISABLE_COMPILER_WARNINGS
 #include <QBuffer>

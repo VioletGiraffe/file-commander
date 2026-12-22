@@ -1,8 +1,12 @@
 #include "ctuifavoritesdialog.h"
+#include "ctuiusermessage.h"
+
+
+// Submodule includes
+#include "assert/advanced_assert.h"
 #include "ctuidialogs.h"
 #include "ctuirowlist.h"
 
-#include "assert/advanced_assert.h"
 
 #define Uses_TButton
 #define Uses_TDeskTop

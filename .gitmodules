@@ -26,9 +26,9 @@
 [submodule "file-operations"]
 	path = file-operations
 	url = https://github.com/VioletGiraffe/file-operations
-[submodule "tvision"]
-	path = tvision
-	url = https://github.com/magiblot/tvision.git
 [submodule "image-metadata"]
 	path = image-metadata
 	url = https://github.com/VioletGiraffe/image-metadata
+[submodule "terminal-ui-support"]
+	path = terminal-ui-support
+	url = https://github.com/VioletGiraffe/terminal-ui-support

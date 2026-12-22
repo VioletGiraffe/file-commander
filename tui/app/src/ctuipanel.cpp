@@ -1,13 +1,12 @@
 #include "ctuipanel.h"
-#include "ctuiapplication.h"
 #include "ctuibatchrenamedialog.h"
 #include "ctuicolourtheme.h"
-#include "ctuidialogs.h"
 #include "ctuifavoritesdialog.h"
 #include "ctuifilelist.h"
 #include "ctuifileoperations.h"
 #include "ctuipalette.h"
 #include "ctuiprograms.h"
+#include "ctuiusermessage.h"
 #include "ctuiviewer.h"
 
 #include "ccontroller.h"
@@ -18,9 +17,13 @@
 #include "filesystemhelpers/filestatistics.h"
 #include "settings.h"
 
+
+// Submodule includes
+#include "assert/advanced_assert.h"
+#include "ctuidialogs.h"
+#include "ctuiterminal.h"
 #include "fileoperations/fileoperationtexts.h"
 
-#include "assert/advanced_assert.h"
 
 #define Uses_TDrawBuffer
 #define Uses_TEvent
@@ -565,7 +568,7 @@ bool CTuiPanel::runCommand(const ushort command)
 		break;
 	case cmCopyPaths:
 		if (const QString pathLines = _controller.panel(_side).selectedOrCurrentItemPathLines(); !pathLines.isEmpty())
-			CTuiApplication::copyToClipboard(pathLines);
+			copyToClipboard(pathLines);
 		break;
 	case cmOpenShell: runShell(_controller.panel(_side).currentDirPathNative()); break;
 	case cmCopyItems:
@@ -789,7 +792,7 @@ void CTuiPanel::activateCurrentItem()
 		showMessage(QStringLiteral("Error"), result.errorText.isEmpty() ? QStringLiteral("Failed to open the item") : result.errorText);
 	else if (result.isProgram)
 	{
-		if (auto ran = CTuiApplication::runInTerminal(result.pathToLaunch, {}, QFileInfo(result.pathToLaunch).absolutePath(), true); !ran)
+		if (auto ran = runInTerminal(result.pathToLaunch, {}, QFileInfo(result.pathToLaunch).absolutePath(), true); !ran)
 			showMessage(QStringLiteral("Failed to start the program"), ran.error());
 	}
 	else if (!result.pathToLaunch.isEmpty())

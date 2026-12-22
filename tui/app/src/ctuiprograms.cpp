@@ -1,10 +1,14 @@
 #include "ctuiprograms.h"
-#include "ctuiapplication.h"
-#include "ctuidialogs.h"
 #include "ctuiviewer.h"
 
 #include "filesystemhelperfunctions.h"
 #include "shell/cshell.h"
+
+
+// Submodule includes
+#include "ctuidialogs.h"
+#include "ctuiterminal.h"
+
 
 DISABLE_COMPILER_WARNINGS
 #include <QFileInfo>
@@ -41,7 +45,7 @@ static void runCommandOnFile(QStringList command, const QString& filePath)
 {
 	const QString program = command.takeFirst();
 	command.push_back(toNativeSeparators(filePath));
-	if (auto ran = CTuiApplication::runInTerminal(program, command, QFileInfo(filePath).absolutePath(), false); !ran)
+	if (auto ran = runInTerminal(program, command, QFileInfo(filePath).absolutePath(), false); !ran)
 		showMessage(QStringLiteral("Failed to start %1").arg(program), ran.error());
 }
 
@@ -70,7 +74,7 @@ void runShell(const QString& folder)
 	const QString fallback = QStringLiteral("/bin/sh");
 #endif
 	const QString shell = qEnvironmentVariableIsEmpty(variable) ? fallback : qEnvironmentVariable(variable);
-	if (auto ran = CTuiApplication::runInTerminal(shell, {}, folder, false); !ran)
+	if (auto ran = runInTerminal(shell, {}, folder, false); !ran)
 		showMessage(QStringLiteral("Failed to start %1").arg(shell), ran.error());
 }
 

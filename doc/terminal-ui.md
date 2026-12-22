@@ -1,23 +1,26 @@
 # Terminal UI (`tui/`)
 
-`fcterm` is a second front end over the core, built on Turbo Vision (the `tvision` submodule). It runs in any terminal,
+`fcterm` is a second front end over the core, built on Turbo Vision. It runs in any terminal,
 SSH sessions included, and links QtGui only to read images: it never constructs a `QGuiApplication`. It drives the same
 `CController` as the Qt app. Logic both front ends need lives in the core, which returns the text to show and the
 program to run.
+
+Terminal UI code with no file-manager logic lives in the `terminal-ui-support` submodule, shared with other
+applications: the dialogs, the row list, the fields, terminal handling, and the tests' pseudo-terminal. The `tvision`
+submodule is nested in it. Its [README](../terminal-ui-support/README.md) has its source map and the Turbo Vision
+workarounds it holds.
 
 ## Source map
 
 | Area | Start here |
 |------|------------|
 | Startup, settings, log file | `app/src/main_tui.cpp` |
-| Event loop, the two bottom rows, running a program | `app/src/ctuiapplication.{h,cpp}` |
+| Event loop, the two bottom rows | `app/src/ctuiapplication.{h,cpp}` |
 | One side: its listing, keys and commands | `app/src/ctuipanel.{h,cpp}` |
 | The rows, their columns and the column header | `app/src/ctuifilelist.{h,cpp}` |
-| A list's cursor, scrolling, keys and mouse | `app/src/ctuirowlist.{h,cpp}` |
-| Dialogs | `app/src/ctuidialogs.{h,cpp}` |
-| A dialog's fields, and the histories they share with the GUI | `app/src/ctuifields.{h,cpp}` |
+| The field histories shared with the GUI | `app/src/ctuifieldhistories.h` |
 | Batch rename | `app/src/ctuibatchrenamedialog.{h,cpp}` |
-| Colours: Turbo Vision's palettes | `app/src/ctuipalette.{h,cpp}` |
+| Colours: the application palette and the panel's | `app/src/ctuipalette.{h,cpp}` |
 | Colours: the themes | `app/src/ctuicolourtheme.{h,cpp}` |
 | Copy, move, delete | `app/src/ctuifileoperations.{h,cpp}` |
 | Find files | `app/src/ctuifinddialog.{h,cpp}` |
@@ -27,7 +30,6 @@ program to run.
 | The viewer and quick view | `app/src/ctuiviewer.{h,cpp}` |
 | The editor, the shell, opening a document | `app/src/ctuiprograms.{h,cpp}` |
 | Reading an image; SVG refused | `app/src/rasterimage.{h,cpp}` |
-| Turbo Vision as a static library | `tvision/tvision.pro` |
 | Tests | `tests/`; see [testing.md](testing.md) |
 
 ## Event loop
@@ -53,8 +55,8 @@ call, or the closing dialog would handle the event.
   the Qt UI; the list shows a copy of the selection, refreshed after every change made through the core.
 - When the core withdraws a list, the panel empties its rows at once but keeps the old frame on screen briefly, so a
   listing that arrives in time replaces it with no blank frame.
-- `CTuiFileList` builds on `CTuiRowList`, a plain `TView` with a cursor, not on `TListViewer`: that counts rows in
-  `short`, and a folder can hold more.
+- `CTuiFileList` builds on the module's `CTuiRowList`, not on `TListViewer`: that counts rows in `short`, and a folder
+  can hold more.
 - The columns are Name, Ext, Size and Date, as many as the panel's width fits. Name and the sorted column always stay.
   `fileListColumns` makes this choice for the rows and for the header above them, so layout decisions by width go
   there. A click on a header title sorts by that column.
@@ -64,8 +66,8 @@ call, or the closing dialog would handle the event.
 ## Colours
 
 - Every colour is a role in Turbo Vision's palette chain: a view's palette entry indexes its owner's palette, up to the
-  application palette, which holds the colours. `ctuipalette.cpp` defines that palette in RGB. Turbo Vision's stock
-  colours are BIOS indices into the terminal's 16-colour palette, which colour schemes redefine.
+  application palette, which holds the colours. `ctuipalette.cpp` defines that palette in RGB: the module pairs the
+  entries of the menus and the dialogs, `ctuipalette.cpp` the rest.
 - The colours are in the xterm 256-colour cube or grey ramp, so they look the same on 256-colour and true-colour
   terminals. Exceptions are marked in `ctuicolourtheme.cpp`: single off-palette colours, and true-colour themes. Turbo Vision
   rounds them to the nearest palette colour on a 256-colour terminal. Terminals with fewer colours are not targeted.
@@ -74,9 +76,10 @@ call, or the closing dialog would handle the event.
 - The panel's own roles follow Turbo Vision's entries in the application palette; `CTuiPanel`'s palette maps them.
   New panel roles go into `PanelPaletteEntry` and its colour table.
 - The hint row and the key bar have their own roles after the panel's: Turbo Vision's status line shares the menus' roles.
-- A colour theme's `ThemeParameters` hold one colour per kind of thing on screen. `applicationPaletteFor` pairs them
-  into the application palette's entries, so a new palette entry is written once for every theme. View > Theme lists
-  the themes and shows the one under the cursor on the whole screen; the choice is the terminal UI's own setting.
+- A colour theme's `ThemeParameters` hold one colour per kind of thing on screen; the menus' and the dialogs' are its
+  `stock` member, the module's `StockColours`. `applicationPaletteFor` pairs them into the application palette's
+  entries, so a new palette entry is written once for every theme. View > Theme lists the themes and shows the one
+  under the cursor on the whole screen; the choice is the terminal UI's own setting.
 - A theme can put the file list's rows on bands of alternating background, of a height it chooses. It can also give
   the column header a background and uppercase titles, and the status line a divider line and a colour for its values.
 
@@ -115,9 +118,7 @@ call, or the closing dialog would handle the event.
   runs on the core's `CBatchRenameRun`, behind `waitWithProgressDialog`; cancelling pauses it and asks first.
 - A dialog button that Enter presses, or that does what Esc does, has no hot key (`DialogSpec::defaultButton`,
   `DialogSpec::escapeButton`).
-- Dialog buttons are `CTuiButton`, never `TButton`. `CTuiButton` is a workaround: a `TButton` key press fires 100 ms
-  later, into whichever dialog is on top by then and after the keys typed meanwhile. It copies `TButton`'s rule for which
-  keys press it.
+- Dialog buttons are the module's `CTuiButton`, never `TButton`: its README has the reason.
 - A field's history is shared with the GUI's field through its settings key. Turbo Vision keeps every field's history in
   one block, which `main` enlarges before the application allocates it.
 - The viewer (F3) reads the whole file, as the GUI's text viewer does. It decodes with `QStringDecoder` alone, so a
@@ -133,7 +134,7 @@ call, or the closing dialog would handle the event.
   - Keys 1 to 6 show the file's text or bytes instead. Key 7 shows the image, decoding any file whatever its extension.
 - The hint row and the key bar show the items of the top view's help context: the viewer's while it is open.
 - Editing, opening a document and running a program: see [process-launching.md](process-launching.md).
-- `CTuiApplication::copyToClipboard` sends a copy over SSH to the terminal (OSC 52), to reach the clipboard of the
+- The module's `copyToClipboard` sends a copy over SSH to the terminal (OSC 52), to reach the clipboard of the
   computer the user types on. Elsewhere Turbo Vision chooses, trying the local clipboard tools first. Neither path
   reports whether the copy arrived.
 
@@ -167,8 +168,9 @@ call, or the closing dialog would handle the event.
 
 ## Build and packaging
 
-- `tvision/tvision.pro` builds the submodule with the include paths and defines of its own CMake build. Unix needs
-  ncursesw; macOS links the system ncurses.
+- `terminal-ui-support` builds as two static libraries: its own code, and the `tvision` submodule nested in it.
+  `app.pro` takes their include paths and link lines from `terminal-ui-support.pri`, and `tests.pro` compiles the
+  module's test harness through `test-harness.pri`. Unix needs ncursesw; macOS links the system ncurses.
 - `fcterm` ships beside the GUI executable: in the Windows installer, in the macOS app bundle and in the Linux
   AppImage. On Linux it also ships alone, as `fcterm.AppImage` (`fcterm.arm64.AppImage` on ARM). `CI.yml` holds the
   packaging steps.

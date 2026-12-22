@@ -60,4 +60,4 @@ See [testing.md](testing.md): suite layout, kinds of tests, coverage by componen
 | **image-processing** | Image processing library used by the image-viewer plugin. Qt-free itself; Qt consumers include its header-only `resize/qimage_resize.h` bridge. |
 | **image-metadata** | JPEG header traits, EXIF and embedded metadata parsing, without an image library. The image-viewer plugin's info dialog reads JPEG traits, EXIF and the embedded ICC profile with it, and shows its metadata rows. |
 | **github-releases-autoupdater** | Update check + download for GitHub-release-distributed builds (Windows-installer focused). |
-| **tvision** | Turbo Vision, the terminal UI's framework. Built by `tui/tvision/tvision.pro`, not by its own CMake. |
+| **terminal-ui-support** | The terminal UI's code that holds no file-manager logic, and the pseudo-terminal harness of its tests. Nests the **tvision** submodule, Turbo Vision, and builds it with `tvision-lib/tvision-lib.pro`, not with its own CMake. |

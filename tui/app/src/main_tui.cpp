@@ -1,11 +1,15 @@
 #include "ctuiapplication.h"
-#include "ctuifields.h"
 #include "rasterimage.h"
 
 #include "ccontroller.h"
 
+
+// Submodule includes
 #include "assert/advanced_assert.h"
 #include "compiler/compiler_warnings_control.h"
+#include "ctuifields.h"
+#include "ctuilogfile.h"
+
 
 #define Uses_TEventQueue
 DISABLE_COMPILER_WARNINGS
@@ -13,7 +17,6 @@ DISABLE_COMPILER_WARNINGS
 #include <QCommandLineParser>
 #include <QCoreApplication>
 #include <QDir>
-#include <QFile>
 #include <QFileInfo>
 #include <QImage>
 #include <QSettings>
@@ -22,30 +25,6 @@ RESTORE_COMPILER_WARNINGS
 
 #include <atomic>
 #include <cstdio>
-#include <cstdlib>
-#include <mutex>
-
-namespace {
-std::mutex g_logMutex;
-QFile* g_logFile = nullptr; // Guarded by g_logMutex
-
-// Fires on any thread. stderr would draw over the terminal UI, so messages go to a file.
-void logToFile(QtMsgType type, const QMessageLogContext& context, const QString& message)
-{
-	const QByteArray line = qFormatLogMessage(type, context, message).toUtf8() + '\n';
-	{
-		std::lock_guard lock{ g_logMutex };
-		if (g_logFile)
-		{
-			g_logFile->write(line);
-			g_logFile->flush();
-		}
-	}
-
-	if (type == QtFatalMsg)
-		abort(); // Installing a handler suppresses Qt's own abort on a fatal message
-}
-}
 
 int main(int argc, char* argv[])
 {
@@ -92,10 +71,7 @@ int main(int argc, char* argv[])
 		return 1;
 	}
 
-	QFile logFile{ QDir::tempPath() % QStringLiteral("/file-commander-tui.log") };
-	if (logFile.open(QFile::WriteOnly | QFile::Truncate))
-		g_logFile = &logFile;
-	qInstallMessageHandler(logToFile);
+	const CTuiLogFile logFile{ QDir::tempPath() % QStringLiteral("/file-commander-tui.log") };
 	AdvancedAssert::setLoggingFunc([](const char* message) { qInfo() << message; });
 
 	{
@@ -114,12 +90,6 @@ int main(int argc, char* argv[])
 
 		controller.shutdown();
 		tui.shutDown();
-	}
-
-	qInstallMessageHandler(nullptr);
-	{
-		std::lock_guard lock{ g_logMutex };
-		g_logFile = nullptr;
 	}
 
 	return 0;

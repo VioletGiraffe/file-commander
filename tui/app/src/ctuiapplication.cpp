@@ -1,6 +1,5 @@
 #include "ctuiapplication.h"
 #include "ctuicolourtheme.h"
-#include "ctuidialogs.h"
 #include "ctuifinddialog.h"
 #include "ctuipalette.h"
 #include "ctuipanel.h"
@@ -11,9 +10,13 @@
 #include "cfilesystemobject.h"
 #include "filesearchengine/filesearchquery.h"
 
-#include "compiler/compiler_warnings_control.h"
 
-#define Uses_TClipboard
+// Submodule includes
+#include "compiler/compiler_warnings_control.h"
+#include "ctuidialogs.h"
+#include "ctuiterminal.h"
+
+
 #define Uses_TDeskTop
 #define Uses_TDrawBuffer
 #define Uses_TEvent
@@ -27,15 +30,13 @@
 #define Uses_TSubMenu
 DISABLE_COMPILER_WARNINGS
 #include <tvision/tv.h>
-#include <QByteArray>
-#include <QByteArrayView>
 #include <QCoreApplication>
-#include <QProcess>
 #include <QSettings>
+#include <QString>
+#include <QStringList>
 RESTORE_COMPILER_WARNINGS
 
 #include <algorithm>
-#include <cstdio>
 #include <optional>
 #include <span>
 #include <string>
@@ -44,15 +45,6 @@ RESTORE_COMPILER_WARNINGS
 #include <variant>
 #include <vector>
 
-#ifdef _WIN32
-#include <Windows.h>
-#else
-#include <cerrno>
-#include <csignal>
-#include <fcntl.h>
-#include <unistd.h>
-#endif
-
 #define KEY_TUI_COLOUR_THEME QStringLiteral("TerminalUI/ColourTheme")
 
 namespace
@@ -60,44 +52,6 @@ namespace
 // Carried out by the application, not the focused panel
 constexpr ushort cmChooseLeftPanelVolume = 1100, cmChooseRightPanelVolume = 1101, cmFindFiles = 1102, cmCompareFolders = 1103, cmToggleQuickView = 1104,
 	cmChooseColourTheme = 1105, cmEditSettings = 1106;
-
-#ifdef _WIN32
-BOOL WINAPI ignoreInterrupt(DWORD controlType)
-{
-	return controlType == CTRL_C_EVENT || controlType == CTRL_BREAK_EVENT;
-}
-#endif
-
-#ifndef _WIN32
-// Writes past Turbo Vision's output buffer, to the terminal it draws on
-void writeToTerminal(QByteArrayView bytes)
-{
-	const int tty = ::open("/dev/tty", O_WRONLY | O_CLOEXEC);
-	const int fd = tty >= 0 ? tty : STDOUT_FILENO;
-	while (!bytes.isEmpty())
-	{
-		const ssize_t written = ::write(fd, bytes.data(), (size_t)bytes.size());
-		if (written > 0)
-			bytes = bytes.sliced(written);
-		else if (written == 0 || errno != EINTR)
-			break;
-	}
-	if (tty >= 0)
-		::close(tty);
-}
-#endif
-
-// Turbo Vision enables win32-input-mode whenever it sets up the console.
-// In that mode Windows Terminal sends each key as a ~20-byte sequence, which SSH can deliver in two parts.
-// Turbo Vision waits only 10 ms for the rest of a sequence, then drops the key and inserts its bytes as text.
-// Not covered: the console set up again after SIGCONT, which bypasses resume().
-// Unix only: on Windows Turbo Vision reads console input records, not escape sequences.
-void disableWin32InputMode()
-{
-#ifndef _WIN32
-	writeToTerminal("\x1B[?9001l");
-#endif
-}
 
 class CTuiHintLine final : public TStatusLine
 {
@@ -192,16 +146,6 @@ private:
 		writeLine(0, 0, (short)size.x, 1, line);
 	}
 };
-
-// A group draws its subviews again only when it has no buffer
-void freeDrawBuffers(TGroup& group)
-{
-	group.freeBuffer();
-	group.forEach([](TView* view, void*) {
-		if (auto* subgroup = dynamic_cast<TGroup*>(view))
-			freeDrawBuffers(*subgroup);
-	}, nullptr);
-}
 } // namespace
 
 CTuiApplication::CTuiApplication(CController& controller) :
@@ -421,74 +365,6 @@ void CTuiApplication::shutDown()
 TPalette& CTuiApplication::getPalette() const
 {
 	return applicationPalette();
-}
-
-std::expected<void, QString> CTuiApplication::runInTerminal(const QString& program, const QStringList& arguments, const QString& workingDir, bool waitForEnter)
-{
-	QProcess process;
-	process.setProgram(program);
-	process.setArguments(arguments);
-	process.setWorkingDirectory(workingDir);
-	process.setProcessChannelMode(QProcess::ForwardedChannels);
-	process.setInputChannelMode(QProcess::ForwardedInputChannel);
-#ifndef _WIN32
-	process.setUnixProcessParameters(QProcess::UnixProcessFlag::ResetSignalHandlers); // The program must not inherit the ignored interrupts
-#endif
-
-	application->suspend();
-
-	// The terminal sends Ctrl+C to every process attached to it: only the program must stop
-#ifdef _WIN32
-	SetConsoleCtrlHandler(&ignoreInterrupt, TRUE);
-#else
-	struct sigaction ignore {};
-	ignore.sa_handler = SIG_IGN;
-	struct sigaction previousSigInt {}, previousSigQuit {};
-	sigaction(SIGINT, &ignore, &previousSigInt);
-	sigaction(SIGQUIT, &ignore, &previousSigQuit);
-#endif
-
-	process.start();
-	const bool started = process.waitForStarted(-1);
-	if (started)
-	{
-		process.waitForFinished(-1);
-		if (waitForEnter)
-		{
-			std::fputs("\nPress Enter to return to File Commander", stdout);
-			std::fflush(stdout);
-			for (int c = std::getchar(); c != '\n' && c != EOF; c = std::getchar()) {}
-		}
-	}
-
-#ifdef _WIN32
-	SetConsoleCtrlHandler(&ignoreInterrupt, FALSE);
-#else
-	sigaction(SIGINT, &previousSigInt, nullptr);
-	sigaction(SIGQUIT, &previousSigQuit, nullptr);
-#endif
-
-	application->resume();
-	application->redraw();
-
-	if (!started)
-		return std::unexpected(process.errorString());
-	return {};
-}
-
-void CTuiApplication::copyToClipboard(const QString& text)
-{
-	const QByteArray utf8 = text.toUtf8();
-#ifndef _WIN32
-	// Turbo Vision tries the local clipboard tools first, which over SSH reach the remote machine's clipboard
-	if (!qEnvironmentVariableIsEmpty("SSH_CONNECTION"))
-	{
-		const QByteArray sequence = "\x1B]52;c;" + utf8.toBase64() + '\a';
-		writeToTerminal(sequence);
-		return;
-	}
-#endif
-	TClipboard::setText(TStringView{ utf8.constData(), (size_t)utf8.size() });
 }
 
 TMenuBar* CTuiApplication::initMenuBar(TRect r)

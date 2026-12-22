@@ -1,6 +1,9 @@
 #pragma once
 
+// Submodule includes
 #include "compiler/compiler_warnings_control.h"
+#include "ctuistockpalette.h"
+
 
 #define Uses_TColorAttr
 DISABLE_COMPILER_WARNINGS
@@ -13,16 +16,14 @@ RESTORE_COMPILER_WARNINGS
 // The application palette pairs the colours into its entries.
 struct ThemeParameters
 {
-	// Also the hint row's and the key bar's pressed items
-	TColorRGB menuBack, menuText, menuShortcut, menuSelectedBack, menuSelectedText, menuSelectedShortcut;
-	TColorRGB disabledText; // Everywhere
+	// The menus and the dialogs. The panels, the hint row and the key bar use some of its colours too.
+	StockColours stock;
 
 	TColorRGB panelBack;
 	// The file list's rows lie in bands of rowsPerBand rows, every second band on rowBandBack. A theme without bands sets neither.
 	TColorRGB rowBandBack = panelBack;
 	int rowsPerBand = 1;
 	TColorRGB framePassive, frameActive;
-	TColorRGB frameIcons; // Also the arrows of input lines
 	TColorRGB fileText;
 	TColorRGB fileDetailText; // Every column but Name, in rows neither selected nor under the cursor
 	TColorRGB selectedText, cursorBack, cursorText, cursorSelectedText, columnHeader, statusText, separator, cursorSeparator;
@@ -33,13 +34,6 @@ struct ThemeParameters
 	bool statusDividerLine = false;
 	TColorRGB statusDivider = separator;
 	TColorRGB tabBack, tabText; // The active tab and the filter line
-
-	TColorRGB dialogBack, dialogText, dialogFrame, dialogShortcut;
-	TColorRGB focusText; // The focused control's label, and the focused button or cluster item
-	TColorRGB buttonBack, buttonText, buttonDefaultText, buttonShortcut, buttonShadow;
-	TColorRGB controlBack, controlText; // Check boxes, radio buttons and lists
-	TColorRGB inputBack, inputText, scrollBarText, scrollBarBack;
-	TColorRGB selectionText; // On menuSelectedBack: an input line's selected text, a list's focused item, a pressed key
 
 	TColorRGB bottomBack, hintText, hintKey, keyBack, keyText, keyLabelBack, keyLabelText;
 	TColorRGB keyBarBack; // Between the key bar's items

@@ -1,11 +1,16 @@
 #include "ctuibatchrenamedialog.h"
-#include "ctuidialogs.h"
-#include "ctuifields.h"
-#include "ctuirowlist.h"
+#include "ctuifieldhistories.h"
 
 #include "batchrename/cbatchrenamesession.h"
 #include "ccontroller.h"
 #include "settings.h"
+
+
+// Submodule includes
+#include "ctuidialogs.h"
+#include "ctuifields.h"
+#include "ctuirowlist.h"
+
 
 #define Uses_TButton
 #define Uses_TCheckBoxes
@@ -150,10 +155,10 @@ private:
 CTuiBatchRenameDialog::CTuiBatchRenameDialog(const TRect& bounds, const std::vector<CFileSystemObject>& items) :
 	TWindowInit(&TDialog::initFrame),
 	TDialog(bounds, "Batch rename"),
-	_nameMaskHistory(KEY_BATCH_RENAME_NAME_MASK_HISTORY, batchRenameNameMaskHistoryId),
-	_extensionMaskHistory(KEY_BATCH_RENAME_EXTENSION_MASK_HISTORY, batchRenameExtensionMaskHistoryId),
-	_findHistory(KEY_BATCH_RENAME_FIND_HISTORY, batchRenameFindHistoryId),
-	_replaceWithHistory(KEY_BATCH_RENAME_REPLACE_WITH_HISTORY, batchRenameReplaceWithHistoryId),
+	_nameMaskHistory(savedFieldHistory(KEY_BATCH_RENAME_NAME_MASK_HISTORY, batchRenameNameMaskHistoryId)),
+	_extensionMaskHistory(savedFieldHistory(KEY_BATCH_RENAME_EXTENSION_MASK_HISTORY, batchRenameExtensionMaskHistoryId)),
+	_findHistory(savedFieldHistory(KEY_BATCH_RENAME_FIND_HISTORY, batchRenameFindHistoryId)),
+	_replaceWithHistory(savedFieldHistory(KEY_BATCH_RENAME_REPLACE_WITH_HISTORY, batchRenameReplaceWithHistoryId)),
 	_session(items),
 	_sessionRules(CBatchRenameSession::initialRules())
 {

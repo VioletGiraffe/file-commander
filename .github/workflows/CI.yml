@@ -46,7 +46,7 @@ jobs:
             - 'plugins/viewer/csvviewer/**'
             - 'tui/**'                 # the terminal UI suite builds and drives fcterm
             # The submodules the suites link: a bump changes the gitlink path itself, never files under it
-            - 'tvision'
+            - 'terminal-ui-support'
             - 'cpputils'
             - 'cpp-template-utils'
             - 'file-operations'

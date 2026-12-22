@@ -1,8 +1,11 @@
 #pragma once
 
+#include "cpanel.h"
+
+
+// Submodule includes
 #include "ctuidialogs.h"
 
-#include "cpanel.h"
 
 #include <functional>
 #include <optional>
