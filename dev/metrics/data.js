@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797804481466,
+  "lastUpdate": 1797945048760,
   "repoUrl": "https://github.com/VioletGiraffe/file-commander",
   "entries": {
     "File Commander metrics": [
@@ -46289,6 +46289,95 @@ window.BENCHMARK_DATA = {
           {
             "name": "fcterm.exe size",
             "value": 1308.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_imageviewer.dll size",
+            "value": 4583.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_textviewer.dll size",
+            "value": 1990,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_csvviewer.dll size",
+            "value": 361,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rdata",
+            "value": 1827,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .text",
+            "value": 1688.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .pdata",
+            "value": 80.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rsrc",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .data",
+            "value": 52.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .reloc",
+            "value": 18,
+            "unit": "KB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "committer": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "distinct": true,
+          "id": "cfe365f83a302e19f6e755ab842dee405128a2ef",
+          "message": "Repository scripts: a submodule's own submodules are kept at the revisions it pins instead of being pulled (the pull failed there with submodule.recurse on), and are pushed only when on a branch; CI: test-harness excluded from the libraries' LOC count",
+          "timestamp": "2026-12-22T15:01:15+02:00",
+          "tree_id": "9a6301b1cad55aabe26288db6e95f6f0619addd9",
+          "url": "https://github.com/VioletGiraffe/file-commander/commit/cfe365f83a302e19f6e755ab842dee405128a2ef"
+        },
+        "date": 1797945045357,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Lines of code (app)",
+            "value": 30711,
+            "unit": "LOC"
+          },
+          {
+            "name": "Lines of code (libs)",
+            "value": 49270,
+            "unit": "LOC"
+          },
+          {
+            "name": "FileCommander.exe size",
+            "value": 3741.5,
+            "unit": "KB"
+          },
+          {
+            "name": "fcterm.exe size",
+            "value": 1310,
             "unit": "KB"
           },
           {
