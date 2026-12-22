@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797945048760,
+  "lastUpdate": 1797947715380,
   "repoUrl": "https://github.com/VioletGiraffe/file-commander",
   "entries": {
     "File Commander metrics": [
@@ -46403,6 +46403,95 @@ window.BENCHMARK_DATA = {
           {
             "name": "Section .text",
             "value": 1688.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .pdata",
+            "value": 80.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rsrc",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .data",
+            "value": 52.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .reloc",
+            "value": 18,
+            "unit": "KB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "committer": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "distinct": true,
+          "id": "256a8f7a16a0e7ec8129afa94eb3e69c04e9a27d",
+          "message": "Terminal UI tests: typeText() moved to the test harness (terminal-ui-support updated)",
+          "timestamp": "2026-12-22T15:44:50+02:00",
+          "tree_id": "98764379c2979b946140698a43182e435e7153d2",
+          "url": "https://github.com/VioletGiraffe/file-commander/commit/256a8f7a16a0e7ec8129afa94eb3e69c04e9a27d"
+        },
+        "date": 1797947711809,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Lines of code (app)",
+            "value": 30755,
+            "unit": "LOC"
+          },
+          {
+            "name": "Lines of code (libs)",
+            "value": 49270,
+            "unit": "LOC"
+          },
+          {
+            "name": "FileCommander.exe size",
+            "value": 3743,
+            "unit": "KB"
+          },
+          {
+            "name": "fcterm.exe size",
+            "value": 1310.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_imageviewer.dll size",
+            "value": 4583.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_textviewer.dll size",
+            "value": 1990,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_csvviewer.dll size",
+            "value": 361,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rdata",
+            "value": 1827.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .text",
+            "value": 1689.5,
             "unit": "KB"
           },
           {
