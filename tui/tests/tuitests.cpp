@@ -2,6 +2,7 @@
 #include "cterminalsession.h"
 #include "link_helpers.hpp"
 #include "qtcore_helpers/catch_qt.hpp"
+#include "terminalinput.h"
 
 
 DISABLE_COMPILER_WARNINGS
@@ -36,6 +37,7 @@ RESTORE_COMPILER_WARNINGS
 using namespace std::chrono_literals;
 using namespace std::string_view_literals;
 namespace Keys = TerminalKeys;
+namespace Mouse = TerminalMouse;
 
 namespace {
 
@@ -98,23 +100,6 @@ const QString columnGap = QStringLiteral("[ ┆]+");
 			return row;
 	}
 	return std::nullopt;
-}
-
-// A left click on a screen cell, as xterm's SGR mouse mode sends it: it counts from 1
-[[nodiscard]] QString leftClick(int column, int row)
-{
-	return QStringLiteral("\x1b[<0;%1;%2M\x1b[<0;%1;%2m").arg(column + 1).arg(row + 1);
-}
-
-[[nodiscard]] QString rightClick(int column, int row)
-{
-	return QStringLiteral("\x1b[<2;%1;%2M\x1b[<2;%1;%2m").arg(column + 1).arg(row + 1);
-}
-
-// One notch of the mouse wheel over a screen cell, as xterm's SGR mouse mode sends it
-[[nodiscard]] QString wheel(int column, int row, bool up)
-{
-	return QStringLiteral("\x1b[<%1;%2;%3M").arg(up ? 64 : 65).arg(column + 1).arg(row + 1);
 }
 
 [[nodiscard]] QString quoted(const QString& text)
@@ -267,7 +252,7 @@ void requirePromptInput(CTerminalSession& session, const QString& label)
 // Shows `folder` in the focused panel. `entry` is a name in it to wait for.
 void goTo(CTerminalSession& session, const QString& folder, const QString& entry, Side side = Side::Left)
 {
-	session.send(Keys::AltD);
+	session.send(Keys::alt('d'));
 	requirePromptInput(session, QStringLiteral("Folder:"));
 	typeText(session, QDir::toNativeSeparators(folder));
 	session.send(Keys::Enter);
@@ -278,7 +263,7 @@ void goTo(CTerminalSession& session, const QString& folder, const QString& entry
 // Opens the search dialog and returns the name field's row, once the cursor is in that field
 int openFindDialog(CTerminalSession& session)
 {
-	session.send(Keys::AltF7);
+	session.send(Keys::alt(Keys::F7));
 	int nameRow = -1;
 	requireScreen(session, [&nameRow](const CTerminalScreen& screen) {
 		nameRow = rowWith(screen, QStringLiteral("Search for:"));
@@ -397,7 +382,7 @@ void requireViewerStatus(CTerminalSession& session, const QString& text)
 // Searches with the viewer's find dialog, typing into its text field once the cursor is there
 void findInViewer(CTerminalSession& session, const QString& text)
 {
-	session.send(Keys::CtrlF);
+	session.send(Keys::ctrl('f'));
 	requireScreen(session, [](const CTerminalScreen& screen) {
 		const int textRow = rowWith(screen, QStringLiteral("Text:"));
 		return textRow >= 0 && screen.cursorRow() == textRow;
@@ -496,8 +481,8 @@ TEST_CASE("A click on a key bar item runs its command; a click between items run
 	const QString keys = session->screen().row(keyRow);
 	const QString rename = QStringLiteral("F2 Rename");
 	// In the gap after F2's item: renaming would open a modal prompt, and the click on F7 would then not reach the panel
-	session->send(leftClick((int)(keys.indexOf(rename) + rename.size()), keyRow));
-	session->send(leftClick((int)keys.indexOf(QStringLiteral("Folder")), keyRow));
+	session->send(Mouse::leftClick((int)(keys.indexOf(rename) + rename.size()), keyRow));
+	session->send(Mouse::leftClick((int)keys.indexOf(QStringLiteral("Folder")), keyRow));
 	requirePromptInput(*session, QStringLiteral("Name of the new folder"));
 }
 
@@ -505,7 +490,7 @@ TEST_CASE("A click on a hint runs its command", "[tui]")
 {
 	const Sandbox sandbox;
 	auto session = startFcterm(sandbox);
-	session->send(leftClick((int)session->screen().row(hintRow).indexOf(QStringLiteral("Go to")), hintRow));
+	session->send(Mouse::leftClick((int)session->screen().row(hintRow).indexOf(QStringLiteral("Go to")), hintRow));
 	requirePromptInput(*session, QStringLiteral("Folder:"));
 }
 
@@ -513,7 +498,7 @@ TEST_CASE("Alt+X exits with code 0", "[tui]")
 {
 	const Sandbox sandbox;
 	auto session = startFcterm(sandbox);
-	session->send(Keys::AltX);
+	session->send(Keys::alt('x'));
 	CHECK(session->waitForExit() == 0);
 }
 
@@ -521,7 +506,7 @@ TEST_CASE("Ctrl+C on the main screen exits with code 0", "[tui]")
 {
 	const Sandbox sandbox;
 	auto session = startFcterm(sandbox);
-	session->send(Keys::CtrlC);
+	session->send(Keys::ctrl('c'));
 	CHECK(session->waitForExit() == 0);
 }
 
@@ -531,7 +516,7 @@ TEST_CASE("Ctrl+C closes a dialog and fcterm keeps running", "[tui]")
 	auto session = startFcterm(sandbox);
 	session->send(Keys::F7);
 	requirePromptInput(*session, QStringLiteral("Name of the new folder"));
-	session->send(Keys::CtrlC);
+	session->send(Keys::ctrl('c'));
 	requireScreen(*session, [](const CTerminalScreen& screen) { return !screen.contains(QStringLiteral("Name of the new folder")) && screen.contains(QStringLiteral("F2 Rename")); },
 		QStringLiteral("the dialog closed"));
 	session->send(Keys::F7);
@@ -545,10 +530,10 @@ TEST_CASE("Ctrl+C closes the filter line and fcterm keeps running", "[tui]")
 	sandbox.createFile(QStringLiteral("work/b.txt"));
 	auto session = startFcterm(sandbox);
 	goTo(*session, sandbox.work({}), QStringLiteral("a.txt"));
-	session->send(Keys::CtrlF);
+	session->send(Keys::ctrl('f'));
 	typeText(*session, QStringLiteral("a*"));
 	requireScreen(*session, [](const CTerminalScreen& screen) { return !panelLists(screen, QStringLiteral("b.txt")); }, QStringLiteral("b.txt filtered out"));
-	session->send(Keys::CtrlC);
+	session->send(Keys::ctrl('c'));
 	requireScreen(*session, [](const CTerminalScreen& screen) { return panelLists(screen, QStringLiteral("b.txt")); }, QStringLiteral("the filter closed"));
 	session->send(Keys::F7);
 	requirePromptInput(*session, QStringLiteral("Name of the new folder"));
@@ -576,7 +561,7 @@ TEST_CASE("Shift+F7 creates a file and puts the cursor on it", "[tui]")
 	auto session = startFcterm(sandbox);
 	goTo(*session, sandbox.work({}), QStringLiteral("existing.txt"));
 
-	session->send(Keys::ShiftF7);
+	session->send(Keys::shift(Keys::F7));
 	requirePromptInput(*session, QStringLiteral("Name of the new file"));
 	typeText(*session, QStringLiteral("created.txt"));
 	session->send(Keys::Enter);
@@ -618,7 +603,7 @@ TEST_CASE("Shift+F2 renames the selected files by a mask numbering them in the p
 	requireScreen(*session, [](const CTerminalScreen& screen) { return panelStatus(screen).startsWith(QStringLiteral("2 files, 0 folders selected")); },
 		QStringLiteral("both files selected"));
 
-	session->send(Keys::ShiftF2);
+	session->send(Keys::shift(Keys::F2));
 	requireScreen(*session, [](const CTerminalScreen& screen) {
 		const int maskRow = rowWith(screen, QStringLiteral("Name mask:"));
 		return maskRow >= 0 && screen.cursorRow() == maskRow;
@@ -629,11 +614,11 @@ TEST_CASE("Shift+F2 renames the selected files by a mask numbering them in the p
 	const auto filesAre = [&sandbox](std::initializer_list<const char*> names) {
 		return std::ranges::all_of(names, [&sandbox](const char* name) { return QFile::exists(sandbox.work(QString::fromLatin1(name))); });
 	};
-	session->send(Keys::AltR);
+	session->send(Keys::alt('r'));
 	requireScreen(*session, [&](const CTerminalScreen& screen) { return filesAre({ "x1.txt", "x2.txt" }) && screen.contains(QStringLiteral("Renamed")); },
 		QStringLiteral("a.txt and b.txt renamed to x1.txt and x2.txt"));
 
-	session->send(Keys::AltU);
+	session->send(Keys::alt('u'));
 	requireScreen(*session, [&](const CTerminalScreen&) { return filesAre({ "a.txt", "b.txt" }); }, QStringLiteral("the names restored"));
 
 	session->send(Keys::Escape);
@@ -650,7 +635,7 @@ TEST_CASE("Shift+F8 deletes permanently after confirmation", "[tui]")
 	goTo(*session, sandbox.work({}), QStringLiteral("remove.txt"));
 	moveCursorTo(*session, QStringLiteral("remove.txt"));
 
-	session->send(Keys::ShiftF8);
+	session->send(Keys::shift(Keys::F8));
 	requireText(*session, QStringLiteral("permanently?"));
 	session->send(Keys::Enter);
 	requireScreen(*session, [](const CTerminalScreen& screen) { return !panelLists(screen, QStringLiteral("remove.txt")); }, QStringLiteral("remove.txt gone from the panel"));
@@ -675,7 +660,7 @@ TEST_CASE("Enter does nothing in a question without a default action; Space pres
 	goTo(*session, sandbox.work({}), QStringLiteral("locked.txt"));
 	moveCursorTo(*session, QStringLiteral("locked.txt"));
 
-	session->send(Keys::ShiftF8);
+	session->send(Keys::shift(Keys::F8));
 	requireText(*session, QStringLiteral("permanently?"));
 	session->send(Keys::Enter);
 	requireText(*session, QStringLiteral("The file is read-only."));
@@ -735,7 +720,7 @@ TEST_CASE("F5 copies at once when the GUI's copy/move confirmation is off; Shift
 	requireScreen(*session, [](const CTerminalScreen& screen) { return panelLists(screen, QStringLiteral("first.txt"), Side::Right); }, QStringLiteral("the copy without a prompt"));
 
 	moveCursorTo(*session, QStringLiteral("second.txt"));
-	session->send(Keys::ShiftF5);
+	session->send(Keys::shift(Keys::F5));
 	requireText(*session, QStringLiteral("to:"));
 	session->send(Keys::Enter);
 	requireScreen(*session, [](const CTerminalScreen& screen) { return panelLists(screen, QStringLiteral("second.txt"), Side::Right); }, QStringLiteral("the copy after the prompt"));
@@ -795,13 +780,13 @@ TEST_CASE("A click on a column title takes the search results through ascending 
 			return screen.row(headerRow).contains(title) && first >= 0 && first < rowWith(screen, secondRow);
 		}, QStringLiteral("\"%1\" in the header, %2 above %3").arg(title, firstRow, secondRow));
 	};
-	const auto clickTitle = [&](const QString& title) { session->send(leftClick((int)session->screen().row(headerRow).indexOf(title), headerRow)); };
+	const auto clickTitle = [&](const QString& title) { session->send(Mouse::leftClick((int)session->screen().row(headerRow).indexOf(title), headerRow)); };
 	const QString larger = QStringLiteral("needle_a"), smaller = QStringLiteral("needle_b");
 
 	clickTitle(QStringLiteral("Name"));
 	requireSorted(QStringLiteral("Name ↑"), larger, smaller);
 	// The click on Name reverses the order only if the right click on Size left the sorting on Name
-	session->send(rightClick((int)session->screen().row(headerRow).indexOf(QStringLiteral("Size")), headerRow));
+	session->send(Mouse::rightClick((int)session->screen().row(headerRow).indexOf(QStringLiteral("Size")), headerRow));
 	clickTitle(QStringLiteral("Name"));
 	requireSorted(QStringLiteral("Name ↓"), smaller, larger);
 
@@ -846,7 +831,7 @@ TEST_CASE("Ctrl+F5 sorts the search results by a column that a narrow terminal h
 	const int headerRow = rowWith(session->screen(), QStringLiteral("Name"));
 	REQUIRE(headerRow >= 0);
 	CHECK_FALSE(session->screen().row(headerRow).contains(QStringLiteral("Date")));
-	session->send(Keys::CtrlF5);
+	session->send(Keys::ctrl(Keys::F5));
 	requireScreen(*session, [&](const CTerminalScreen& screen) { return screen.row(headerRow).contains(QStringLiteral("Date ↑")); }, QStringLiteral("the Date title"));
 }
 
@@ -911,14 +896,14 @@ TEST_CASE("A sort keeps the cursor on its search result and lasts through the ne
 	findByName(*session, QStringLiteral("needle"), QStringLiteral("Search completed, 3 items found"));
 
 	// The full names below show only in the current result's path: the rows split off the extension
-	session->send(Keys::CtrlF6);
+	session->send(Keys::ctrl(Keys::F6));
 	requireText(*session, QStringLiteral("needle_b.txt"));
 	session->send(Keys::Down);
 	session->send(Keys::Down);
 	requireText(*session, QStringLiteral("needle_a.txt"));
 
 	// The reverse order puts the cursor's item on top: Down reaches the middle one only from there
-	session->send(Keys::CtrlF6);
+	session->send(Keys::ctrl(Keys::F6));
 	session->send(Keys::Down);
 	requireText(*session, QStringLiteral("needle_c.txt"));
 
@@ -959,7 +944,7 @@ TEST_CASE("Alt+F7 starts with the name last searched; in the next session too", 
 		findByName(*session, QStringLiteral("needle"), QStringLiteral("Search completed, 1 item found"));
 		session->send(Keys::Escape);
 		requireScreen(*session, [](const CTerminalScreen& screen) { return !screen.contains(QStringLiteral("Search for:")); }, QStringLiteral("the dialog closed"));
-		session->send(Keys::AltX);
+		session->send(Keys::alt('x'));
 		REQUIRE(session->waitForExit() == 0);
 	}
 
@@ -980,10 +965,10 @@ TEST_CASE("Alt+F7 skips the folders in the Exclude folders field; the field star
 		goTo(*session, sandbox.work({}), QStringLiteral("kept"));
 
 		const int nameRow = openFindDialog(*session), excludedRow = rowWith(session->screen(), QStringLiteral("Exclude folders:"));
-		session->send(Keys::AltE);
+		session->send(Keys::alt('e'));
 		requireScreen(*session, [excludedRow](const CTerminalScreen& screen) { return screen.cursorRow() == excludedRow; }, QStringLiteral("the cursor in the Exclude folders field"));
 		typeText(*session, QStringLiteral("skipped"));
-		session->send(Keys::AltF);
+		session->send(Keys::alt('f'));
 		requireScreen(*session, [nameRow](const CTerminalScreen& screen) { return screen.cursorRow() == nameRow; }, QStringLiteral("the cursor in the name field"));
 		typeText(*session, QStringLiteral("needle"));
 		session->send(Keys::Enter);
@@ -992,7 +977,7 @@ TEST_CASE("Alt+F7 skips the folders in the Exclude folders field; the field star
 
 		session->send(Keys::Escape);
 		requireScreen(*session, [](const CTerminalScreen& screen) { return !screen.contains(QStringLiteral("Search for:")); }, QStringLiteral("the dialog closed"));
-		session->send(Keys::AltX);
+		session->send(Keys::alt('x'));
 		REQUIRE(session->waitForExit() == 0);
 	}
 
@@ -1011,10 +996,10 @@ TEST_CASE("Alt+F7 without partial match matches whole names; it says when the co
 	const int nameRow = openFindDialog(*session);
 	REQUIRE(session->screen().contains(QStringLiteral("[X] Partial match")));
 	const auto focusName = [&] {
-		session->send(Keys::AltF);
+		session->send(Keys::alt('f'));
 		requireScreen(*session, [nameRow](const CTerminalScreen& screen) { return screen.cursorRow() == nameRow; }, QStringLiteral("the cursor in the name field"));
 	};
-	session->send(Keys::AltP);
+	session->send(Keys::alt('p'));
 	requireText(*session, QStringLiteral("[ ] Partial match"));
 	focusName();
 	typeText(*session, QStringLiteral("needle"));
@@ -1024,10 +1009,10 @@ TEST_CASE("Alt+F7 without partial match matches whole names; it says when the co
 	session->send(Keys::Enter);
 	requireText(*session, QStringLiteral("Search completed, 1 item found"));
 
-	session->send(Keys::AltO);
+	session->send(Keys::alt('o'));
 	requireScreen(*session, [nameRow](const CTerminalScreen& screen) { return screen.cursorRow() > nameRow; }, QStringLiteral("the cursor in the contents field"));
 	typeText(*session, QStringLiteral("("));
-	session->send(Keys::AltR);
+	session->send(Keys::alt('r'));
 	requireText(*session, QStringLiteral("[X] Regex"));
 	session->send(Keys::Enter);
 	requireText(*session, QStringLiteral("The contents pattern is not a valid regular expression"));
@@ -1042,7 +1027,7 @@ TEST_CASE("Alt+F7 finds files by their contents", "[tui]")
 	goTo(*session, sandbox.work({}), QStringLiteral("apple.txt"));
 
 	const int nameRow = openFindDialog(*session);
-	session->send(Keys::AltO); // The field's label key
+	session->send(Keys::alt('o')); // The field's label key
 	requireScreen(*session, [nameRow](const CTerminalScreen& screen) { return screen.cursorRow() != nameRow; }, QStringLiteral("the cursor in the contents field"));
 	typeText(*session, QStringLiteral("yellow"));
 	session->send(Keys::Enter);
@@ -1052,7 +1037,7 @@ TEST_CASE("Alt+F7 finds files by their contents", "[tui]")
 
 	// A letter typed in the results stays there: the check boxes take theirs without Alt from a view that leaves them
 	session->send("r"sv);
-	session->send(Keys::AltF);
+	session->send(Keys::alt('f'));
 	requireScreen(*session, [nameRow](const CTerminalScreen& screen) { return screen.cursorRow() == nameRow; }, QStringLiteral("the cursor back in the name field"));
 	CHECK(session->screen().contains(QStringLiteral("[ ] Regex")));
 }
@@ -1085,7 +1070,7 @@ TEST_CASE("Alt+F7 copes with searches too long for Turbo Vision's field history"
 
 	session->send(Keys::Escape);
 	requireScreen(*session, [](const CTerminalScreen& screen) { return !screen.contains(QStringLiteral("Search for:")); }, QStringLiteral("the dialog closed"));
-	session->send(Keys::AltX);
+	session->send(Keys::alt('x'));
 	CHECK(session->waitForExit() == 0);
 }
 
@@ -1101,7 +1086,7 @@ TEST_CASE("Send to panel lists the search results in the panel; Ctrl+G goes to a
 	goTo(*session, sandbox.work({}), QStringLiteral("hay.txt"));
 
 	findByName(*session, QStringLiteral("needle"), QStringLiteral("Search completed, 2 items found"));
-	session->send(Keys::AltN);
+	session->send(Keys::alt('n'));
 	// Shown relative to the folder holding them all
 	const QString inSub = QDir::toNativeSeparators(QStringLiteral("sub/needle.txt")), inOther = QDir::toNativeSeparators(QStringLiteral("other/needle.md"));
 	requireScreen(*session, [&](const CTerminalScreen& screen) { return !screen.contains(QStringLiteral("Search for:")) && panelLists(screen, inSub) && panelLists(screen, inOther); },
@@ -1111,7 +1096,7 @@ TEST_CASE("Send to panel lists the search results in the panel; Ctrl+G goes to a
 
 	session->send(Keys::Home); // Sorted by extension: md first
 	requireScreen(*session, [](const CTerminalScreen& screen) { return cursorIsOn(screen, QStringLiteral("needle.md")); }, QStringLiteral("the cursor on needle.md"));
-	session->send(Keys::CtrlG);
+	session->send(Keys::ctrl('g'));
 	requireScreen(*session, [&](const CTerminalScreen& screen) { return !panelLists(screen, inSub) && cursorIsOn(screen, QStringLiteral("needle.md")); },
 		QStringLiteral("the cursor on needle.md in its folder"));
 	CHECK_FALSE(session->screen().contains(QStringLiteral("Search results")));
@@ -1132,10 +1117,10 @@ TEST_CASE("Ctrl+S hides and shows hidden files", "[tui]")
 	auto session = startFcterm(sandbox);
 	goTo(*session, sandbox.work({}), hiddenName);
 
-	session->send(Keys::CtrlS);
+	session->send(Keys::ctrl('s'));
 	requireScreen(*session, [&](const CTerminalScreen& screen) { return !panelLists(screen, hiddenName) && panelLists(screen, QStringLiteral("visible.txt")); },
 		QStringLiteral("the hidden file gone"));
-	session->send(Keys::CtrlS);
+	session->send(Keys::ctrl('s'));
 	requireScreen(*session, [&](const CTerminalScreen& screen) { return panelLists(screen, hiddenName); }, QStringLiteral("the hidden file back"));
 }
 
@@ -1149,7 +1134,7 @@ TEST_CASE("Ctrl+L shows the occupied space of the current item; Esc closes it; E
 	goTo(*session, sandbox.work({}), QStringLiteral("sub"));
 	moveCursorTo(*session, QStringLiteral("sub"));
 
-	session->send(Keys::CtrlL);
+	session->send(Keys::ctrl('l'));
 	// The buttons are below the dialog's text, so they arrive after it
 	requireScreen(*session, [](const CTerminalScreen& screen) {
 		const int buttonsRow = rowWith(screen, QStringLiteral("Close"));
@@ -1163,7 +1148,7 @@ TEST_CASE("Ctrl+L shows the occupied space of the current item; Esc closes it; E
 	requireScreen(*session, [](const CTerminalScreen& screen) { return !screen.contains(QStringLiteral("Largest files")); }, QStringLiteral("the dialog closed"));
 	CHECK(cursorIsOn(session->screen(), QStringLiteral("sub")));
 
-	session->send(Keys::CtrlL);
+	session->send(Keys::ctrl('l'));
 	requireText(*session, QStringLiteral("Largest files (2):"));
 	session->send(Keys::Enter); // The cursor starts on the largest
 	requireScreen(*session, [](const CTerminalScreen& screen) { return !screen.contains(QStringLiteral("Largest files")) && cursorIsOn(screen, QStringLiteral("big.bin")); },
@@ -1180,7 +1165,7 @@ TEST_CASE("Alt+F12 lists the folders visited with the cursor on the one before t
 	goTo(*session, sandbox.work({}), QStringLiteral("in-work.txt"));
 	goTo(*session, sandbox.path(QStringLiteral("other")), QStringLiteral("in-other.txt"));
 
-	session->send(Keys::AltF12);
+	session->send(Keys::alt(Keys::F12));
 	requireText(*session, QStringLiteral("Folder history"));
 	session->send(Keys::Enter);
 	requireScreen(*session, [](const CTerminalScreen& screen) { return !screen.contains(QStringLiteral("Folder history")) && panelLists(screen, QStringLiteral("in-work.txt")); },
@@ -1195,7 +1180,7 @@ TEST_CASE("Ctrl+D adds the current folder to the favorites; Enter on a favorite 
 	auto session = startFcterm(sandbox);
 	goTo(*session, sandbox.work({}), QStringLiteral("in-work.txt"));
 
-	session->send(Keys::CtrlD);
+	session->send(Keys::ctrl('d'));
 	requireText(*session, QStringLiteral("Add folder"));
 	session->send(Keys::Insert);
 	requirePromptInput(*session, QStringLiteral("Name for"));
@@ -1206,7 +1191,7 @@ TEST_CASE("Ctrl+D adds the current folder to the favorites; Enter on a favorite 
 	requireScreen(*session, [](const CTerminalScreen& screen) { return !screen.contains(QStringLiteral("Add folder")); }, QStringLiteral("the favorites closed"));
 
 	goTo(*session, sandbox.path(QStringLiteral("other")), QStringLiteral("in-other.txt"));
-	session->send(Keys::CtrlD);
+	session->send(Keys::ctrl('d'));
 	requireText(*session, QStringLiteral("Add folder"));
 	session->send(Keys::Enter); // The cursor starts on the only favorite
 	requireScreen(*session, [](const CTerminalScreen& screen) { return !screen.contains(QStringLiteral("Add folder")) && panelLists(screen, QStringLiteral("in-work.txt")); },
@@ -1218,7 +1203,7 @@ TEST_CASE("In the favorites - F7 creates a group; Enter opens it; Backspace leav
 	const Sandbox sandbox;
 	auto session = startFcterm(sandbox);
 
-	session->send(Keys::CtrlD);
+	session->send(Keys::ctrl('d'));
 	requireText(*session, QStringLiteral("Add folder"));
 	session->send(Keys::F7);
 	requirePromptInput(*session, QStringLiteral("Name of the new group"));
@@ -1268,7 +1253,7 @@ TEST_CASE("In the favorites - F2 and Enter do nothing on a separator; Del remove
 	auto session = startFcterm(sandbox);
 	goTo(*session, sandbox.path(QStringLiteral("other")), QStringLiteral("in-other.txt"));
 
-	session->send(Keys::CtrlD);
+	session->send(Keys::ctrl('d'));
 	requireText(*session, QStringLiteral("Add folder"));
 	// The cursor starts on the separator. Had F2 or Enter opened a prompt or closed the dialog, Del would not reach the dialog.
 	// Del follows Enter at once: a default-button press lagging behind Enter would close the confirmation Del opens.
@@ -1294,7 +1279,7 @@ TEST_CASE("Ctrl+B lists every file below the folder in one list; Backspace retur
 	auto session = startFcterm(sandbox);
 	goTo(*session, sandbox.work({}), QStringLiteral("top.txt"));
 
-	session->send(Keys::CtrlB);
+	session->send(Keys::ctrl('b'));
 	const QString deep = QDir::toNativeSeparators(QStringLiteral("sub/deep.txt")); // Relative to the folder
 	requireScreen(*session, [&](const CTerminalScreen& screen) { return panelLists(screen, deep) && panelLists(screen, QStringLiteral("top.txt")) && !panelLists(screen, QStringLiteral("sub")); },
 		QStringLiteral("the files of the folder and its subfolder, without the subfolder"));
@@ -1313,7 +1298,7 @@ TEST_CASE("Ctrl+Home puts the cursor on the first file after the folders", "[tui
 	auto session = startFcterm(sandbox);
 	goTo(*session, sandbox.work({}), QStringLiteral("b-file.txt"));
 
-	session->send(Keys::CtrlHome);
+	session->send(Keys::ctrl(Keys::Home));
 	requireScreen(*session, [](const CTerminalScreen& screen) { return cursorIsOn(screen, QStringLiteral("b-file.txt")); }, QStringLiteral("the cursor on b-file.txt"));
 }
 
@@ -1327,7 +1312,7 @@ TEST_CASE("Calculate each folder's size shows every folder's size in the Size co
 	auto session = startFcterm(sandbox);
 	goTo(*session, sandbox.work({}), QStringLiteral("second"));
 
-	session->send(Keys::AltO);
+	session->send(Keys::alt('o'));
 	requireText(*session, QStringLiteral("Calculate each folder"));
 	session->send("z"sv);
 	for (const auto& [name, sizeText] : { std::pair{ "first", "100" }, std::pair{ "second", "200" } })
@@ -1352,7 +1337,7 @@ TEST_CASE("Compare files by contents compares the current file with the file of 
 	moveCursorTo(*session, QStringLiteral("a.txt"));
 
 	const auto compare = [&session](const QString& verdict) {
-		session->send(Keys::AltO);
+		session->send(Keys::alt('o'));
 		requireText(*session, QStringLiteral("Compare files by contents"));
 		session->send("f"sv);
 		requireText(*session, verdict);
@@ -1384,7 +1369,7 @@ TEST_CASE("Compare folders lists the differences; goes to one in the panel holdi
 	goTo(*session, sandbox.work({}), QStringLiteral("left-only.txt"));
 
 	const auto openComparison = [&session](const QString& summary) {
-		session->send(Keys::AltO);
+		session->send(Keys::alt('o'));
 		requireText(*session, QStringLiteral("Compare folders"));
 		session->send("o"sv);
 		requireText(*session, summary);
@@ -1417,7 +1402,7 @@ TEST_CASE("Compare folders lists the differences; goes to one in the panel holdi
 
 	sandbox.createFile(QStringLiteral("work/new.txt"));
 	openComparison(fourDifferences);
-	session->send(Keys::AltR);
+	session->send(Keys::alt('r'));
 	requireText(*session, QStringLiteral("Differences: 5. Identical files: 1."));
 	session->send(Keys::Escape);
 	requireScreen(*session, [](const CTerminalScreen& now) { return !now.contains(QStringLiteral("Folder comparison")); }, QStringLiteral("the comparison closed"));
@@ -1450,7 +1435,7 @@ TEST_CASE("+ and - select and deselect by pattern", "[tui]")
 
 	session->send("+"sv);
 	requireText(*session, QStringLiteral("Files only"));
-	session->send(Keys::AltF);
+	session->send(Keys::alt('f'));
 	requireText(*session, QStringLiteral("[X] Files only"));
 	session->send(Keys::Enter);
 	requireStatus(QStringLiteral("3 files, 0 folders selected"));
@@ -1489,7 +1474,7 @@ TEST_CASE("F10 and Alt+letter open the menus; their commands act on the focused 
 	session->send(Keys::Escape);
 	requireScreen(*session, [](const CTerminalScreen& screen) { return !screen.contains(QStringLiteral("Copy paths")); }, QStringLiteral("the File menu closed"));
 
-	session->send(Keys::AltS);
+	session->send(Keys::alt('s'));
 	requireText(*session, QStringLiteral("Invert selection"));
 	session->send("i"sv);
 	requireScreen(*session, [](const CTerminalScreen& screen) { return panelStatus(screen).startsWith(QStringLiteral("3 files, 0 folders selected")); },
@@ -1501,7 +1486,7 @@ TEST_CASE("A colour theme chosen in View > Theme is marked there; in the next se
 	const Sandbox sandbox;
 	// The dialog's last text is its Cancel button
 	const auto openThemeList = [](CTerminalSession& session) {
-		session.send(Keys::AltV);
+		session.send(Keys::alt('v'));
 		requireText(session, QStringLiteral("Theme..."));
 		session.send("t"sv);
 		requireText(session, QStringLiteral("Cancel"));
@@ -1529,7 +1514,7 @@ TEST_CASE("A colour theme chosen in View > Theme is marked there; in the next se
 		CHECK_FALSE(session->screen().contains(QStringLiteral("• Deep teal")));
 		session->send(Keys::Escape);
 		requireThemeListClosed(*session);
-		session->send(Keys::AltX);
+		session->send(Keys::alt('x'));
 		REQUIRE(session->waitForExit() == 0);
 	}
 
@@ -1538,7 +1523,7 @@ TEST_CASE("A colour theme chosen in View > Theme is marked there; in the next se
 	CHECK(session->screen().contains(QStringLiteral("• Dark")));
 	CHECK_FALSE(session->screen().contains(QStringLiteral("• Classic blue")));
 
-	session->send(Keys::CtrlPgDn);
+	session->send(Keys::ctrl(Keys::PageDown));
 	requireText(*session, QStringLiteral("☼   Two inks"));
 }
 
@@ -1555,26 +1540,26 @@ TEST_CASE("Tabs open / switch with their own filter / close", "[tui]")
 	const auto tabStrip = [](const CTerminalScreen& screen) { return panelPart(screen.row(tabStripRow), Side::Left); };
 	const auto filterLine = [](const CTerminalScreen& screen) { return panelPart(screen.row(filterRow), Side::Left).trimmed(); };
 
-	session->send(Keys::CtrlT);
+	session->send(Keys::ctrl('t'));
 	requireScreen(*session, [&](const CTerminalScreen& screen) { return tabStrip(screen).count(QStringLiteral(" work ")) == 2; }, QStringLiteral("two tabs"));
 	goTo(*session, sandbox.path(QStringLiteral("other")), QStringLiteral("b.txt"));
 	requireScreen(*session, [&](const CTerminalScreen& screen) { return tabStrip(screen).contains(QStringLiteral(" work  other ")); }, QStringLiteral("the tabs named"));
 
-	session->send(Keys::CtrlF);
+	session->send(Keys::ctrl('f'));
 	requireScreen(*session, [](const CTerminalScreen& screen) { return screen.cursorRow() == filterRow; }, QStringLiteral("the cursor in the filter line"));
 	typeText(*session, QStringLiteral("b*"));
 	session->send(Keys::Enter);
 	requireScreen(*session, [](const CTerminalScreen& screen) { return !panelLists(screen, QStringLiteral("c.txt")); }, QStringLiteral("c.txt filtered out"));
 
-	session->send(Keys::CtrlPgUp);
+	session->send(Keys::ctrl(Keys::PageUp));
 	requireScreen(*session, [&](const CTerminalScreen& screen) { return panelLists(screen, QStringLiteral("a.txt")) && filterLine(screen) != QStringLiteral("b*"); },
 		QStringLiteral("the previous tab, unfiltered"));
-	session->send(Keys::Alt2);
+	session->send(Keys::alt('2'));
 	requireScreen(*session, [&](const CTerminalScreen& screen) {
 		return panelLists(screen, QStringLiteral("b.txt")) && !panelLists(screen, QStringLiteral("c.txt")) && filterLine(screen) == QStringLiteral("b*");
 	}, QStringLiteral("the second tab with its filter"));
 
-	session->send(Keys::CtrlW);
+	session->send(Keys::ctrl('w'));
 	requireScreen(*session, [&](const CTerminalScreen& screen) { return panelLists(screen, QStringLiteral("a.txt")) && !tabStrip(screen).contains(QStringLiteral(" other ")); },
 		QStringLiteral("the other tab closed"));
 }
@@ -1593,13 +1578,13 @@ TEST_CASE("The column header shows the sorting; Ctrl+F6 or a click on a title ch
 	requireHeaderShows(QStringLiteral("Ext ↑")); // The core's default sorting
 	requireHeaderShows(QStringLiteral("Size"));
 
-	session->send(Keys::CtrlF6);
+	session->send(Keys::ctrl(Keys::F6));
 	requireHeaderShows(QStringLiteral("Size ↑"));
-	session->send(Keys::CtrlF6);
+	session->send(Keys::ctrl(Keys::F6));
 	requireHeaderShows(QStringLiteral("Size ↓"));
 
 	const int headerRow = *columnHeaderRow(session->screen());
-	session->send(leftClick((int)session->screen().row(headerRow).indexOf(QStringLiteral("Name")), headerRow)); // The first one is the left panel's
+	session->send(Mouse::leftClick((int)session->screen().row(headerRow).indexOf(QStringLiteral("Name")), headerRow)); // The first one is the left panel's
 	requireHeaderShows(QStringLiteral("Name ↑"));
 }
 
@@ -1617,7 +1602,7 @@ TEST_CASE("A narrow panel drops columns but never the sorted one", "[tui]")
 	CHECK(!header(session->screen()).contains(QStringLiteral("Size")));
 	CHECK(!header(session->screen()).contains(QStringLiteral("Date")));
 
-	session->send(Keys::CtrlF5);
+	session->send(Keys::ctrl(Keys::F5));
 	requireScreen(*session, [&](const CTerminalScreen& screen) { return header(screen).contains(QStringLiteral("Date ↑")); }, QStringLiteral("the Date title"));
 	CHECK(!header(session->screen()).contains(QStringLiteral("Ext")));
 	CHECK(!header(session->screen()).contains(QStringLiteral("Size")));
@@ -1725,7 +1710,7 @@ TEST_CASE("A double click on a row activates it; in the focused panel and in the
 	if (otherPanelFocused)
 		session->send(Keys::Tab);
 
-	const QString click = leftClick(5, panelRowOf(session->screen(), QStringLiteral("folder")));
+	const QString click = Mouse::leftClick(5, panelRowOf(session->screen(), QStringLiteral("folder")));
 	session->send(click + click);
 	requireScreen(*session, [](const CTerminalScreen& screen) { return panelLists(screen, QStringLiteral("inside.txt")); }, QStringLiteral("the folder entered"));
 }
@@ -1738,7 +1723,7 @@ TEST_CASE("A double click below the last row moves the cursor there and activate
 	auto session = startFcterm(sandbox);
 	goTo(*session, sandbox.work({}), QStringLiteral("folder"));
 
-	const QString click = leftClick(5, panelRowOf(session->screen(), QStringLiteral("folder")) + 2);
+	const QString click = Mouse::leftClick(5, panelRowOf(session->screen(), QStringLiteral("folder")) + 2);
 	session->send(click + click);
 	requireScreen(*session, [](const CTerminalScreen& screen) { return cursorIsOn(screen, QStringLiteral("folder")); }, QStringLiteral("the cursor on the last row"));
 	requireFolderNotEntered(*session, QStringLiteral("folder"));
@@ -1752,7 +1737,7 @@ TEST_CASE("A right double click on a row activates nothing", "[tui][double-click
 	auto session = startFcterm(sandbox);
 	goTo(*session, sandbox.work({}), QStringLiteral("folder"));
 
-	const QString click = rightClick(5, panelRowOf(session->screen(), QStringLiteral("folder")));
+	const QString click = Mouse::rightClick(5, panelRowOf(session->screen(), QStringLiteral("folder")));
 	session->send(click + click);
 	requireScreen(*session, [](const CTerminalScreen& screen) { return cursorIsOn(screen, QStringLiteral("folder")); }, QStringLiteral("the cursor on the folder"));
 	requireFolderNotEntered(*session, QStringLiteral("folder"));
@@ -1777,7 +1762,7 @@ TEST_CASE("A double click that closes a dialog does not activate the row under i
 	const int cancelColumn = (int)session->screen().row(cancelRow).indexOf(QStringLiteral("Cancel"));
 	REQUIRE(cancelColumn < panelWidth); // Over the focused left panel's rows
 
-	const QString click = leftClick(cancelColumn + 1, cancelRow);
+	const QString click = Mouse::leftClick(cancelColumn + 1, cancelRow);
 	session->send(click + click);
 	requireScreen(*session, [](const CTerminalScreen& screen) { return !screen.contains(QStringLiteral("Name of the new folder")); }, QStringLiteral("the dialog closed"));
 	requireFolderNotEntered(*session, QStringLiteral("d00"));
@@ -1821,7 +1806,7 @@ TEST_CASE("View > Settings saves the settings shared with the GUI; the column li
 	goTo(*session, sandbox.work({}), QStringLiteral("a.txt"));
 	requireScreen(*session, [](const CTerminalScreen& screen) { return screen.text().contains(u'┆'); }, QStringLiteral("the column lines"));
 
-	session->send(Keys::AltV);
+	session->send(Keys::alt('v'));
 	requireText(*session, QStringLiteral("Settings..."));
 	session->send("i"sv);
 	requireText(*session, QStringLiteral("[X] Show lines between columns"));
@@ -1877,18 +1862,18 @@ TEST_CASE("Tabs wrap onto up to three rows; they scroll to the active tab or by 
 	// Folders come first: the long one is right under ..
 	session->send(Keys::Down);
 	requireScreen(*session, [&](const CTerminalScreen& screen) { return panelStatus(screen).startsWith(longName.left(20)); }, QStringLiteral("the cursor on the long folder"));
-	session->send(Keys::CtrlUp);
+	session->send(Keys::ctrl(Keys::Up));
 	requireScreen(*session, [&](const CTerminalScreen& screen) {
 		return stripRow(screen, 0) == QStringLiteral("work") && stripRow(screen, 1) == longName && columnHeaderRow(screen) == tabStripRow + 2;
 	}, QStringLiteral("the long folder's tab on the second row"));
 
-	session->send(leftClick(3, tabStripRow));
+	session->send(Mouse::leftClick(3, tabStripRow));
 	requireScreen(*session, [](const CTerminalScreen& screen) { return panelLists(screen, QStringLiteral("marker.txt")); }, QStringLiteral("the work tab active"));
 
 	// New tabs come last: eight fill the third row, and a ninth starts a fourth, which scrolls the first out of view
 	for (qsizetype tabs = 1; tabs <= 8; ++tabs)
 	{
-		session->send(Keys::CtrlT);
+		session->send(Keys::ctrl('t'));
 		requireScreen(*session, [&](const CTerminalScreen& screen) { return stripRow(screen, 2).count(QStringLiteral("work")) == tabs; },
 			QStringLiteral("%1 tabs on the third row").arg(tabs));
 	}
@@ -1896,22 +1881,22 @@ TEST_CASE("Tabs wrap onto up to three rows; they scroll to the active tab or by 
 
 	// The last column now holds the marks for hidden rows, so seven tabs fit a row
 	const QString longTabRowBelowHiddenRow = longName + QStringLiteral("  ▲");
-	session->send(Keys::CtrlT);
+	session->send(Keys::ctrl('t'));
 	requireScreen(*session, [&](const CTerminalScreen& screen) { return stripRow(screen, 0) == longTabRowBelowHiddenRow && stripRow(screen, 2) == QStringLiteral("work  work"); },
 		QStringLiteral("the rows scrolled to the new tab, with a mark for the row above"));
 	CHECK(columnHeaderRow(session->screen()) == tabStripRow + maxTabStripRows);
 
-	session->send(wheel(10, tabStripRow, true));
+	session->send(Mouse::wheel(10, tabStripRow, true));
 	requireScreen(*session, [&](const CTerminalScreen& screen) { return stripRow(screen, 0) == QStringLiteral("work") && stripRow(screen, 2).endsWith(QStringLiteral("▼")); },
 		QStringLiteral("the first rows, with a mark for the row below"));
 
 	// Another active tab: the rows scroll to it again
-	session->send(Keys::CtrlPgUp);
+	session->send(Keys::ctrl(Keys::PageUp));
 	requireScreen(*session, [&](const CTerminalScreen& screen) { return stripRow(screen, 0) == longTabRowBelowHiddenRow; }, QStringLiteral("the rows scrolled to the active tab"));
 
 	// Next from the last tab is the first
-	session->send(Keys::CtrlPgDn);
-	session->send(Keys::CtrlPgDn);
+	session->send(Keys::ctrl(Keys::PageDown));
+	session->send(Keys::ctrl(Keys::PageDown));
 	requireScreen(*session, [&](const CTerminalScreen& screen) { return stripRow(screen, 0) == QStringLiteral("work") && stripRow(screen, 1) == longName; },
 		QStringLiteral("the rows scrolled back to the first tab"));
 }
@@ -1929,12 +1914,12 @@ TEST_CASE("fcterm shows the working folder or its folder argument in the tab alr
 		return session;
 	};
 	const auto quit = [](CTerminalSession& session) {
-		session.send(Keys::AltX);
+		session.send(Keys::alt('x'));
 		REQUIRE(session.waitForExit() == 0);
 	};
 
 	auto session = start({}, QStringLiteral("a.txt"));
-	session->send(Keys::CtrlT);
+	session->send(Keys::ctrl('t'));
 	requireScreen(*session, [&](const CTerminalScreen& screen) { return tabStrip(screen) == QStringLiteral("work  work"); }, QStringLiteral("two work tabs"));
 	quit(*session);
 
@@ -2102,7 +2087,7 @@ TEST_CASE("The viewer shows an image as half-block cells - two pixel rows a cell
 	requireViewerStatus(*session, QStringLiteral("PNG · 20×10"));
 	CHECK(imageRowCount(session->screen(), 20) == 5);
 
-	session->send(Keys::CtrlF);
+	session->send(Keys::ctrl('f'));
 	requireViewerStatus(*session, QStringLiteral("Not available for an image"));
 	session->send(QStringLiteral("7"));
 	requireScreen(*session, [](const CTerminalScreen& screen) { return !screen.row(viewerStatusRow).contains(QStringLiteral("Not available")); }, QStringLiteral("the message cleared"));
@@ -2191,7 +2176,7 @@ TEST_CASE("In the viewer - Ctrl+F finds text below the screen; F3 the next match
 	requireViewerStatus(*session, QStringLiteral("Found at line 70"));
 	session->send(Keys::F3);
 	requireViewerStatus(*session, QStringLiteral("Search restarted from the top: found at line 50"));
-	session->send(Keys::ShiftF3);
+	session->send(Keys::shift(Keys::F3));
 	requireViewerStatus(*session, QStringLiteral("Search restarted from the bottom: found at line 70"));
 	requireText(*session, QStringLiteral("line 70 needle"));
 
@@ -2213,7 +2198,7 @@ TEST_CASE("Ctrl+Q shows the file under the cursor over the other panel; follows 
 	const auto quickViewShows = [](const CTerminalScreen& screen, const QString& text) {
 		return panelPart(screen.row(quickViewFirstRow), Side::Right).startsWith(text);
 	};
-	session->send(Keys::CtrlQ);
+	session->send(Keys::ctrl('q'));
 	requireScreen(*session, [&](const CTerminalScreen& screen) { return quickViewShows(screen, QStringLiteral("the first contents")); }, QStringLiteral("a.txt in quick view"));
 	CHECK(panelPart(session->screen().row(1), Side::Right).contains(QStringLiteral("a.txt")));
 	requireScreen(*session, [](const CTerminalScreen& screen) { return panelStatus(screen, Side::Right).contains(QStringLiteral("UTF-8 · Wrap")); },
@@ -2231,7 +2216,7 @@ TEST_CASE("Ctrl+Q shows the file under the cursor over the other panel; follows 
 	session->send(Keys::Down);
 	requireScreen(*session, [](const CTerminalScreen& screen) { return cursorIsOn(screen, QStringLiteral("sub")); }, QStringLiteral("the cursor on sub in the left panel"));
 
-	session->send(Keys::CtrlQ);
+	session->send(Keys::ctrl('q'));
 	requireScreen(*session, [](const CTerminalScreen& screen) { return panelPart(screen.row(2), Side::Right).trimmed().startsWith(QStringLiteral("Name")); },
 		QStringLiteral("the right panel's column header again"));
 	CHECK_FALSE(session->screen().contains(QStringLiteral("the second contents")));
@@ -2245,7 +2230,7 @@ TEST_CASE("Quick view reads at most 20 MiB of a file; it says so", "[tui]")
 	goTo(*session, sandbox.work({}), QStringLiteral("large.txt"));
 	moveCursorTo(*session, QStringLiteral("large.txt"));
 
-	session->send(Keys::CtrlQ);
+	session->send(Keys::ctrl('q'));
 	requireScreen(*session, [](const CTerminalScreen& screen) { return panelStatus(screen, Side::Right).contains(QStringLiteral("First 20 MiB")); },
 		QStringLiteral("the note in quick view's status row"));
 }
@@ -2259,7 +2244,7 @@ TEST_CASE("Quick view shows an image; the next image when the cursor moves", "[t
 	goTo(*session, sandbox.work({}), QStringLiteral("picture.png"));
 	moveCursorTo(*session, QStringLiteral("picture.png"));
 
-	session->send(Keys::CtrlQ);
+	session->send(Keys::ctrl('q'));
 	requireScreen(*session, [](const CTerminalScreen& screen) { return panelStatus(screen, Side::Right).contains(QStringLiteral("PNG · 20×10")); },
 		QStringLiteral("the image's format and size in quick view's status row"));
 	CHECK(session->screen().contains(QString(20, QChar{ u'▀' })));
@@ -2341,7 +2326,7 @@ TEST_CASE("Ctrl+O runs the shell in the panel's folder until it exits", "[tui]")
 #endif
 	goTo(*session, sandbox.work({}), QStringLiteral("a.txt"));
 
-	session->send(Keys::CtrlO);
+	session->send(Keys::ctrl('o'));
 	requireText(*session, QStringLiteral("shell-ready>"));
 	session->send(printFolder); // Not typeText(): its End would reach the shell as input
 	session->send(Keys::Enter);
@@ -2370,7 +2355,7 @@ TEST_CASE("Ctrl+C stops the running program but not fcterm", "[tui]")
 
 	session->send(Keys::Enter);
 	requireText(*session, QStringLiteral("started"));
-	session->send(Keys::CtrlC);
+	session->send(Keys::ctrl('c'));
 	requireText(*session, QStringLiteral("Press Enter to return to File Commander"));
 	CHECK_FALSE(session->screen().contains(QStringLiteral("finished")));
 	session->send(Keys::Enter);
@@ -2411,7 +2396,7 @@ TEST_CASE("Alt+C over SSH copies the paths through the terminal", "[tui]")
 		return paths;
 	};
 
-	session->send(Keys::AltC);
+	session->send(Keys::alt('c'));
 	requireScreen(*session, [](const CTerminalScreen& screen) { return !screen.clipboardText().isEmpty(); }, QStringLiteral("the current item's path in the clipboard"));
 	CHECK(clipboardPaths() == QStringList{ canonical(sandbox.work(QStringLiteral("a.txt"))) });
 
@@ -2419,7 +2404,7 @@ TEST_CASE("Alt+C over SSH copies the paths through the terminal", "[tui]")
 	session->send(Keys::Insert);
 	requireScreen(*session, [](const CTerminalScreen& screen) { return panelStatus(screen).startsWith(QStringLiteral("2 files, 0 folders selected")); },
 		QStringLiteral("both files selected"));
-	session->send(Keys::AltC);
+	session->send(Keys::alt('c'));
 	requireScreen(*session, [](const CTerminalScreen& screen) { return screen.clipboardText().contains(u'\n'); }, QStringLiteral("both paths in the clipboard"));
 	CHECK(session->screen().clipboardText().endsWith(u'\''));
 	CHECK(clipboardPaths() == QStringList{ canonical(sandbox.work(QStringLiteral("a.txt"))), canonical(sandbox.work(QStringLiteral("with space.txt"))) });
@@ -2434,7 +2419,7 @@ TEST_CASE("Alt+C over SSH copies the search result's path through the terminal",
 	goTo(*session, sandbox.work({}), QStringLiteral("sub"));
 
 	findByName(*session, QStringLiteral("space"), QStringLiteral("Search completed, 1 item found"));
-	session->send(Keys::AltC);
+	session->send(Keys::alt('c'));
 	requireScreen(*session, [](const CTerminalScreen& screen) { return !screen.clipboardText().isEmpty(); }, QStringLiteral("the result's path in the clipboard"));
 	const QString copied = session->screen().clipboardText();
 	REQUIRE((copied.startsWith(u'\'') && copied.endsWith(u'\'')));
