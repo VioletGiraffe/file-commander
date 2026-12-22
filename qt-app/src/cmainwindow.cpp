@@ -518,6 +518,7 @@ void CMainWindow::initActions()
 	connect(ui->actionClose_Tab, &QAction::triggered, this, [this]{ if (_currentFileList) _currentFileList->closeCurrentTab(); });
 	connect(ui->actionReopen_Closed_Tab, &QAction::triggered, this, [this]{ if (_currentFileList) _currentFileList->reopenLastClosedTab(); });
 	connect(ui->actionDuplicate_Tab, &QAction::triggered, this, [this]{ if (_currentFileList) _currentFileList->duplicateCurrentTab(); });
+	connect(ui->actionDuplicate_Tab_on_Other_Side, &QAction::triggered, this, [this]{ if (_currentFileList) _currentFileList->duplicateCurrentTabOnOtherSide(); });
 	connect(ui->actionClose_All_Other_Tabs, &QAction::triggered, this, [this]{ if (_currentFileList) _currentFileList->closeAllTabsExceptCurrent(); });
 	connect(ui->actionNext_Tab, &QAction::triggered, this, [this]{ if (_currentFileList) _currentFileList->switchTabBy(+1); });
 	connect(ui->actionPrevious_Tab, &QAction::triggered, this, [this]{ if (_currentFileList) _currentFileList->switchTabBy(-1); });
@@ -1265,6 +1266,14 @@ void CMainWindow::toggleQuickView()
 		otherPanelDisplayController().endQuickView();
 }
 
+void CMainWindow::duplicateTabOnOtherSide(const CPanelWidget& source, const int tabIndex)
+{
+	CPanelDisplayController& destination = source.panelPosition() == Panel::LeftPanel ? _rightPanelDisplayController : _leftPanelDisplayController;
+	destination.endQuickView();
+	destination.panelWidget()->openCopyOfTab(source, tabIndex, /*activate=*/true);
+	destination.panelWidget()->setFocusToFileList();
+}
+
 void CMainWindow::filterItemsByName()
 {
 	if (auto* panel = currentPanelDisplayController().panelWidget(); panel)
@@ -1690,6 +1699,9 @@ void CMainWindow::initCore()
 	};
 	connect(ui->leftPanel, &CPanelWidget::activeTabChanged, this, [onActiveTabChanged] { onActiveTabChanged(Panel::LeftPanel); });
 	connect(ui->rightPanel, &CPanelWidget::activeTabChanged, this, [onActiveTabChanged] { onActiveTabChanged(Panel::RightPanel); });
+
+	for (const CPanelWidget* panel : { ui->leftPanel, ui->rightPanel })
+		connect(panel, &CPanelWidget::duplicateTabOnOtherSideRequested, this, [this, panel](const int index) { duplicateTabOnOtherSide(*panel, index); });
 
 	ui->leftPanel->fileListInteraction().addEventObserver(this);
 	ui->rightPanel->fileListInteraction().addEventObserver(this);

@@ -1564,6 +1564,32 @@ TEST_CASE("Tabs open / switch with their own filter / close", "[tui]")
 		QStringLiteral("the other tab closed"));
 }
 
+TEST_CASE("Alt+I opens the folder in a new tab on the other side with the same sorting; ends the quick view there; moves the focus there", "[tui]")
+{
+	const Sandbox sandbox;
+	sandbox.createFile(QStringLiteral("work/a.txt"), "the contents");
+	auto session = startFcterm(sandbox);
+	goTo(*session, sandbox.work({}), QStringLiteral("a.txt"));
+	session->send(Keys::ctrl(Keys::F6));
+	requireScreen(*session, [](const CTerminalScreen& screen) { return panelPart(screen.row(tabStripRow), Side::Left).contains(QStringLiteral("Size ↑")); },
+		QStringLiteral("the left panel sorted by size"));
+	moveCursorTo(*session, QStringLiteral("a.txt"));
+	session->send(Keys::ctrl('q'));
+	requireText(*session, QStringLiteral("the contents"));
+
+	session->send(Keys::alt('i'));
+	requireScreen(*session, [](const CTerminalScreen& screen) {
+		return panelPart(screen.row(tabStripRow), Side::Right).contains(QStringLiteral(" work "))
+			&& panelPart(screen.row(tabStripRow + 1), Side::Right).contains(QStringLiteral("Size ↑"))
+			&& panelLists(screen, QStringLiteral("a.txt"), Side::Right) && cursorIsOn(screen, QStringLiteral(".."), Side::Right);
+	}, QStringLiteral("the work tab on the right, sorted by size"));
+	CHECK_FALSE(session->screen().contains(QStringLiteral("the contents")));
+	CHECK(columnHeaderRow(session->screen()) == tabStripRow); // No new tab on the left
+
+	session->send(Keys::Down);
+	requireScreen(*session, [](const CTerminalScreen& screen) { return cursorIsOn(screen, QStringLiteral("a.txt"), Side::Right); }, QStringLiteral("the cursor moved on the right"));
+}
+
 TEST_CASE("The column header shows the sorting; Ctrl+F6 or a click on a title changes it", "[tui]")
 {
 	const Sandbox sandbox;

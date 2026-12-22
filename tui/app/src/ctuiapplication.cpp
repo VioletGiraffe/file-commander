@@ -51,7 +51,7 @@ namespace
 {
 // Carried out by the application, not the focused panel
 constexpr ushort cmChooseLeftPanelVolume = 1100, cmChooseRightPanelVolume = 1101, cmFindFiles = 1102, cmCompareFolders = 1103, cmToggleQuickView = 1104,
-	cmChooseColourTheme = 1105, cmEditSettings = 1106;
+	cmChooseColourTheme = 1105, cmEditSettings = 1106, cmDuplicateTabOnOtherSide = 1107;
 
 class CTuiHintLine final : public TStatusLine
 {
@@ -229,6 +229,7 @@ bool CTuiApplication::runCommand(const ushort command)
 	case cmChooseRightPanelVolume: chooseVolumeOn(Panel::RightPanel); break;
 	case cmFindFiles: findFiles(); break;
 	case cmCompareFolders: compareFolders(); break;
+	case cmDuplicateTabOnOtherSide: duplicateTabOnOtherSide(); break;
 	case cmToggleQuickView: toggleQuickView(); break;
 	case cmChooseColourTheme: chooseColourTheme(); break;
 	case cmEditSettings:
@@ -310,6 +311,16 @@ void CTuiApplication::compareFolders()
 	endQuickViewOver(location->panel);
 	_panels[(size_t)location->panel]->select();
 	_controller.goToItem(location->panel, CFileSystemObject{ location->absolutePath });
+}
+
+void CTuiApplication::duplicateTabOnOtherSide()
+{
+	const Panel side = _controller.activePanelPosition();
+	const Panel otherSide = CController::otherPanelPosition(side);
+	endQuickViewOver(otherSide);
+	CTuiPanel* otherPanel = _panels[(size_t)otherSide];
+	otherPanel->openTab(_controller.panel(side).currentDirPathPosix(), _controller.activeTabId(side));
+	otherPanel->select();
 }
 
 void CTuiApplication::toggleQuickView()
@@ -403,6 +414,7 @@ TMenuBar* CTuiApplication::initMenuBar(TRect r)
 			*new TMenuItem("~C~lose tab", cmCloseTab, kbCtrlW, hcNoContext, "Ctrl-W") +
 			*new TMenuItem("~R~eopen closed tab", cmReopenClosedTab, kbNoKey) +
 			*new TMenuItem("~D~uplicate tab", cmDuplicateTab, kbNoKey) +
+			*new TMenuItem("Duplicate on other ~s~ide", cmDuplicateTabOnOtherSide, kbAltI, hcNoContext, "Alt-I") +
 			*new TMenuItem("Close ~a~ll other tabs", cmCloseOtherTabs, kbNoKey) +
 			newLine() +
 			*new TMenuItem("Ne~x~t tab", cmNextTab, kbCtrlPgDn, hcNoContext, "Ctrl-PgDn") +

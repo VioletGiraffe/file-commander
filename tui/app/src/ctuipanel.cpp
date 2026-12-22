@@ -487,14 +487,14 @@ bool CTuiPanel::runCommand(const ushort command)
 
 	switch (command)
 	{
-	case cmNewTab: openTab(_controller.panel(_side).currentDirPathPosix()); break;
+	case cmNewTab: openTabSortedAsActiveOne(_controller.panel(_side).currentDirPathPosix()); break;
 	case cmOpenFolderInNewTab:
 		if (const CFileSystemObject* row = _fileList->currentRow(); row && row->isDir())
-			openTab(row->fullAbsolutePath()); // For [..], the parent folder
+			openTabSortedAsActiveOne(row->fullAbsolutePath()); // For [..], the parent folder
 		break;
 	case cmReopenClosedTab:
 		if (const QString path = _controller.takeLastClosedTabPath(_side); !path.isEmpty())
-			openTab(path);
+			openTabSortedAsActiveOne(path);
 		break;
 	case cmDuplicateTab:
 		_controller.addTab(_side, _controller.panel(_side).currentDirPathPosix(), false, _controller.activeTabId(_side));
@@ -1031,10 +1031,15 @@ void CTuiPanel::sortBy(FileListSortField field)
 	fillFromPanel();
 }
 
-void CTuiPanel::openTab(const QString& path)
+void CTuiPanel::openTab(const QString& path, const qulonglong sortingSourceTabId)
 {
-	_controller.addTab(_side, path, true, _controller.activeTabId(_side));
+	_controller.addTab(_side, path, true, sortingSourceTabId);
 	showActiveTab();
+}
+
+void CTuiPanel::openTabSortedAsActiveOne(const QString& path)
+{
+	openTab(path, _controller.activeTabId(_side));
 }
 
 void CTuiPanel::activateTab(qulonglong tabId)

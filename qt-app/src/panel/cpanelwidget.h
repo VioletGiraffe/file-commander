@@ -98,6 +98,9 @@ public:
 	void openCurrentItemInNewTab(); // Ctrl+Up: opens the folder under the cursor in a new tab (no-op if it's not a folder)
 	void reopenLastClosedTab();   // Reopens this side's most recently closed tab as a new tab at the end (path only, history is not preserved)
 	void duplicateCurrentTab();   // Opens a background tab with the same path (menu counterpart of the tab context menu's "Duplicate Tab")
+	void duplicateCurrentTabOnOtherSide(); // Emits duplicateTabOnOtherSideRequested()
+	// Opens a new tab at the end with the path and the look of tab 'index' of source, which may be the other side's widget
+	void openCopyOfTab(const CPanelWidget& source, int index, bool activate);
 	void closeAllTabsExceptCurrent();
 
 	// CPanel observers
@@ -133,6 +136,7 @@ signals:
 	void currentItemChangedSignal(Panel p, qulonglong itemHash);
 	// model() returns the newly active tab's model from here on
 	void activeTabChanged();
+	void duplicateTabOnOtherSideRequested(int index);
 
 protected:
 	bool eventFilter(QObject * object , QEvent * e) override;
@@ -251,9 +255,9 @@ private:
 	void updateTabBarVisibility();                 // The bar stays hidden while there's only one tab, except where the tabs stand on the frame; a sole tab has no close button
 	void updateTabText(int index);
 	[[nodiscard]] QString tabToolTipText(int index) const; // Tab's full path + folder contents stats, composed on hover
-	// Shared by createNewTab() and openCurrentItemInNewTab()/onItemMiddleClicked(); activate=false keeps the new tab
-	// in the background. The new tab looks like tab sourceIndex: the active tab, except when duplicating another tab.
-	void openPathInNewTab(const QString& path, bool activate, int sourceIndex);
+	// activate=false keeps the new tab in the background.
+	// The new tab looks like tab sourceIndex of source: this widget's active tab, except when duplicating a tab.
+	void openPathInNewTab(const QString& path, bool activate, const CPanelWidget& source, int sourceIndex);
 	void tryOpenItemInNewTab(const QModelIndex& index, bool activate); // Opens the item in a new tab if it's a folder ([..] opens the parent)
 	void duplicateTab(int index);       // Tab context menu: opens a new tab showing the same path as tab 'index'
 	void closeAllOtherTabs(int index);  // Tab context menu: closes every tab except 'index'

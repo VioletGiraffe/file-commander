@@ -350,10 +350,12 @@ qulonglong CController::addTab(Panel p, const QString& path, bool activate, qulo
 	const CPanel* sortingSource = nullptr;
 	if (sortingSourceTabId != 0)
 	{
-		const auto sourceIndex = tabIndexById(p, sortingSourceTabId);
-		assert_r(sourceIndex.has_value());
-		if (sourceIndex)
-			sortingSource = _panels[(size_t)p].tabs[*sourceIndex].get(); // Owned through unique_ptr: createTab's vector growth keeps it valid
+		for (const Panel side : { Panel::LeftPanel, Panel::RightPanel })
+		{
+			if (const auto sourceIndex = tabIndexById(side, sortingSourceTabId))
+				sortingSource = _panels[(size_t)side].tabs[*sourceIndex].get(); // Owned through unique_ptr: createTab's vector growth keeps it valid
+		}
+		assert_r(sortingSource);
 	}
 
 	CPanel& tab = createTab(p, newTabId());

@@ -88,7 +88,7 @@ TEST_CASE("CController - the last tab of a side cannot be closed", "[controller]
 	CHECK(session->tabIds(Panel::LeftPanel) == ids);
 }
 
-TEST_CASE("CController - a new tab takes its sorting from the source tab or the default without one", "[controller][tabs]")
+TEST_CASE("CController - a new tab takes its sorting from the source tab of either side or the default without one", "[controller][tabs]")
 {
 	clearSavedState();
 	TempTree tree;
@@ -105,6 +105,10 @@ TEST_CASE("CController - a new tab takes its sorting from the source tab or the 
 	const CPanel& copied = session->tabById(Panel::LeftPanel, session->addTab(Panel::LeftPanel, tree.path(), false, sourceId));
 	CHECK(copied.sortField() == otherField);
 	CHECK(copied.sortOrder() == otherOrder);
+
+	const CPanel& copiedToOtherSide = session->tabById(Panel::RightPanel, session->addTab(Panel::RightPanel, tree.path(), false, sourceId));
+	CHECK(copiedToOtherSide.sortField() == otherField);
+	CHECK(copiedToOtherSide.sortOrder() == otherOrder);
 
 	const CPanel& unsorted = session->tabById(Panel::LeftPanel, session->addTab(Panel::LeftPanel, tree.path(), false));
 	CHECK(unsorted.sortField() == defaultField);

@@ -48,8 +48,10 @@ Shortcuts are given for Windows and Linux; on macOS, use Cmd in place of Ctrl.
 - **Ctrl+T** opens a new tab, Ctrl+W or a middle-click on a tab closes it, Ctrl+Shift+T reopens the last closed tab.
 - **Ctrl+Tab** / **Ctrl+Shift+Tab** cycle through the tabs; Ctrl+1 to Ctrl+9 switch to a tab by its position.
 - **Ctrl+Up** opens the folder under the cursor in a new tab. A middle-click on a folder opens it in a background tab.
-- Right-click a tab for Duplicate Tab (opens in the background), Copy Path to Clipboard, Close Tab and Close All Other
-  Tabs.
+- **Ctrl+Shift+D** opens the current folder in a new tab in the other panel, with the same view and sorting, and switches
+  to it.
+- Right-click a tab for Duplicate Tab (opens in the background), Duplicate Tab on the Other Side, Copy Path to
+  Clipboard, Close Tab and Close All Other Tabs.
 - A tab's tooltip shows its folder, the number of folders and files in it and their total size.
 - Drag the tabs to reorder them. The tab bar wraps into rows instead of scrolling.
 - Each tab has its own view, sorting, column layout and name filter. All tabs are restored on the next start.
@@ -333,8 +335,8 @@ Most of the features above work there too; this section covers only what is spec
     Linux without a display and on macOS over SSH.
   - `--settings-dir <folder>` keeps the settings in an INI file in that folder.
 - **Keys that differ from the GUI**: Batch rename Shift+F2, Find files Alt+F7, Quick view Ctrl+Q, Open shell Ctrl+O,
-  Copy paths Alt+C, tabs Alt+1 to Alt+9 and Ctrl+PgUp / Ctrl+PgDn, Select by extension `=`, Select / Deselect by
-  pattern `+` / `-`, Volumes Alt+F1 / Alt+F2.
+  Copy paths Alt+C, Duplicate tab on the other side Alt+I, tabs Alt+1 to Alt+9 and Ctrl+PgUp / Ctrl+PgDn, Select by
+  extension `=`, Select / Deselect by pattern `+` / `-`, Volumes Alt+F1 / Alt+F2.
 - **Sorting** from the keyboard: Ctrl+F3 name, Ctrl+F4 extension, Ctrl+F5 date, Ctrl+F6 size.
 - **Folder history** (Alt+F12) lists the visited folders, so you can go back to any of them.
 - **View > Settings** holds the GUI settings that apply in a terminal: the copy/move confirmation, the lines between

@@ -119,6 +119,8 @@ private:
 	void setShiftCaptions(bool shifted);
 	[[nodiscard]] static bool shiftKeyHeld();
 	void toggleQuickView();
+	// Switches to the new tab, and ends a quick view covering it
+	void duplicateTabOnOtherSide(const CPanelWidget& source, int tabIndex);
 	void filterItemsByName();
 	void currentItemChanged(Panel p, qulonglong itemHash);
 

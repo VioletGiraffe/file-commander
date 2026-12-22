@@ -51,6 +51,8 @@ private:
 	void findFiles();
 	// Goes to the difference chosen, in the panel that holds it
 	void compareFolders();
+	// Opens the active tab's folder in a new tab of the other panel and focuses that panel
+	void duplicateTabOnOtherSide();
 	// Over the other panel than the active one, which keeps the focus
 	void toggleQuickView();
 	// Before the panel under it is used again

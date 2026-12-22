@@ -659,7 +659,7 @@ IFileListView& CPanelWidget::viewFor(const FileListViewMode mode) const
 
 void CPanelWidget::createNewTab()
 {
-	openPathInNewTab(_controller->panel(_panelPosition).currentDirPathPosix(), /*activate=*/true, _activeTab);
+	openPathInNewTab(_controller->panel(_panelPosition).currentDirPathPosix(), /*activate=*/true, *this, _activeTab);
 }
 
 void CPanelWidget::openCurrentItemInNewTab()
@@ -683,13 +683,13 @@ void CPanelWidget::tryOpenItemInNewTab(const QModelIndex& index, bool activate)
 		return;
 
 	// For [..] this opens the parent folder ('..' is cleaned out of the path by QFileInfo)
-	openPathInNewTab(row.fullAbsolutePath(), activate, _activeTab);
+	openPathInNewTab(row.fullAbsolutePath(), activate, *this, _activeTab);
 }
 
-void CPanelWidget::openPathInNewTab(const QString& path, bool activate, int sourceIndex)
+void CPanelWidget::openPathInNewTab(const QString& path, bool activate, const CPanelWidget& source, int sourceIndex)
 {
-	const TabViewState viewState = viewStateOfTab(sourceIndex);
-	const qulonglong id = _controller->addTab(_panelPosition, path, activate, tabIdAt(sourceIndex));
+	const TabViewState viewState = source.viewStateOfTab(sourceIndex);
+	const qulonglong id = _controller->addTab(_panelPosition, path, activate, source.tabIdAt(sourceIndex));
 	const int index = appendTab(id, viewState);
 	updateTabBarVisibility();
 
@@ -707,6 +707,16 @@ void CPanelWidget::duplicateCurrentTab()
 	duplicateTab(_activeTab);
 }
 
+void CPanelWidget::duplicateCurrentTabOnOtherSide()
+{
+	emit duplicateTabOnOtherSideRequested(_activeTab);
+}
+
+void CPanelWidget::openCopyOfTab(const CPanelWidget& source, int index, bool activate)
+{
+	openPathInNewTab(_controller->tabPath(source._panelPosition, source.tabIdAt(index)), activate, source, index);
+}
+
 void CPanelWidget::closeAllTabsExceptCurrent()
 {
 	closeAllOtherTabs(_activeTab);
@@ -719,7 +729,7 @@ void CPanelWidget::reopenLastClosedTab()
 		return;
 
 	// The closed tab's own appearance went with it, so the new tab looks like the one on screen.
-	openPathInNewTab(path, /*activate=*/true, _activeTab);
+	openPathInNewTab(path, /*activate=*/true, *this, _activeTab);
 }
 
 void CPanelWidget::switchTabBy(const int step)
@@ -819,6 +829,7 @@ void CPanelWidget::showContextMenuForTab(QPoint pos)
 
 	QMenu menu;
 	QAction* duplicateTabAction = menu.addAction(tr("Duplicate Tab"));
+	QAction* duplicateOnOtherSideAction = menu.addAction(tr("Duplicate Tab on the Other Side"));
 	QAction* copyPathAction = menu.addAction(tr("Copy Path to Clipboard"));
 	QAction* closeTabAction = menu.addAction(tr("Close Tab") + QSL("\tMMB")); // The part after '\t' renders in the shortcut column (display only)
 	closeTabAction->setEnabled(_tabs.size() > 1);
@@ -828,6 +839,8 @@ void CPanelWidget::showContextMenuForTab(QPoint pos)
 	const QAction* chosenAction = menu.exec(ui->_tabBar->mapToGlobal(pos));
 	if (chosenAction == duplicateTabAction)
 		duplicateTab(index);
+	else if (chosenAction == duplicateOnOtherSideAction)
+		emit duplicateTabOnOtherSideRequested(index);
 	else if (chosenAction == copyPathAction)
 		QApplication::clipboard()->setText(shellQuotedPath(_controller->tabById(_panelPosition, tabIdAt(index)).currentDirPathNative()));
 	else if (chosenAction == closeTabAction)
@@ -839,7 +852,7 @@ void CPanelWidget::showContextMenuForTab(QPoint pos)
 void CPanelWidget::duplicateTab(int index)
 {
 	// Browser-style background tab, like middle-click: don't switch away from what's currently showing.
-	openPathInNewTab(_controller->tabPath(_panelPosition, tabIdAt(index)), /*activate=*/false, index);
+	openCopyOfTab(*this, index, /*activate=*/false);
 }
 
 void CPanelWidget::closeAllOtherTabs(int index)

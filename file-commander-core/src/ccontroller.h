@@ -83,7 +83,7 @@ public:
 	// without invalidating an id a caller is holding onto.
 	// Creates a new tab for side p showing 'path' and returns its id. Active by default; pass activate=false
 	// to leave the currently active tab as is (e. g. for a background tab opened via middle-click).
-	// sortingSourceTabId: a tab of side p whose sorting the new tab takes; 0 for the default sorting.
+	// sortingSourceTabId: a tab of either side whose sorting the new tab takes; 0 for the default sorting.
 	qulonglong addTab(Panel p, const QString& path, bool activate = true, qulonglong sortingSourceTabId = 0);
 	// Activates side p's tab showing the folder, else opens the folder in the active tab.
 	// Paths match after QDir::cleanPath, ignoring case on Windows only.

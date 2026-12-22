@@ -60,6 +60,8 @@ public:
 
 	// Lists the volumes and shows the chosen one
 	void chooseVolume();
+	// Opens the folder in a new tab with the sorting of sortingSourceTabId, a tab of either side, and activates it
+	void openTab(const QString& path, qulonglong sortingSourceTabId);
 
 private:
 	struct ListedView
@@ -108,8 +110,7 @@ private:
 	// The same field again reverses the order
 	void sortBy(FileListSortField field);
 
-	// Each new tab takes the active tab's sorting
-	void openTab(const QString& path);
+	void openTabSortedAsActiveOne(const QString& path);
 	void activateTab(qulonglong tabId);
 	// offset: 1 for the next tab, -1 for the previous, wrapping around
 	void activateNeighbourTab(int offset);
