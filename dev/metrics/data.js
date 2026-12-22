@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797947715380,
+  "lastUpdate": 1797957383011,
   "repoUrl": "https://github.com/VioletGiraffe/file-commander",
   "entries": {
     "File Commander metrics": [
@@ -46492,6 +46492,95 @@ window.BENCHMARK_DATA = {
           {
             "name": "Section .text",
             "value": 1689.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .pdata",
+            "value": 80.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rsrc",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .data",
+            "value": 52.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .reloc",
+            "value": 18,
+            "unit": "KB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "committer": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "distinct": true,
+          "id": "84f7acd8f0ae64fc3d5ef9fb7d5c82ad9ffa68e6",
+          "message": "Arcade theme: leftover glow of a closed tab fixed (when the next current tab doesn't move)",
+          "timestamp": "2026-12-22T18:18:12+02:00",
+          "tree_id": "454603f1e44f520c7f1e0ba19abccf9bd5a0117f",
+          "url": "https://github.com/VioletGiraffe/file-commander/commit/84f7acd8f0ae64fc3d5ef9fb7d5c82ad9ffa68e6"
+        },
+        "date": 1797957376810,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Lines of code (app)",
+            "value": 30755,
+            "unit": "LOC"
+          },
+          {
+            "name": "Lines of code (libs)",
+            "value": 49270,
+            "unit": "LOC"
+          },
+          {
+            "name": "FileCommander.exe size",
+            "value": 3742.5,
+            "unit": "KB"
+          },
+          {
+            "name": "fcterm.exe size",
+            "value": 1310.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_imageviewer.dll size",
+            "value": 4583.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_textviewer.dll size",
+            "value": 1990,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_csvviewer.dll size",
+            "value": 361,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rdata",
+            "value": 1827.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .text",
+            "value": 1689,
             "unit": "KB"
           },
           {
