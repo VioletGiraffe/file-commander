@@ -38,10 +38,8 @@ One thread. Turbo Vision owns the loop and no Qt event loop runs: `CTuiApplicati
 the controller's UI queue before every Turbo Vision event, so the core's notifications also arrive while a modal
 dialog is open.
 
-Enter and Esc in a dialog, and a button press, reach it as an event queued with `putEvent`, which the next `getEvent`
-returns. A dialog opened before then would take that event, so a `getEvent` override runs work that can open one only
-while `CTuiApplication::hasPendingEvent()` is false. A `getEvent` override that ends its dialog fetches nothing in that
-call, or the closing dialog would handle the event.
+A `getEvent` override runs work that can open a dialog only while `CTuiApplication::hasPendingEvent()` is false: the new
+dialog would take the event queued with `putEvent`. The module's README has the rules for such events.
 
 ## Panels
 
@@ -65,14 +63,12 @@ call, or the closing dialog would handle the event.
 
 ## Colours
 
-- Every colour is a role in Turbo Vision's palette chain: a view's palette entry indexes its owner's palette, up to the
-  application palette, which holds the colours. `ctuipalette.cpp` defines that palette in RGB: the module pairs the
-  entries of the menus and the dialogs, `ctuipalette.cpp` the rest.
+- Every colour is a role in Turbo Vision's palette chain, which the module's README explains. `ctuipalette.cpp` defines
+  the application palette in RGB: the module pairs the entries of the menus and the dialogs, `ctuipalette.cpp` the rest.
 - The colours are in the xterm 256-colour cube or grey ramp, so they look the same on 256-colour and true-colour
   terminals. Exceptions are marked in `ctuicolourtheme.cpp`: single off-palette colours, and true-colour themes. Turbo Vision
   rounds them to the nearest palette colour on a 256-colour terminal. Terminals with fewer colours are not targeted.
-- Turbo Vision uses true colour only when `COLORTERM` is `truecolor` or `24bit`. SSH does not pass it on by default:
-  `SetEnv COLORTERM=truecolor` in the client's SSH config does, where the server's `AcceptEnv` allows it.
+- True colour depends on `COLORTERM`, which SSH does not pass on by default: see the module's README.
 - The panel's own roles follow Turbo Vision's entries in the application palette; `CTuiPanel`'s palette maps them.
   New panel roles go into `PanelPaletteEntry` and its colour table.
 - The hint row and the key bar have their own roles after the panel's: Turbo Vision's status line shares the menus' roles.
@@ -134,9 +130,6 @@ call, or the closing dialog would handle the event.
   - Keys 1 to 6 show the file's text or bytes instead. Key 7 shows the image, decoding any file whatever its extension.
 - The hint row and the key bar show the items of the top view's help context: the viewer's while it is open.
 - Editing, opening a document and running a program: see [process-launching.md](process-launching.md).
-- The module's `copyToClipboard` sends a copy over SSH to the terminal (OSC 52), to reach the clipboard of the
-  computer the user types on. Elsewhere Turbo Vision chooses, trying the local clipboard tools first. Neither path
-  reports whether the copy arrived.
 
 ## Settings and logging
 
@@ -149,28 +142,15 @@ call, or the closing dialog would handle the event.
 
 ## Terminal input
 
-- Turbo Vision turns on win32-input-mode, which breaks keys over SSH from Windows Terminal. `disableWin32InputMode`
-  turns it off at start and in `CTuiApplication::resume()`.
-- Turbo Vision takes a burst of text keys for a paste, Enter and Tab included, and an input line inserts an Enter or
-  Tab inside a paste as a space. A paste ends at the first key that is not text, so scripted input follows its text
-  with End.
-- Which Ctrl combinations arrive depends on how the terminal encodes keys:
-  - The Windows console: all of them, decoded from the scan code. Ctrl+Alt is lost on layouts with AltGr.
-  - A terminal with an extended keyboard protocol that Turbo Vision requests at start (XTerm's modifyOtherKeys, Kitty's,
-    far2l's): all of them.
-  - Any other terminal sends control bytes. Ctrl+H, Ctrl+I, Ctrl+J, Ctrl+M and Ctrl+[ arrive as Backspace, Tab, Enter,
-    Enter and Esc; Ctrl+Shift+letter as Ctrl+letter; Ctrl+digit and most Ctrl+punctuation not at all.
-- Ctrl+C, Ctrl+Z, Ctrl+S and Ctrl+Q arrive as keys: Turbo Vision turns off the terminal's handling of them.
+- Which keys arrive on which terminals, and how Turbo Vision reads them: the "Terminal input" section of
+  [the module's README](../terminal-ui-support/README.md). Check a new shortcut against it.
 - Ctrl+C acts as Esc in a modal view and in the filter line. Elsewhere it exits.
-- The terminal emulator's own shortcuts never arrive, such as Windows Terminal's Ctrl+Tab, Ctrl+V and Ctrl+Shift+D (hence
-  Alt+I for the GUI's Ctrl+Shift+D). Inside tmux, its prefix key (Ctrl+B by default) does not arrive either.
-- Ctrl+letter other than H, I, J and M therefore arrives on every terminal, unless the terminal emulator binds it.
+- The GUI's Ctrl+Shift+D is Alt+I here: Windows Terminal binds Ctrl+Shift+D itself.
 
 ## Build and packaging
 
-- `terminal-ui-support` builds as two static libraries: its own code, and the `tvision` submodule nested in it.
-  `app.pro` takes their include paths and link lines from `terminal-ui-support.pri`, and `tests.pro` compiles the
-  module's test harness through `test-harness.pri`. Unix needs ncursesw; macOS links the system ncurses.
+- `app.pro` includes the module's `terminal-ui-support.pri` and `tests.pro` its `test-harness.pri`: the module's README
+  has what each brings in.
 - `fcterm` ships beside the GUI executable: in the Windows installer, in the macOS app bundle and in the Linux
   AppImage. On Linux it also ships alone, as `fcterm.AppImage` (`fcterm.arm64.AppImage` on ARM). `CI.yml` holds the
   packaging steps.

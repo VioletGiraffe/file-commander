@@ -178,16 +178,6 @@ void requireText(CTerminalSession& session, const QString& text)
 	requireScreen(session, [&text](const CTerminalScreen& screen) { return screen.contains(text); }, quoted(text));
 }
 
-// Types into the focused input line in one burst, which Turbo Vision takes for a paste (TEventQueue::getKeyOrPasteEvent).
-// An input line inserts pasted text as typed text, but turns an Enter or Tab inside a paste into a space.
-// Ends with End: a paste ends at the first key that is not text, so the next key stays out of it.
-// Must type at the end of the field's text: End moves the cursor there.
-void typeText(CTerminalSession& session, const QString& text)
-{
-	session.send(text);
-	session.send(Keys::End);
-}
-
 struct FctermStart
 {
 	std::map<QString, QString> variables; // More of fcterm's environment
@@ -254,7 +244,7 @@ void goTo(CTerminalSession& session, const QString& folder, const QString& entry
 {
 	session.send(Keys::alt('d'));
 	requirePromptInput(session, QStringLiteral("Folder:"));
-	typeText(session, QDir::toNativeSeparators(folder));
+	session.typeText(QDir::toNativeSeparators(folder));
 	session.send(Keys::Enter);
 	requireScreen(session, [&](const CTerminalScreen& screen) { return !screen.contains(QStringLiteral("Folder:")) && panelLists(screen, entry, side); },
 		QStringLiteral("%1 listed in %2").arg(entry, folder));
@@ -276,7 +266,7 @@ int openFindDialog(CTerminalSession& session)
 void findByName(CTerminalSession& session, const QString& name, const QString& status)
 {
 	openFindDialog(session);
-	typeText(session, name); // The name field's text starts selected, so this replaces it
+	session.typeText(name); // The name field's text starts selected, so this replaces it
 	session.send(Keys::Enter);
 	requireText(session, status);
 }
@@ -387,7 +377,7 @@ void findInViewer(CTerminalSession& session, const QString& text)
 		const int textRow = rowWith(screen, QStringLiteral("Text:"));
 		return textRow >= 0 && screen.cursorRow() == textRow;
 	}, QStringLiteral("the find dialog, with the cursor in its text field"));
-	typeText(session, text); // The field's text starts selected, so this replaces it
+	session.typeText(text); // The field's text starts selected, so this replaces it
 	session.send(Keys::Enter);
 }
 
@@ -531,7 +521,7 @@ TEST_CASE("Ctrl+C closes the filter line and fcterm keeps running", "[tui]")
 	auto session = startFcterm(sandbox);
 	goTo(*session, sandbox.work({}), QStringLiteral("a.txt"));
 	session->send(Keys::ctrl('f'));
-	typeText(*session, QStringLiteral("a*"));
+	session->typeText(QStringLiteral("a*"));
 	requireScreen(*session, [](const CTerminalScreen& screen) { return !panelLists(screen, QStringLiteral("b.txt")); }, QStringLiteral("b.txt filtered out"));
 	session->send(Keys::ctrl('c'));
 	requireScreen(*session, [](const CTerminalScreen& screen) { return panelLists(screen, QStringLiteral("b.txt")); }, QStringLiteral("the filter closed"));
@@ -548,7 +538,7 @@ TEST_CASE("F7 creates a folder and puts the cursor on it", "[tui]")
 
 	session->send(Keys::F7);
 	requirePromptInput(*session, QStringLiteral("Name of the new folder"));
-	typeText(*session, QStringLiteral("created"));
+	session->typeText(QStringLiteral("created"));
 	session->send(Keys::Enter);
 	requireScreen(*session, [](const CTerminalScreen& screen) { return cursorIsOn(screen, QStringLiteral("created")); }, QStringLiteral("the cursor on the new folder"));
 	CHECK(QFileInfo{ sandbox.work(QStringLiteral("created")) }.isDir());
@@ -563,7 +553,7 @@ TEST_CASE("Shift+F7 creates a file and puts the cursor on it", "[tui]")
 
 	session->send(Keys::shift(Keys::F7));
 	requirePromptInput(*session, QStringLiteral("Name of the new file"));
-	typeText(*session, QStringLiteral("created.txt"));
+	session->typeText(QStringLiteral("created.txt"));
 	session->send(Keys::Enter);
 	requireScreen(*session, [](const CTerminalScreen& screen) { return cursorIsOn(screen, QStringLiteral("created.txt")); }, QStringLiteral("the cursor on the new file"));
 	CHECK(QFileInfo{ sandbox.work(QStringLiteral("created.txt")) }.isFile());
@@ -580,7 +570,7 @@ TEST_CASE("F2 onto an existing name asks before replacing it", "[tui]")
 
 	session->send(Keys::F2);
 	requirePromptInput(*session, QStringLiteral("New name for"));
-	typeText(*session, QStringLiteral("b.txt"));
+	session->typeText(QStringLiteral("b.txt"));
 	session->send(Keys::Enter);
 	requireText(*session, QStringLiteral("already exists"));
 	session->send(Keys::Enter);
@@ -608,7 +598,7 @@ TEST_CASE("Shift+F2 renames the selected files by a mask numbering them in the p
 		const int maskRow = rowWith(screen, QStringLiteral("Name mask:"));
 		return maskRow >= 0 && screen.cursorRow() == maskRow;
 	}, QStringLiteral("the batch rename dialog, with the cursor in the name mask"));
-	typeText(*session, QStringLiteral("x[C]")); // The mask starts selected, so this replaces it
+	session->typeText(QStringLiteral("x[C]")); // The mask starts selected, so this replaces it
 	requireText(*session, QStringLiteral("x2.txt"));
 
 	const auto filesAre = [&sandbox](std::initializer_list<const char*> names) {
@@ -855,7 +845,7 @@ TEST_CASE("The search dialog's controls stay whole and apart in a narrow termina
 		CHECK(screen.row(buttonsRow).contains(QStringLiteral("Search ")));
 		CHECK(screen.row(buttonsRow).contains(QStringLiteral("Send to panel")));
 
-		typeText(*session, QStringLiteral("needle"));
+		session->typeText(QStringLiteral("needle"));
 		session->send(Keys::Enter);
 		requireScreen(*session, [](const CTerminalScreen& shown) {
 			const int headerRow = rowWith(shown, QStringLiteral("Name"));
@@ -967,10 +957,10 @@ TEST_CASE("Alt+F7 skips the folders in the Exclude folders field; the field star
 		const int nameRow = openFindDialog(*session), excludedRow = rowWith(session->screen(), QStringLiteral("Exclude folders:"));
 		session->send(Keys::alt('e'));
 		requireScreen(*session, [excludedRow](const CTerminalScreen& screen) { return screen.cursorRow() == excludedRow; }, QStringLiteral("the cursor in the Exclude folders field"));
-		typeText(*session, QStringLiteral("skipped"));
+		session->typeText(QStringLiteral("skipped"));
 		session->send(Keys::alt('f'));
 		requireScreen(*session, [nameRow](const CTerminalScreen& screen) { return screen.cursorRow() == nameRow; }, QStringLiteral("the cursor in the name field"));
-		typeText(*session, QStringLiteral("needle"));
+		session->typeText(QStringLiteral("needle"));
 		session->send(Keys::Enter);
 		requireText(*session, QStringLiteral("Search completed, 1 item found"));
 		CHECK(session->screen().contains(QDir::toNativeSeparators(QStringLiteral("kept/needle.txt"))));
@@ -1002,16 +992,16 @@ TEST_CASE("Alt+F7 without partial match matches whole names; it says when the co
 	session->send(Keys::alt('p'));
 	requireText(*session, QStringLiteral("[ ] Partial match"));
 	focusName();
-	typeText(*session, QStringLiteral("needle"));
+	session->typeText(QStringLiteral("needle"));
 	session->send(Keys::Enter);
 	requireText(*session, QStringLiteral("Search completed, 0 items found"));
-	typeText(*session, QStringLiteral(".txt"));
+	session->typeText(QStringLiteral(".txt"));
 	session->send(Keys::Enter);
 	requireText(*session, QStringLiteral("Search completed, 1 item found"));
 
 	session->send(Keys::alt('o'));
 	requireScreen(*session, [nameRow](const CTerminalScreen& screen) { return screen.cursorRow() > nameRow; }, QStringLiteral("the cursor in the contents field"));
-	typeText(*session, QStringLiteral("("));
+	session->typeText(QStringLiteral("("));
 	session->send(Keys::alt('r'));
 	requireText(*session, QStringLiteral("[X] Regex"));
 	session->send(Keys::Enter);
@@ -1029,7 +1019,7 @@ TEST_CASE("Alt+F7 finds files by their contents", "[tui]")
 	const int nameRow = openFindDialog(*session);
 	session->send(Keys::alt('o')); // The field's label key
 	requireScreen(*session, [nameRow](const CTerminalScreen& screen) { return screen.cursorRow() != nameRow; }, QStringLiteral("the cursor in the contents field"));
-	typeText(*session, QStringLiteral("yellow"));
+	session->typeText(QStringLiteral("yellow"));
 	session->send(Keys::Enter);
 	requireText(*session, QStringLiteral("Search completed, 1 item found"));
 	CHECK(session->screen().contains(QStringLiteral("banana.txt")));
@@ -1063,7 +1053,7 @@ TEST_CASE("Alt+F7 copes with searches too long for Turbo Vision's field history"
 		QStringLiteral("every folder selected"));
 
 	openFindDialog(*session);
-	typeText(*session, QStringLiteral("needle"));
+	session->typeText(QStringLiteral("needle"));
 	session->send(Keys::Enter);
 	requireText(*session, QStringLiteral("Search completed, 1 item found"));
 	CHECK(session->screen().contains(QStringLiteral("needle.txt")));
@@ -1207,7 +1197,7 @@ TEST_CASE("In the favorites - F7 creates a group; Enter opens it; Backspace leav
 	requireText(*session, QStringLiteral("Add folder"));
 	session->send(Keys::F7);
 	requirePromptInput(*session, QStringLiteral("Name of the new group"));
-	typeText(*session, QStringLiteral("projects"));
+	session->typeText(QStringLiteral("projects"));
 	session->send(Keys::Enter);
 	requireText(*session, QStringLiteral("▸ projects"));
 
@@ -1225,7 +1215,7 @@ TEST_CASE("In the favorites - F7 creates a group; Enter opens it; Backspace leav
 
 	session->send(Keys::F2);
 	requirePromptInput(*session, QStringLiteral("Name:"));
-	typeText(*session, QStringLiteral("renamed")); // The name starts selected, so this replaces it
+	session->typeText(QStringLiteral("renamed")); // The name starts selected, so this replaces it
 	session->send(Keys::Enter);
 	requireText(*session, QStringLiteral("▸ renamed"));
 
@@ -1424,7 +1414,7 @@ TEST_CASE("+ and - select and deselect by pattern", "[tui]")
 	const auto applyPattern = [&](std::string_view key, const QString& pattern) {
 		session->send(key);
 		requirePromptInput(*session, QStringLiteral("Names matching"));
-		typeText(*session, pattern);
+		session->typeText(pattern);
 		session->send(Keys::Enter);
 	};
 
@@ -1547,7 +1537,7 @@ TEST_CASE("Tabs open / switch with their own filter / close", "[tui]")
 
 	session->send(Keys::ctrl('f'));
 	requireScreen(*session, [](const CTerminalScreen& screen) { return screen.cursorRow() == filterRow; }, QStringLiteral("the cursor in the filter line"));
-	typeText(*session, QStringLiteral("b*"));
+	session->typeText(QStringLiteral("b*"));
 	session->send(Keys::Enter);
 	requireScreen(*session, [](const CTerminalScreen& screen) { return !panelLists(screen, QStringLiteral("c.txt")); }, QStringLiteral("c.txt filtered out"));
 
