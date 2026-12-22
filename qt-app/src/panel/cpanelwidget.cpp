@@ -197,7 +197,6 @@ CPanelWidget::CPanelWidget(QWidget *parent) noexcept :
 
 	_frameGlow = std::make_unique<CGlowUnderlay>(*this, [this] { return frameGlow(); });
 	// A TabsOnFrame frame runs around the current tab
-	assert_r(connect(ui->_tabBar, &CTabStrip::currentChanged, this, &CPanelWidget::updateFrame));
 	assert_r(connect(ui->_tabBar, &CTabStrip::currentTabGeometryChanged, this, &CPanelWidget::updateFrame));
 
 	onSettingsChanged();
@@ -569,6 +568,9 @@ void CPanelWidget::activateTab(int index)
 	// setModel() left another tab's scroll position, which a refresh keeps
 	if (!_view->restoreScrollPosition(std::exchange(tab.scrollPosition, {})))
 		_view->itemView().scrollTo(_view->itemView().currentIndex());
+
+	// A TabsOnFrame frame runs around the active tab
+	updateFrame();
 
 	emit activeTabChanged();
 }
