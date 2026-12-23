@@ -4,6 +4,7 @@
 DISABLE_COMPILER_WARNINGS
 #include <QColorSpace>
 #include <QImage>
+#include <QRect>
 #include <QSize>
 RESTORE_COMPILER_WARNINGS
 
@@ -15,6 +16,7 @@ RESTORE_COMPILER_WARNINGS
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
 #include <iterator>
 #include <span>
 #include <string_view>
@@ -164,12 +166,122 @@ struct AxisSample
 	return result;
 }
 
+// Row by row
+[[nodiscard]] std::vector<QRgb> pixelsOver(const QRgb background, const QImage& premultiplied)
+{
+	std::vector<QRgb> pixels;
+	pixels.reserve((size_t)premultiplied.width() * (size_t)premultiplied.height());
+	for (int y = 0; y < premultiplied.height(); ++y)
+	{
+		for (const QRgb pixel : std::span{ reinterpret_cast<const QRgb*>(premultiplied.constScanLine(y)), (size_t)premultiplied.width() })
+			pixels.push_back(compositedOver(background, pixel));
+	}
+	return pixels;
+}
+
+// How much of the brightness change along the area's rows and columns goes back and forth.
+// 0 for a gradient and for a clean edge at any angle, towards 1 for texture.
+[[nodiscard]] float backAndForthShare(const std::vector<uint8_t>& brightness, const int width, const QRect area)
+{
+	int change = 0, netChange = 0;
+	const auto addLine = [&](const int firstPixel, const int step, const int count) {
+		int previous = brightness[(size_t)firstPixel], lowest = previous, highest = previous;
+		for (int i = 1; i < count; ++i)
+		{
+			const int current = brightness[(size_t)(firstPixel + i * step)];
+			change += std::abs(current - previous);
+			lowest = std::min(lowest, current);
+			highest = std::max(highest, current);
+			previous = current;
+		}
+		netChange += highest - lowest;
+	};
+	const int topLeft = area.y() * width + area.x();
+	for (int y = 0; y < area.height(); ++y)
+		addLine(topLeft + y * width, 1, area.width());
+	for (int x = 0; x < area.width(); ++x)
+		addLine(topLeft + x, width, area.height());
+
+	constexpr int noisePerLine = 4; // Keeps faint noise in a flat area from counting as texture
+	return (float)(change - netChange) / (float)(change + noisePerLine * (area.width() + area.height()));
+}
+
+// One factor for each cell, row by row: 1 in calm areas down to 0 in texture
+[[nodiscard]] std::vector<float> cellCalmness(const std::vector<uint8_t>& brightness, const QSize size, const int columns, const int halfRows)
+{
+	// Measured on photos: clean curves and outlines are mostly below the first limit, foliage and sand mostly near or above the second
+	constexpr float calmShare = 0.4f, textureShare = 0.65f;
+
+	const int rows = (halfRows + 1) / 2;
+	std::vector<float> result;
+	result.reserve((size_t)columns * (size_t)rows);
+	for (int row = 0; row < rows; ++row)
+	{
+		// The cell with its neighbours
+		const int top = std::max(row - 1, 0) * 2 * size.height() / halfRows, bottom = std::min((row + 2) * 2, halfRows) * size.height() / halfRows;
+		for (int column = 0; column < columns; ++column)
+		{
+			const int left = std::max(column - 1, 0) * size.width() / columns, right = std::min(column + 2, columns) * size.width() / columns;
+			const float share = backAndForthShare(brightness, size.width(), { left, top, right - left, bottom - top });
+			result.push_back(1.0f - std::clamp((share - calmShare) / (textureShare - calmShare), 0.0f, 1.0f));
+		}
+	}
+	return result;
+}
+
+// Strengthens each pixel's difference in brightness from its surroundings, less in busy areas and not at all in texture.
+// All channels move by the same amount: sharpened one by one, they would leave coloured fringes.
+// Requires at least one pixel to a column and to a half row.
+void sharpen(std::vector<QRgb>& pixels, const QSize size, const int columns, const int halfRows)
+{
+	constexpr float strength = 0.5f;
+
+	std::vector<uint8_t> brightness;
+	brightness.reserve(pixels.size());
+	for (const QRgb pixel : pixels)
+		brightness.push_back((uint8_t)qGray(pixel));
+	const std::vector<float> calmness = cellCalmness(brightness, size, columns, halfRows);
+
+	// Sums of the brightness above and to the left of each pixel corner
+	const size_t stride = (size_t)size.width() + 1;
+	std::vector<int64_t> sums(stride * ((size_t)size.height() + 1), 0);
+	const auto sumAt = [&](const int x, const int y) -> int64_t& { return sums[(size_t)y * stride + (size_t)x]; };
+	const auto indexOf = [&](const int x, const int y) { return (size_t)y * (size_t)size.width() + (size_t)x; };
+	for (int y = 0; y < size.height(); ++y)
+	{
+		int64_t rowSum = 0;
+		for (int x = 0; x < size.width(); ++x)
+		{
+			rowSum += brightness[indexOf(x, y)];
+			sumAt(x + 1, y + 1) = sumAt(x + 1, y) + rowSum;
+		}
+	}
+
+	// The surroundings reach one column to each side and half a row up and down: about the same distance on screen
+	const int reachAcross = (int)std::lround((double)size.width() / columns), reachDown = (int)std::lround((double)size.height() / halfRows);
+	for (int y = 0; y < size.height(); ++y)
+	{
+		const int top = std::max(y - reachDown, 0), bottom = std::min(y + reachDown + 1, size.height());
+		for (int x = 0; x < size.width(); ++x)
+		{
+			const int left = std::max(x - reachAcross, 0), right = std::min(x + reachAcross + 1, size.width());
+			const int64_t sum = sumAt(right, bottom) - sumAt(right, top) - sumAt(left, bottom) + sumAt(left, top);
+			const float difference = (float)brightness[indexOf(x, y)] - (float)sum / (float)((right - left) * (bottom - top));
+			const float cellFactor = calmness[(size_t)(y * halfRows / size.height() / 2) * (size_t)columns + (size_t)(x * columns / size.width())];
+			const int change = (int)std::lround(strength * cellFactor * difference);
+			const auto changed = [change](const int channel) { return std::clamp(channel + change, 0, 255); };
+			QRgb& pixel = pixels[indexOf(x, y)];
+			pixel = qRgb(changed(qRed(pixel)), changed(qGreen(pixel)), changed(qBlue(pixel)));
+		}
+	}
+}
+
 // Reads an image, in linear light, at the samples of the cells it is shown in
 class ImageSampler
 {
 public:
-	// Requires a premultiplied ARGB32 image with no more pixels on an axis than samples
-	ImageSampler(const QImage& image, QSize samples, QRgb background);
+	// Requires no more pixels on an axis than samples
+	ImageSampler(const std::vector<QRgb>& pixels, QSize size, QSize samples, QRgb background);
 
 	// Below the image: the background
 	[[nodiscard]] Vec3 sample(int x, int y) const;
@@ -181,18 +293,15 @@ private:
 	const Vec3 _background;
 };
 
-ImageSampler::ImageSampler(const QImage& image, const QSize samples, const QRgb background) :
-	_width{ (size_t)image.width() },
-	_across{ axisSamples(image.width(), samples.width()) },
-	_down{ axisSamples(image.height(), samples.height()) },
+ImageSampler::ImageSampler(const std::vector<QRgb>& pixels, const QSize size, const QSize samples, const QRgb background) :
+	_width{ (size_t)size.width() },
+	_across{ axisSamples(size.width(), samples.width()) },
+	_down{ axisSamples(size.height(), samples.height()) },
 	_background{ linearFromSrgb(background) }
 {
-	_pixels.reserve(_width * (size_t)image.height());
-	for (int y = 0; y < image.height(); ++y)
-	{
-		for (const QRgb pixel : std::span{ reinterpret_cast<const QRgb*>(image.constScanLine(y)), _width })
-			_pixels.push_back(linearFromSrgb(compositedOver(background, pixel)));
-	}
+	_pixels.reserve(pixels.size());
+	for (const QRgb pixel : pixels)
+		_pixels.push_back(linearFromSrgb(pixel));
 }
 
 Vec3 ImageSampler::sample(const int x, const int y) const
@@ -291,9 +400,13 @@ ImageCells imageCells(const QImage& image, const int maxColumns, const int maxRo
 	if (shrunk.isNull())
 		return {};
 
+	std::vector<QRgb> pixels = pixelsOver(background, shrunk);
+	if (scale < 1.0)
+		sharpen(pixels, shrunk.size(), columns, halfRows);
+
 	ImageCells result{ .columns = columns, .rows = (halfRows + 1) / 2, .cells = {} };
 	result.cells.reserve((size_t)result.columns * (size_t)result.rows);
-	const ImageSampler sampler{ shrunk, sampleCount, background };
+	const ImageSampler sampler{ pixels, shrunk.size(), sampleCount, background };
 	const std::span<const BlockGlyph> usableGlyphs = std::span{ blockGlyphs }.first(glyphs == ImageGlyphs::Halves ? halfGlyphCount : std::size(blockGlyphs));
 	for (int row = 0; row < result.rows; ++row)
 	{

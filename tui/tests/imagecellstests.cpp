@@ -10,6 +10,11 @@ DISABLE_COMPILER_WARNINGS
 #include <QString>
 RESTORE_COMPILER_WARNINGS
 
+#include <algorithm>
+#include <cstdlib>
+#include <utility>
+#include <vector>
+
 namespace
 {
 
@@ -78,10 +83,10 @@ TEST_CASE("Image cells: the reduced glyph set is limited to the upper and the le
 
 TEST_CASE("Image cells: the division follows how different the colours look and not their RGB distance", "[imagecells]")
 {
-	// Left to right the blue differs by 70, an RGB distance of 70; top to bottom all channels by 35, a distance of 61 that looks larger
+	// Left to right the blue differs by 60, an RGB distance of 60; top to bottom all channels by 25, a distance of 43 that looks larger
 	const ImageCell cell = cellOfBlocks(ImageGlyphs::Halves, [](int x, int y) {
-		const int gray = y < 4 ? 0 : 35;
-		return qRgb(gray, gray, gray + (x < 4 ? 0 : 70));
+		const int gray = y < 4 ? 0 : 25;
+		return qRgb(gray, gray, gray + (x < 4 ? 0 : 60));
 	});
 	CHECK(QString::fromUtf8(cell.glyph) == QStringLiteral("▀"));
 }
@@ -152,6 +157,82 @@ TEST_CASE("Image cells: the background shows through transparent pixels", "[imag
 	const ImageCells result = imageCells(image, 10, 10, background, ImageGlyphs::AllBlocks);
 	REQUIRE(result.cells.size() == 1);
 	checkCell(result.cells[0], u'▀', background, qRgb(128, 178, 228));
+}
+
+// 20 columns by 10 rows, row by row, of a gray image with 8 by 16 pixels to a cell
+template <typename GrayAt>
+[[nodiscard]] static std::vector<ImageCell> shrunkCells(GrayAt&& grayAt)
+{
+	QImage image{ 160, 160, QImage::Format_RGB32 };
+	for (int y = 0; y < image.height(); ++y)
+	{
+		for (int x = 0; x < image.width(); ++x)
+			image.setPixel(x, y, qRgb(grayAt(x, y), grayAt(x, y), grayAt(x, y)));
+	}
+	ImageCells result = imageCells(image, 20, 80, black, ImageGlyphs::AllBlocks);
+	REQUIRE(result.columns == 20);
+	REQUIRE(result.rows == 10);
+	return std::move(result.cells);
+}
+
+TEST_CASE("Image cells: a clean edge in a shrunk image is sharpened and the flat areas beside it are not", "[imagecells]")
+{
+	const QRgb dark = qRgb(100, 100, 100), light = qRgb(150, 150, 150);
+	const std::vector<ImageCell> cells = shrunkCells([](int x, int) { return x < 80 ? 100 : 150; }); // Between columns 9 and 10
+	CHECK(qGray(cells[9].background) < 95);
+	CHECK(qGray(cells[10].foreground) > 155);
+	for (size_t column = 0; column < 8; ++column)
+		checkCell(cells[column], u'▀', dark, dark);
+	for (size_t column = 12; column < 20; ++column)
+		checkCell(cells[column], u'▀', light, light);
+}
+
+TEST_CASE("Image cells: texture in a shrunk image is not sharpened", "[imagecells]")
+{
+	const std::vector<ImageCell> cells = shrunkCells([](int x, int) { return x % 8 < 4 ? 100 : 150; });
+	for (size_t column = 1; column < 19; ++column) // The outer columns have too few neighbours to count as texture
+		checkCell(cells[column], u'▌', qRgb(100, 100, 100), qRgb(150, 150, 150));
+}
+
+TEST_CASE("Image cells: a clean edge between two rows is sharpened too", "[imagecells]")
+{
+	const std::vector<ImageCell> cells = shrunkCells([](int, int y) { return y < 80 ? 100 : 150; }); // Between rows 4 and 5
+	const ImageCell& above = cells[4 * 20 + 7], & below = cells[5 * 20 + 7];
+	CHECK(std::min(qGray(above.foreground), qGray(above.background)) < 95);
+	CHECK(std::max(qGray(below.foreground), qGray(below.background)) > 155);
+}
+
+TEST_CASE("Image cells: an edge is sharpened in an image that has texture elsewhere", "[imagecells]")
+{
+	const std::vector<ImageCell> cells = shrunkCells([](int x, int y) { return (y < 80 ? x % 8 < 4 : x < 80) ? 100 : 150; });
+	for (size_t column = 1; column < 19; ++column)
+		checkCell(cells[2 * 20 + column], u'▌', qRgb(100, 100, 100), qRgb(150, 150, 150));
+	CHECK(qGray(cells[8 * 20 + 9].background) < 95);
+	CHECK(qGray(cells[8 * 20 + 10].foreground) > 155);
+}
+
+TEST_CASE("Image cells: sharpening leaves an even gradient even", "[imagecells]")
+{
+	const std::vector<ImageCell> cells = shrunkCells([](int x, int) { return 40 + x; });
+	for (int column = 1; column < 19; ++column) // The surroundings of the outer columns are cut off
+	{
+		INFO(column);
+		const ImageCell& cell = cells[(size_t)column];
+		CHECK(QString::fromUtf8(cell.glyph) == QStringLiteral("▌"));
+		// The mean of each half's four pixels, rounded either way
+		CHECK(std::abs(qGray(cell.foreground) * 2 - (2 * (40 + column * 8) + 3)) <= 1);
+		CHECK(std::abs(qGray(cell.background) * 2 - (2 * (44 + column * 8) + 3)) <= 1);
+	}
+}
+
+TEST_CASE("Image cells: an image shown at its full size is not sharpened", "[imagecells]")
+{
+	QImage image{ 2, 2, QImage::Format_RGB32 };
+	image.fill(qRgb(100, 100, 100));
+	image.setPixel(1, 0, qRgb(150, 150, 150));
+	const ImageCells result = imageCells(image, 10, 10, black, ImageGlyphs::AllBlocks);
+	REQUIRE(result.cells.size() == 2);
+	checkCell(result.cells[1], u'▀', qRgb(150, 150, 150), qRgb(100, 100, 100));
 }
 
 TEST_CASE("Image cells: no cells without an image or without space", "[imagecells]")

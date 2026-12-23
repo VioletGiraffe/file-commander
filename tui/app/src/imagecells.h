@@ -32,5 +32,6 @@ struct ImageCells
 };
 
 // The image shrunk to fit, never enlarged: at full size a pixel takes one column and half a row.
+// A shrunk image is sharpened, except in its texture.
 // Transparent pixels show the background. Empty when there is no image or no space, or the image cannot be converted.
 [[nodiscard]] ImageCells imageCells(const QImage& image, int maxColumns, int maxRows, QRgb background, ImageGlyphs glyphs);

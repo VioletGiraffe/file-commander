@@ -127,6 +127,9 @@ dialog would take the event queued with `putEvent`. The module's README has the 
   decodes as an image of any type. The image is read whole from the file, on the UI thread.
   - Each cell gets the block glyph and the two colours closest to its part of the image: half blocks, eighth blocks and
     quadrants. The glyph is chosen by distance in OKLab, and each colour is an average in linear light.
+  - A shrunk image is sharpened by brightness before the glyphs are chosen, less in busy areas and not at all in texture,
+    where sharpening reads as noise. Texture is told from an edge by brightness that keeps rising and falling: across an
+    edge it changes once. The error left by the closest glyph does not tell them apart: a clean diagonal leaves a large one.
   - The classic Windows console gets half blocks only: Consolas, Lucida Console and Courier New lack the others, and
     Windows draws a box for a missing glyph. The console is recognized by its window's class, which is undocumented.
   - The image is shrunk to fit, never enlarged: at full size a pixel is one column wide and half a row tall, which is
