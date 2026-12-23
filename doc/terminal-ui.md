@@ -31,6 +31,7 @@ workarounds it holds.
 | The editor, the shell, opening a document | `app/src/ctuiprograms.{h,cpp}` |
 | Reading an image; SVG refused | `app/src/rasterimage.{h,cpp}` |
 | An image as glyphs and colours | `app/src/imagecells.{h,cpp}` |
+| Reading images and making their pictures in the background | `app/src/imageloader.{h,cpp}` |
 | An image in Sixel; whether the terminal has it | `app/src/sixelimage.{h,cpp}`, `app/src/terminalgraphics.{h,cpp}` |
 | Tests | `tests/`; see [testing.md](testing.md) |
 
@@ -125,7 +126,12 @@ dialog would take the event queued with `putEvent`. The module's README has the 
   window nor the panel under it takes the focus, so it scrolls by the mouse only. It reads at most 20 MiB of a file's text
   and bytes.
 - The viewer and quick view show a file as an image when it has the extension of an image type Qt reads and its content
-  decodes as an image of any type. The image is read whole from the file, on the UI thread.
+  decodes as an image of any type.
+  - `CImageLoader` reads the image and makes its picture, in glyphs or in Sixel, on a thread. The views poll it on every
+    pass of the event loop. Until the picture is ready, the last file's contents stay; a file's bytes are read only once
+    they are to be shown.
+  - A new request replaces the view's last one, so the images that the cursor passes in quick view are not read. The UI
+    never waits for the thread, except to exit: Qt cannot stop reading an image.
   - Each cell gets the block glyph and the two colours closest to its part of the image: half blocks, eighth blocks and
     quadrants. The glyph is chosen by distance in OKLab, and each colour is an average in linear light.
   - A shrunk image is sharpened by brightness before the glyphs are chosen, less in busy areas and not at all in texture,
@@ -135,7 +141,7 @@ dialog would take the event queued with `putEvent`. The module's README has the 
     Windows draws a box for a missing glyph. The console is recognized by its window's class, which is undocumented.
   - The image is shrunk to fit, never enlarged: at full size a pixel is one column wide and half a row tall, which is
     square with cells twice as tall as wide. A 256-colour terminal rounds the colours to its palette.
-  - On a terminal with Sixel, a shrunk image is also drawn in real pixels over its glyphs: see "Sixel images" below.
+  - On a terminal with Sixel, a shrunk image is drawn in real pixels instead: see "Sixel images" below.
   - Keys 1 to 6 show the file's text or bytes instead. Key 7 shows the image, decoding any file whatever its extension.
 - The hint row and the key bar show the items of the top view's help context: the viewer's while it is open.
 - Editing, opening a document and running a program: see [process-launching.md](process-launching.md).
@@ -144,17 +150,16 @@ dialog would take the event queued with `putEvent`. The module's README has the 
 
 - `detectTerminalGraphics` asks the terminal for its attributes and its cell size in pixels, before Turbo Vision takes
   over the input. Not on Windows, where Turbo Vision draws through the console.
-- Turbo Vision does not know of the images. Its glyph cells stay below them: they show wherever something has erased the
-  Sixel pixels, until the image is drawn again.
-- `drawDueSixelImages` runs on every pass of the event loop and compares `TScreen::screenBuffer` with the image's cells.
-  A difference means that something covers the image, and it is drawn again once the cells are back.
-- An image is drawn once its cells have shown for a moment. That skips the images the cursor only passes in quick view, and
-  lets Turbo Vision's delayed output go first, which would erase the image.
-- Turbo Vision sends only the cells that changed. A cell of the next image that equals the last one's keeps the last
-  image's pixels, so an image that stays in glyphs is written past Turbo Vision too.
+- Turbo Vision does not know of the images. Below one, its cells are blank, in a text colour that nothing else has. The
+  colour shows nowhere, but makes these cells unequal to all others:
+  - `CTuiImageContent` finds them in `TScreen::screenBuffer` on every pass of the event loop. When some are missing,
+    something covers the image, and it is drawn again once they are back.
+  - Turbo Vision sends only the cells that changed. It leaves these alone when one image replaces another, so the new image
+    goes over the old one with no blank between; it writes the cells around a smaller one, which erases the rest of the old.
+- An image is drawn only after its cells have been there for a moment: Turbo Vision delays its output, which would erase it.
 - Sixel has 256 colours, stated in percent. `sixelImage` chooses them for each image: large flat areas get their exact
   colours and no dithering, so that screenshots stay clean.
-- Encoding and sending run on the UI thread. A 1240x700 photo takes about 0.3 s to encode on a Raspberry Pi 4, and 0.8-2 MB.
+- Sending runs on the UI thread, as anything Turbo Vision wrote meanwhile would break the image. A 1240x700 photo is 0.8-2 MB.
 - The cell size is read once. On a terminal where it follows the font size, images are off after that changes, until
   fcterm restarts.
 

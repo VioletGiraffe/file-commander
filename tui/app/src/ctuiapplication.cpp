@@ -181,7 +181,7 @@ void CTuiApplication::getEvent(TEvent& event)
 		QCoreApplication::processEvents();
 		_controller.uiThreadTimerTick();
 	}
-	drawDueSixelImages();
+	updateImageViews();
 	TApplication::getEvent(event);
 
 	// Ctrl+C is Esc in a modal view. This must run before the view: Turbo Vision's controls read Ctrl+C as PgDn.
@@ -377,6 +377,7 @@ void CTuiApplication::shutDown()
 	if (_findDialog)
 		TObject::destroy(std::exchange(_findDialog, nullptr));
 
+	stopLoadingImages();
 	TApplication::shutDown();
 }
 

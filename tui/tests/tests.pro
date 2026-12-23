@@ -25,18 +25,23 @@ INCLUDEPATH += ../../file-operations/test-utils/src/ # link_helpers.hpp is heade
 INCLUDEPATH += ../app/src
 HEADERS += \
 	../app/src/imagecells.h \
+	../app/src/imageloader.h \
 	../app/src/rasterimage.h \
 	../app/src/sixelimage.h \
 	../app/src/terminalgraphics.h
 SOURCES += \
 	../app/src/imagecells.cpp \
+	../app/src/imageloader.cpp \
 	../app/src/rasterimage.cpp \
 	../app/src/sixelimage.cpp \
 	../app/src/terminalgraphics.cpp
+LIBS += -L$${DESTDIR} -lcpputils
 win*: LIBS += -lUser32
+mac*|linux*|freebsd: PRE_TARGETDEPS += $${DESTDIR}/libcpputils.a
 
 SOURCES += \
 	imagecellstests.cpp \
+	imageloadertests.cpp \
 	main.cpp \
 	terminalgraphicstests.cpp \
 	tuitests.cpp

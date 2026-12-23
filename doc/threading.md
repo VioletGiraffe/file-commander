@@ -25,6 +25,7 @@ through execution queues, queued Qt invocations, listener callbacks, or typed op
 | `CBatchRenameRun` | `CBackgroundTask` per step | One batch rename step's renames, on the items the session hands out; the UI polls it from a modal progress dialog |
 | `CFileStatisticsScan` | `CBackgroundTask` per scan | The Statistics command's scan; the GUI's Statistics window polls it, the TUI a modal progress dialog |
 | `CFolderAvailabilityChecker` | one-thread pool per volume, abandoning running tasks at destruction | Whether folders exist, for the favorites editor, which polls it. A check of an unreachable network share can block for tens of seconds |
+| the terminal UI's `CImageLoader` | one interruptible thread, one image at a time | Reading and scaling the images that the viewer and quick view show, which poll it. A new request replaces the view's last one |
 | `calculateStatsFor` | the calling thread and the caller's pool (`parallelFor`) | Parallel directory statistics, complete on return |
 | `CShellCommand` | `QProcess` owned by the UI thread | One command-line command; Qt reads its pipe and signals the owning thread |
 

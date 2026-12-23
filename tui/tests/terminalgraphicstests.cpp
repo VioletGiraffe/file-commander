@@ -14,6 +14,7 @@ DISABLE_COMPILER_WARNINGS
 RESTORE_COMPILER_WARNINGS
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <map>
 
@@ -21,6 +22,7 @@ namespace
 {
 
 constexpr QRgb unpainted = qRgba(0, 0, 0, 0);
+const std::atomic<bool> notCancelled{ false };
 
 // Draws a Sixel sequence as a terminal does. Null unless it is one whole sequence.
 [[nodiscard]] QImage drawnSixel(const QByteArray& sequence)
@@ -125,7 +127,7 @@ TEST_CASE("Sixel image: a picture of few colours is drawn exactly but for Sixel'
 			image.setPixel(x, y, qRgb(x / 10 * 60, y / 8 * 60, (x / 10 + y / 8) % 2 * 200));
 	}
 
-	const QImage drawn = drawnSixel(sixelImage(image, image.size(), qRgb(1, 2, 3)));
+	const QImage drawn = drawnSixel(sixelImage(image, image.size(), qRgb(1, 2, 3), notCancelled));
 	REQUIRE(drawn.size() == image.size());
 	int largestDifference = 0;
 	for (int y = 0; y < image.height(); ++y)
@@ -148,7 +150,7 @@ TEST_CASE("Sixel image: a picture of many colours keeps its colours on average",
 			image.setPixel(x, y, qRgb(x, y, (x + y) / 2));
 	}
 
-	const QImage drawn = drawnSixel(sixelImage(image, image.size(), qRgb(0, 0, 0)));
+	const QImage drawn = drawnSixel(sixelImage(image, image.size(), qRgb(0, 0, 0), notCancelled));
 	REQUIRE(drawn.size() == image.size());
 	for (int top = 0; top < 256; top += 16)
 	{
@@ -184,7 +186,7 @@ TEST_CASE("Sixel image: large flat areas keep their colour among many others", "
 			image.setPixel(x, y, y < 32 ? qRgb(x, y * 8, 255 - x) : x < 128 ? flat1 : flat2);
 	}
 
-	const QImage drawn = drawnSixel(sixelImage(image, image.size(), qRgb(0, 0, 0)));
+	const QImage drawn = drawnSixel(sixelImage(image, image.size(), qRgb(0, 0, 0), notCancelled));
 	REQUIRE(drawn.size() == image.size());
 	int largestDifference = 0;
 	for (int y = 32; y < image.height(); ++y)
@@ -202,7 +204,7 @@ TEST_CASE("Sixel image: an image of another shape is centred on the background",
 	image.fill(qRgb(255, 0, 0));
 
 	// 100 by 50, between bands of 10 rows
-	const QImage drawn = drawnSixel(sixelImage(image, { 100, 70 }, background));
+	const QImage drawn = drawnSixel(sixelImage(image, { 100, 70 }, background, notCancelled));
 	REQUIRE(drawn.size() == QSize{ 100, 70 });
 	for (int y = 0; y < drawn.height(); ++y)
 	{
@@ -216,7 +218,7 @@ TEST_CASE("Sixel image: the background shows through transparent pixels", "[sixe
 {
 	QImage image{ 20, 20, QImage::Format_ARGB32 };
 	image.fill(qRgba(255, 0, 0, 0));
-	const QImage drawn = drawnSixel(sixelImage(image, image.size(), qRgb(0, 255, 0)));
+	const QImage drawn = drawnSixel(sixelImage(image, image.size(), qRgb(0, 255, 0), notCancelled));
 	REQUIRE(drawn.size() == image.size());
 	CHECK(drawn.pixel(0, 0) == qRgb(0, 255, 0));
 	CHECK(drawn.pixel(19, 19) == qRgb(0, 255, 0));
@@ -224,5 +226,5 @@ TEST_CASE("Sixel image: the background shows through transparent pixels", "[sixe
 
 TEST_CASE("Sixel image: nothing without an image", "[sixelimage]")
 {
-	CHECK(sixelImage({}, { 10, 10 }, qRgb(0, 0, 0)).isEmpty());
+	CHECK(sixelImage({}, { 10, 10 }, qRgb(0, 0, 0), notCancelled).isEmpty());
 }

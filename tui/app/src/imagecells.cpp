@@ -302,7 +302,7 @@ using CellSamples = std::array<Vec3, cellArea>; // In linear light, row by row
 [[nodiscard]] const BlockGlyph& closestGlyph(const CellSamples& samples, const std::span<const BlockGlyph> glyphs)
 {
 	// Sums of the samples above and to the left of each grid corner.
-	// Relative to the first sample: a cell of one colour then sums to exactly 0 everywhere, a tie between all glyphs.
+	// Relative to the first sample: small sums have small rounding errors.
 	Vec3 sums[cellSide + 1][cellSide + 1];
 	const Vec3 origin = oklabFromLinear(samples[0]);
 	for (int y = 0; y < cellSide; ++y)
@@ -318,6 +318,8 @@ using CellSamples = std::array<Vec3, cellArea>; // In linear light, row by row
 		return sums[rect.bottom][rect.right] - sums[rect.top][rect.right] - sums[rect.bottom][rect.left] + sums[rect.top][rect.left];
 	};
 
+	// Far below a visible difference, but above the rounding errors: these would otherwise pick the glyph of a cell of one colour
+	constexpr float leastGain = 1e-6f;
 	const BlockGlyph* closest = nullptr;
 	float highestScore = 0.0f;
 	for (const BlockGlyph& glyph : glyphs)
@@ -326,7 +328,7 @@ using CellSamples = std::array<Vec3, cellArea>; // In linear light, row by row
 		const int coveredArea = glyph.coveredArea();
 		// The squared error is the same constant minus this for every glyph
 		const float score = covered.squaredLength() / (float)coveredArea + rest.squaredLength() / (float)(cellArea - coveredArea);
-		if (!closest || score > highestScore)
+		if (!closest || score > highestScore + leastGain)
 		{
 			closest = &glyph;
 			highestScore = score;
@@ -364,25 +366,32 @@ ImageGlyphs imageGlyphsForTerminal()
 	return ImageGlyphs::AllBlocks;
 }
 
-ImageCells imageCells(const QImage& image, const int maxColumns, const int maxRows, const QRgb background, const ImageGlyphs glyphs)
+ImageFit fitImage(const QSize imageSize, const int maxColumns, const int maxRows) noexcept
 {
-	if (image.isNull() || maxColumns <= 0 || maxRows <= 0)
+	if (imageSize.isEmpty() || maxColumns <= 0 || maxRows <= 0)
 		return {};
 
-	const double scale = std::min({ 1.0, (double)maxColumns / image.width(), (double)(maxRows * 2) / image.height() });
-	const int columns = std::max((int)std::lround(image.width() * scale), 1), halfRows = std::max((int)std::lround(image.height() * scale), 1);
+	const double scale = std::min({ 1.0, (double)maxColumns / imageSize.width(), (double)(maxRows * 2) / imageSize.height() });
+	return { std::max((int)std::lround(imageSize.width() * scale), 1), std::max((int)std::lround(imageSize.height() * scale), 1), scale < 1.0 };
+}
 
-	const QSize sampleCount{ columns * cellSide, halfRows * (cellSide / 2) };
+ImageCells imageCells(const QImage& image, const int maxColumns, const int maxRows, const QRgb background, const ImageGlyphs glyphs)
+{
+	const ImageFit fit = fitImage(image.size(), maxColumns, maxRows);
+	if (fit.columns == 0)
+		return {};
+
+	const QSize sampleCount{ fit.columns * cellSide, fit.halfRows * (cellSide / 2) };
 	// Never enlarged: Qt's smooth enlarging would blur the pixels of a small image into each other
 	const QImage shrunk = scaledInSrgb(image, image.size().boundedTo(sampleCount));
 	if (shrunk.isNull())
 		return {};
 
 	std::vector<QRgb> pixels = pixelsOver(background, shrunk);
-	if (scale < 1.0)
-		sharpen(pixels, shrunk.size(), columns, halfRows);
+	if (fit.shrunk)
+		sharpen(pixels, shrunk.size(), fit.columns, fit.halfRows);
 
-	ImageCells result{ .columns = columns, .rows = (halfRows + 1) / 2, .cells = {} };
+	ImageCells result{ .columns = fit.columns, .rows = fit.rows(), .cells = {} };
 	result.cells.reserve((size_t)result.columns * (size_t)result.rows);
 	const ImageSampler sampler{ pixels, shrunk.size(), sampleCount, background };
 	const std::span<const BlockGlyph> usableGlyphs = std::span{ blockGlyphs }.first(glyphs == ImageGlyphs::Halves ? halfGlyphCount : std::size(blockGlyphs));

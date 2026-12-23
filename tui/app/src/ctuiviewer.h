@@ -6,15 +6,17 @@
 #define Uses_TWindow
 DISABLE_COMPILER_WARNINGS
 #include <tvision/tv.h>
-#include <QByteArray>
 #include <QString>
 RESTORE_COMPILER_WARNINGS
+
+#include <optional>
 
 class CTuiImageContent;
 class CTuiViewerContent;
 class CTuiViewerStatusLine;
 class TScrollBar;
 enum class Panel;
+struct RasterImage;
 struct SearchSpec;
 
 // The viewer's help context: the hint row and the key bar show the viewer's keys while it is open
@@ -33,11 +35,13 @@ inline constexpr int viewAsCount = (int)ViewAs::Image + 1;
 	return (ushort)(cmFirstViewAs + (ushort)viewAs);
 }
 
-// Draws the images that show, over their glyphs, on a terminal with Sixel. Does nothing on another.
+// Shows the images made in the background, and draws those in Sixel.
 // Must be called on every pass of the event loop, modal ones included: it also notices when something covers an image.
-void drawDueSixelImages();
+void updateImageViews();
 // Must be called after the terminal's screen was cleared: Turbo Vision redraws only the text
 void redrawSixelImages();
+// Must be called before the application ends. Waits for an image being read.
+void stopLoadingImages();
 
 // Shows the file over the panels and the menu bar until Esc closes it. A file that cannot be read gets a message instead.
 void viewFile(const QString& filePath);
@@ -50,10 +54,9 @@ public:
 	CTuiFileView(const TRect& bounds, TScrollBar* verticalScrollBar);
 
 	// As an image when it has an image type's extension and decodes as an image, else as text in the encoding detected, from the start.
-	// data: the file's bytes, or the first part of them; the image is read from the file. note: about data, for the status row unless the image shows; empty for none.
-	void showFile(const QString& filePath, QByteArray data, QString note = {});
-	// No content, and the message in the status row
-	void showError(QString message);
+	// An image is read in the background: until it shows, the last file's contents stay.
+	// maxBytes: how much of a file to show as text or bytes; an image is read whole.
+	void showFile(const QString& filePath, std::optional<qint64> maxBytes = {});
 	// Says so when the file is not text in that encoding, or not an image. Image decodes the file whatever its extension.
 	void showAs(ViewAs viewAs);
 	// True, with a message in the status row, while the image shows: text commands do not apply to it
@@ -63,8 +66,16 @@ public:
 
 private:
 	[[nodiscard]] bool imageShown() const;
-	// Gives _imageContent the file's image, if any. Returns the format that recognized the content; empty when none did.
-	QByteArray readImage(const QString& filePath);
+	// The screen shows the last file, or nothing yet, until the image has been read
+	[[nodiscard]] bool waitingForImage() const;
+	// Gives _content the file's bytes. Returns the error, empty on success. Throws std::bad_alloc if they do not fit into memory.
+	[[nodiscard]] QString loadBytes();
+	// The same for an image's file. Returns also a lack of memory as the error.
+	[[nodiscard]] QString loadBytesOfImage();
+	void readImage();
+	void onImageRead(const RasterImage& read);
+	// Empties the view, leaving the message for the status row
+	void showError(QString message);
 	void showImageContent(bool image);
 	void updateStatusLine();
 
@@ -73,12 +84,15 @@ private:
 	CTuiImageContent* _imageContent; // Owned by this group; hidden unless the image shows
 	CTuiViewerStatusLine* _statusLine; // Owned by this group
 	TScrollBar* const _verticalScrollBar; // Hidden while the image shows
-	QByteArray _pendingTextData; // The bytes _content receives when the view first switches from the image to text
-	QString _imageDescription; // Format and size, for the status row; empty without an image
-	QString _imageError; // Why the file has no image to show
-	QString _unreadImagePath; // A file without an image type's extension, decoded only when Image is chosen
+	QString _filePath;
+	std::optional<qint64> _maxBytes;
+	bool _bytesLoaded = false; // _content has the file's bytes, not the last file's
+	enum class ImageState { NotRead, BeingRead, Read, Unreadable } _imageState = ImageState::NotRead;
+	bool _showImageOnceRead = false; // Unless another view was chosen meanwhile
+	QString _imageDescription; // Format and size, for the status row
+	QString _imageError; // Why the file has no image to show, or nothing at all
 	QString _message; // The last command's outcome
-	bool _unreadable = false; // showError() emptied the view: the status row shows only its message
+	bool _unreadable = false; // showError() emptied the view: the status row shows only _imageError
 };
 
 // Quick view reads at most this much of a file for its text and bytes; an image is read whole

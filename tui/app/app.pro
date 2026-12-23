@@ -33,6 +33,7 @@ SOURCES += \
 	src/ctuisettingsdialog.cpp \
 	src/ctuiviewer.cpp \
 	src/imagecells.cpp \
+	src/imageloader.cpp \
 	src/rasterimage.cpp \
 	src/sixelimage.cpp \
 	src/terminalgraphics.cpp
@@ -54,6 +55,7 @@ HEADERS += \
 	src/ctuiusermessage.h \
 	src/ctuiviewer.h \
 	src/imagecells.h \
+	src/imageloader.h \
 	src/rasterimage.h \
 	src/sixelimage.h \
 	src/terminalgraphics.h

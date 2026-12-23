@@ -289,7 +289,7 @@ struct Palette
 // The palette index of each pixel, row by row. Spreads each pixel's error over its neighbours (Floyd-Steinberg, in alternating directions).
 // Leaves out the rounding to percent: too small to see, it would add up over a flat area into dots of another colour.
 // The flat colours are the palette's first: their pixels get exactly them.
-[[nodiscard]] std::vector<uint8_t> ditheredIndices(const std::span<const QRgb> picture, const int width, const Palette& palette, const std::span<const FlatColor> flatColors)
+[[nodiscard]] std::vector<uint8_t> ditheredIndices(const std::span<const QRgb> picture, const int width, const Palette& palette, const std::span<const FlatColor> flatColors, const std::atomic<bool>& cancelled)
 {
 	std::vector<uint8_t> indices(picture.size());
 
@@ -317,7 +317,7 @@ struct Palette
 	const auto flatIndexOf = [&](const QRgb pixel) { return (size_t)(std::ranges::find(flatColors, pixel, &FlatColor::color) - flatColors.begin()); };
 	size_t flatIndex = flatIndexOf(lastPixel); // Of lastPixel; flatColors.size() for none
 	int step = 1;
-	for (size_t lineStart = 0; lineStart < picture.size(); lineStart += (size_t)width, step = -step)
+	for (size_t lineStart = 0; lineStart < picture.size() && !cancelled; lineStart += (size_t)width, step = -step)
 	{
 		for (int i = 0, x = step > 0 ? 0 : width - 1; i < width; ++i, x += step)
 		{
@@ -366,16 +366,16 @@ void appendRun(QByteArray& output, const uint8_t sixel, const int length)
 
 } // namespace
 
-QByteArray sixelImage(const QImage& image, const QSize size, const QRgb background)
+QByteArray sixelImage(const QImage& image, const QSize size, const QRgb background, const std::atomic<bool>& cancelled)
 {
 	const std::vector<QRgb> picture = pictureOf(image, size, background);
-	if (picture.empty())
+	if (picture.empty() || cancelled)
 		return {};
 
 	const int width = size.width(), height = size.height();
 	const std::vector<FlatColor> flats = flatColors(picture);
 	const Palette palette = choosePalette(picture, flats);
-	const std::vector<uint8_t> indices = ditheredIndices(picture, width, palette, flats);
+	const std::vector<uint8_t> indices = ditheredIndices(picture, width, palette, flats, cancelled);
 
 	QByteArray output;
 	output.reserve((qsizetype)width * height * 3 / 2);
@@ -400,6 +400,8 @@ QByteArray sixelImage(const QImage& image, const QSize size, const QRgb backgrou
 		row.sixels.resize((size_t)width, 0);
 	for (int top = 0; top < height; top += bandHeight)
 	{
+		if (cancelled)
+			return {};
 		for (int y = top; y < std::min(top + bandHeight, height); ++y)
 		{
 			const uint8_t* const line = &indices[(size_t)y * (size_t)width];

@@ -3,8 +3,8 @@
 #include "ctuipalette.h"
 #include "ctuipanel.h"
 #include "imagecells.h"
+#include "imageloader.h"
 #include "rasterimage.h"
-#include "sixelimage.h"
 #include "terminalgraphics.h"
 
 #include "filesystemhelperfunctions.h"
@@ -53,6 +53,7 @@ RESTORE_COMPILER_WARNINGS
 #include <limits>
 #include <new>
 #include <optional>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -806,20 +807,16 @@ void CTuiViewerContent::drawHexRow(TDrawBuffer& line, const qsizetype row, const
 	}
 }
 
-[[nodiscard]] static TColorAttr attributeOf(const ImageCell& cell) noexcept
-{
-	return { TColorRGB{ cell.foreground }, TColorRGB{ cell.background } };
-}
-
-[[nodiscard]] static QByteArray moveCursorTo(const TPoint position)
-{
-	return "\x1B[" + QByteArray::number(position.y + 1) + ';' + QByteArray::number(position.x + 1) + 'H';
-}
-
 class CTuiImageContent;
 static std::vector<CTuiImageContent*> imageViews; // Every one that exists
 
-// The image centred, shrunk to fit, never enlarged. Drawn in glyphs, and over them in Sixel where the terminal has it.
+[[nodiscard]] static CImageLoader& imageLoader()
+{
+	static CImageLoader loader;
+	return loader;
+}
+
+// The image centred, shrunk to fit, never enlarged. Its picture is made in the background: until then, the last one stays.
 class CTuiImageContent final : public TView
 {
 public:
@@ -829,122 +826,146 @@ public:
 		imageViews.push_back(this);
 	}
 
-	~CTuiImageContent() override { std::erase(imageViews, this); }
-
-	void setImage(QImage image)
+	~CTuiImageContent() override
 	{
-		_image = std::move(image);
-		_cellsSize = { -1, -1 };
-		drawView();
+		imageLoader().cancel(this);
+		std::erase(imageViews, this);
 	}
 
-	[[nodiscard]] bool hasImage() const noexcept { return !_image.isNull(); }
+	// The image was read, or could not be
+	std::function<void(const RasterImage&)> onRead;
 
+	void read(const QString& path) { _pathToRead = path; }
+	void clear();
 	void draw() override;
 
-	void drawSixelWhenDue();
+	// Asks for the picture the view needs, takes it once it is made, and draws it in Sixel when due
+	void update();
 	void redrawSixel() noexcept { _shownAt.reset(); }
 
 private:
-	[[nodiscard]] TPoint cellsOffset() const noexcept { return { (size.x - _cells.columns) / 2, (size.y - _cells.rows) / 2 }; }
-	// Where the cells are on the screen. Nullopt unless the screen shows all of them.
-	[[nodiscard]] std::optional<TPoint> cellsOnScreen();
-	// The cells as a terminal takes them, with their top left corner at the position
-	[[nodiscard]] QByteArray cellsAsText(TPoint topLeft) const;
+	// Requires the view to be in the application: the background colour comes through the views that own it
+	[[nodiscard]] ImagePlace place();
+	void requestPicture(CImageLoader::Request request);
+	void drawSixelWhenDue();
+	// Where the picture is on the screen. Nullopt unless the screen shows all of its cells.
+	[[nodiscard]] std::optional<TPoint> pictureOnScreen();
+	[[nodiscard]] TPoint pictureOffset() const noexcept { return { (size.x - _picture.cells.columns) / 2, (size.y - _picture.cells.rows) / 2 }; }
+	// Of the blank cells under a Sixel image. Their unseen text colour marks them as this view's:
+	// that tells when something covers them, and makes Turbo Vision write the cells of another view or of the area around, which erases the image there.
+	[[nodiscard]] TColorAttr sixelCellAttribute() const noexcept { return { _sixelMark, TColorRGB{ _pictureBackground } }; }
 
 private:
 	const ImageGlyphs _glyphs = imageGlyphsForTerminal();
-	QImage _image;
-	ImageCells _cells; // _image in a view of _cellsSize, on _cellsBackground
-	TPoint _cellsSize{ -1, -1 };
-	QRgb _cellsBackground = 0;
+	const TColorRGB _sixelMark{ (uint32_t)imageViews.size() + 1 }; // At most two views exist: quick view's and the viewer's over it
+	QString _pathToRead; // Until it is requested
+	bool _reading = false;
+	QImage _image; // The last one read
+	ImagePlace _requestedPlace;
+	ImagePicture _picture;
+	QRgb _pictureBackground = 0;
 
-	QByteArray _sixel; // _image in the place of _cells. Empty until it is first drawn.
-	bool _drawnOverCells = false; // Since the screen last came to show the cells
-	std::optional<TPoint> _shownAt; // cellsOnScreen() of the last pass
+	bool _sixelDrawn = false; // Since the screen last came to show the cells
+	std::optional<TPoint> _shownAt; // pictureOnScreen() of the last pass
 	QElapsedTimer _shownSince; // When _shownAt last changed
 };
 
-std::optional<TPoint> CTuiImageContent::cellsOnScreen()
+void CTuiImageContent::clear()
 {
-	if (!getState(sfVisible) || _cellsSize != size || _cells.cells.empty())
-		return std::nullopt;
+	imageLoader().cancel(this);
+	_pathToRead.clear();
+	_reading = false;
+	_image = {};
+	_picture = {};
+	drawView();
+}
 
-	const TPoint topLeft = makeGlobal(cellsOffset());
-	if (topLeft.x < 0 || topLeft.y < 0 || topLeft.x + _cells.columns > TScreen::screenWidth || topLeft.y + _cells.rows > TScreen::screenHeight)
-		return std::nullopt;
+ImagePlace CTuiImageContent::place()
+{
+	const TColorAttr background = mapColor(ppFileListRow);
+	assert_r(background.getBackground().isRGB()); // The themes define the panel's colours in RGB
+	const TColorRGB rgb = background.getBackground().asRGB();
+	return { size.x, size.y, qRgb(rgb.getRed(), rgb.getGreen(), rgb.getBlue()), _glyphs, terminalGraphics().sixel ? terminalGraphics().cellSize : QSize{} };
+}
 
-	for (int row = 0; row < _cells.rows; ++row)
+void CTuiImageContent::requestPicture(CImageLoader::Request request)
+{
+	_requestedPlace = request.place;
+	imageLoader().request(this, std::move(request));
+}
+
+void CTuiImageContent::update()
+{
+	if (!_pathToRead.isEmpty())
 	{
-		const TScreenCell* const shownRow = TScreen::screenBuffer + (topLeft.y + row) * TScreen::screenWidth + topLeft.x;
-		for (int column = 0; column < _cells.columns; ++column)
+		_reading = true;
+		requestPicture({ .path = std::exchange(_pathToRead, {}), .image = {}, .place = place() });
+	}
+	else if (!_reading && !_image.isNull() && place() != _requestedPlace)
+		requestPicture({ .path = {}, .image = _image, .place = place() });
+
+	if (std::optional<CImageLoader::Result> result = imageLoader().takeResult(this))
+	{
+		_picture = std::move(result->picture);
+		_pictureBackground = _requestedPlace.background;
+		_shownAt.reset();
+		if (result->file)
 		{
-			const ImageCell& cell = _cells.cells[(size_t)row * (size_t)_cells.columns + (size_t)column];
-			if (shownRow[column].attribute != attributeOf(cell) || shownRow[column].character.getText() != TStringView{ cell.glyph })
-				return std::nullopt;
+			_reading = false;
+			_image = result->file->image;
+			onRead(*result->file);
 		}
+		drawView();
+	}
+	drawSixelWhenDue();
+}
+
+std::optional<TPoint> CTuiImageContent::pictureOnScreen()
+{
+	const TPoint topLeft = makeGlobal(pictureOffset());
+	const int columns = _picture.cells.columns, rows = _picture.cells.rows;
+	if (!getState(sfVisible) || topLeft.x < 0 || topLeft.y < 0 || topLeft.x + columns > TScreen::screenWidth || topLeft.y + rows > TScreen::screenHeight)
+		return std::nullopt;
+
+	for (int row = 0; row < rows; ++row)
+	{
+		const std::span shownCells{ TScreen::screenBuffer + (topLeft.y + row) * TScreen::screenWidth + topLeft.x, (size_t)columns };
+		if (!std::ranges::all_of(shownCells, [mark = sixelCellAttribute()](const TScreenCell& cell) { return cell.attribute == mark; }))
+			return std::nullopt;
 	}
 	return topLeft;
 }
 
-QByteArray CTuiImageContent::cellsAsText(const TPoint topLeft) const
-{
-	const auto channels = [](const QRgb color) { return QByteArray::number(qRed(color)) + ';' + QByteArray::number(qGreen(color)) + ';' + QByteArray::number(qBlue(color)); };
-	QByteArray text;
-	for (int row = 0; row < _cells.rows; ++row)
-	{
-		text += moveCursorTo({ topLeft.x, topLeft.y + row });
-		for (int column = 0; column < _cells.columns; ++column)
-		{
-			const ImageCell& cell = _cells.cells[(size_t)row * (size_t)_cells.columns + (size_t)column];
-			text += "\x1B[38;2;" + channels(cell.foreground) + ";48;2;" + channels(cell.background) + 'm' + cell.glyph;
-		}
-	}
-	return text;
-}
-
 void CTuiImageContent::drawSixelWhenDue()
 {
-	if (const std::optional<TPoint> shownAt = cellsOnScreen(); !shownAt || shownAt != _shownAt)
+	if (_picture.sixel.isEmpty())
+		return;
+
+	if (const std::optional<TPoint> shownAt = pictureOnScreen(); !shownAt || shownAt != _shownAt)
 	{
-		// Whatever covered the cells was written over the Sixel image
-		_drawnOverCells = false;
+		// Whatever covered the cells was written over the image
+		_sixelDrawn = false;
 		_shownAt = shownAt;
 		_shownSince.start();
 		return;
 	}
 
-	// Long enough to skip the images the cursor only passes in quick view
-	static constexpr qint64 delayMs = 150;
-	if (_drawnOverCells || _shownSince.elapsed() < delayMs)
+	// Turbo Vision's own output must reach the terminal first: it would erase the image. Turbo Vision delays it by up to a frame.
+	static const int maxFps = qEnvironmentVariableIntValue("TVISION_MAX_FPS");
+	static const qint64 delayMs = 1000 / (maxFps > 0 ? maxFps : 60) + 10;
+	if (_sixelDrawn || _shownSince.elapsed() < delayMs)
 		return;
 
-	_drawnOverCells = true;
+	_sixelDrawn = true;
 #ifndef _WIN32
-	QByteArray output;
-	// The glyphs show every pixel of an image that was not shrunk.
-	// Written once more: Turbo Vision skips a cell equal to the previous image's, where that image's Sixel pixels remain.
-	if (_cells.columns >= _image.width() && _cells.rows * 2 >= _image.height())
-		output = cellsAsText(*_shownAt);
-	else
-	{
-		const QSize cellSize = terminalGraphics().cellSize;
-		if (_sixel.isEmpty())
-			_sixel = sixelImage(_image, { _cells.columns * cellSize.width(), _cells.rows * cellSize.height() }, _cellsBackground);
-		output = moveCursorTo(*_shownAt) + _sixel;
-	}
-
-	// Turbo Vision's own output must reach the terminal first: it would erase what is drawn here
 	TScreen::flushScreen();
-	writeToTerminal("\x1B" "7" + output + "\x1B" "8"); // Saves and restores the cursor and the text colours
+	const QByteArray moveCursor = "\x1B[" + QByteArray::number(_shownAt->y + 1) + ';' + QByteArray::number(_shownAt->x + 1) + 'H';
+	writeToTerminal("\x1B" "7" + moveCursor + _picture.sixel + "\x1B" "8"); // Between saving and restoring the cursor
 #endif
 }
 
-void drawDueSixelImages()
+void updateImageViews()
 {
-	if (!terminalGraphics().sixel)
-		return;
-
 	// Turbo Vision clears the screen when its size changes
 	static TPoint lastScreenSize{ -1, -1 };
 	if (const TPoint screenSize{ TScreen::screenWidth, TScreen::screenHeight }; screenSize != lastScreenSize)
@@ -953,7 +974,7 @@ void drawDueSixelImages()
 		redrawSixelImages();
 	}
 	for (CTuiImageContent* const view : imageViews)
-		view->drawSixelWhenDue();
+		view->update();
 }
 
 void redrawSixelImages()
@@ -962,32 +983,29 @@ void redrawSixelImages()
 		view->redrawSixel();
 }
 
+void stopLoadingImages()
+{
+	imageLoader().stop();
+}
+
 void CTuiImageContent::draw()
 {
 	const TColorAttr background = mapColor(ppFileListRow);
-	assert_r(background.getBackground().isRGB()); // The themes define the panel's colours in RGB
-	const TColorRGB backgroundRgb = background.getBackground().asRGB();
-	const QRgb imageBackground = qRgb(backgroundRgb.getRed(), backgroundRgb.getGreen(), backgroundRgb.getBlue());
-	if (_cellsSize != size || _cellsBackground != imageBackground)
-	{
-		_cells = imageCells(_image, size.x, size.y, imageBackground, _glyphs);
-		_cellsSize = size;
-		_cellsBackground = imageBackground;
-		_sixel.clear();
-		_shownAt.reset();
-	}
-
-	const TPoint offset = cellsOffset();
+	const ImageCells& cells = _picture.cells;
+	const bool fits = cells.columns <= size.x && cells.rows <= size.y; // Not until the next picture, after the view got smaller
+	const TPoint offset = pictureOffset();
 	for (int y = 0; y < size.y; ++y)
 	{
 		TDrawBuffer line;
 		line.moveChar(0, ' ', background, (ushort)size.x);
-		if (const int row = y - offset.y; row >= 0 && row < _cells.rows)
+		if (const int row = y - offset.y; fits && row >= 0 && row < cells.rows)
 		{
-			for (int column = 0; column < _cells.columns; ++column)
+			if (!_picture.sixel.isEmpty())
+				line.moveChar((ushort)offset.x, ' ', sixelCellAttribute(), (ushort)cells.columns);
+			else for (int column = 0; column < cells.columns; ++column)
 			{
-				const ImageCell& cell = _cells.cells[(size_t)row * (size_t)_cells.columns + (size_t)column];
-				line.moveStr((ushort)(offset.x + column), cell.glyph, attributeOf(cell));
+				const ImageCell& cell = cells.cells[(size_t)row * (size_t)cells.columns + (size_t)column];
+				line.moveStr((ushort)(offset.x + column), cell.glyph, TColorAttr{ TColorRGB{ cell.foreground }, TColorRGB{ cell.background } });
 			}
 		}
 		writeLine(0, (short)y, (short)size.x, 1, line);
@@ -1035,6 +1053,7 @@ CTuiFileView::CTuiFileView(const TRect& bounds, TScrollBar* verticalScrollBar) :
 	_statusLine = new CTuiViewerStatusLine({ 0, size.y - 1, size.x, size.y });
 	insert(_statusLine);
 	_imageContent = new CTuiImageContent({ 0, 0, size.x, size.y - 1 });
+	_imageContent->onRead = [this](const RasterImage& read) { onImageRead(read); };
 	insert(_imageContent);
 	_imageContent->hide();
 	_content = new CTuiViewerContent({ 0, 0, size.x, size.y - 1 }, verticalScrollBar);
@@ -1043,89 +1062,133 @@ CTuiFileView::CTuiFileView(const TRect& bounds, TScrollBar* verticalScrollBar) :
 	_content->select();
 }
 
-void CTuiFileView::showFile(const QString& filePath, QByteArray data, QString note)
+void CTuiFileView::showFile(const QString& filePath, const std::optional<qint64> maxBytes)
 {
-	_unreadable = false;
+	const bool firstFile = _filePath.isEmpty();
+	_filePath = filePath;
+	_maxBytes = maxBytes;
+	_bytesLoaded = _unreadable = false;
+	_message.clear();
+	_imageError.clear();
 
 	// Content alone misleads: Qt's PBM reader claims a text starting with "P1", and its TGA reader may claim a binary file
-	QByteArray imageFormat;
 	if (hasQtReadableImageExtension(filePath))
 	{
-		_unreadImagePath.clear();
-		imageFormat = readImage(filePath);
+		readImage();
+		if (firstFile)
+			showImageContent(true);
 	}
 	else
 	{
-		_unreadImagePath = filePath;
-		_imageDescription.clear();
-		_imageContent->setImage({});
+		_imageState = ImageState::NotRead;
+		_imageContent->clear();
+		if (QString error = loadBytes(); !error.isEmpty())
+			showError(std::move(error));
+		showImageContent(false);
 	}
-
-	const bool isImage = _imageContent->hasImage();
-	if (isImage)
-	{
-		// The note is about the bytes: the image is read whole
-		_message.clear();
-		_pendingTextData = std::move(data);
-		_content->showFile({});
-	}
-	else
-	{
-		_message = std::move(note);
-		_pendingTextData.clear();
-		_content->showFile(std::move(data));
-		if (!imageFormat.isEmpty())
-		{
-			if (!_message.isEmpty())
-				_message += QStringLiteral("  ");
-			_message += QStringLiteral("Not shown as an image: ") + _imageError;
-		}
-	}
-	showImageContent(isImage);
 	updateStatusLine();
 }
 
-QByteArray CTuiFileView::readImage(const QString& filePath)
+QString CTuiFileView::loadBytes()
 {
-	RasterImage read = readRasterImage(filePath);
-	_imageDescription = read.image.isNull() ? QString{} : QStringLiteral("%1 · %2×%3").arg(QString::fromLatin1(read.format).toUpper()).arg(read.image.width()).arg(read.image.height());
-	_imageError = std::move(read.errorText);
-	_imageContent->setImage(std::move(read.image));
-	return read.format;
+	QFile file{ _filePath };
+	if (!file.open(QFile::ReadOnly))
+		return QStringLiteral("Cannot read the file: %1").arg(file.errorString());
+
+	_content->showFile(_maxBytes ? file.read(*_maxBytes) : file.readAll());
+	_bytesLoaded = true;
+	if (_maxBytes && !file.atEnd())
+		_message = QStringLiteral("First %1 MiB").arg(*_maxBytes / (1024 * 1024));
+	return {};
+}
+
+QString CTuiFileView::loadBytesOfImage()
+{
+	try
+	{
+		return loadBytes();
+	}
+	catch (const std::bad_alloc&)
+	{
+		_content->showFile({}); // May hold a part
+		return QStringLiteral("The file is too large to view.");
+	}
+}
+
+void CTuiFileView::readImage()
+{
+	_imageState = ImageState::BeingRead;
+	_showImageOnceRead = true;
+	_imageContent->read(_filePath);
+}
+
+void CTuiFileView::onImageRead(const RasterImage& read)
+{
+	const bool wasWaiting = waitingForImage();
+	if (!read.image.isNull())
+	{
+		_imageState = ImageState::Read;
+		_imageDescription = QStringLiteral("%1 · %2×%3").arg(QString::fromLatin1(read.format).toUpper()).arg(read.image.width()).arg(read.image.height());
+		if (!_bytesLoaded)
+			_content->showFile({}); // The last file's
+		if (_showImageOnceRead)
+		{
+			_message.clear();
+			showImageContent(true);
+		}
+	}
+	else
+	{
+		_imageState = ImageState::Unreadable;
+		_imageError = read.errorText;
+		if (wasWaiting)
+		{
+			_message.clear(); // About what was on the screen until now
+			if (QString error = _bytesLoaded ? QString{} : loadBytesOfImage(); !error.isEmpty())
+				showError(std::move(error));
+			else if (!read.format.isEmpty())
+				_message += (_message.isEmpty() ? QString{} : QStringLiteral("  ")) + QStringLiteral("Not shown as an image: ") + _imageError;
+			showImageContent(false);
+		}
+		else if (_showImageOnceRead)
+			_message = _imageError;
+	}
+	updateStatusLine();
 }
 
 void CTuiFileView::showError(QString message)
 {
 	_unreadable = true;
-	_message = std::move(message);
-	_imageError = _message;
-	_unreadImagePath.clear();
-	_imageContent->setImage({});
-	_pendingTextData.clear();
+	_bytesLoaded = true; // None to load
+	_imageState = ImageState::Unreadable;
+	_imageError = std::move(message);
+	_imageContent->clear();
 	_content->showFile({});
-	showImageContent(false);
 }
 
 void CTuiFileView::showAs(const ViewAs viewAs)
 {
-	bool shown = false;
 	if (viewAs == ViewAs::Image)
 	{
-		if (!_unreadImagePath.isEmpty())
-			readImage(std::exchange(_unreadImagePath, {}));
-		shown = _imageContent->hasImage();
-		_message = shown ? QString{} : _imageError;
+		if (_imageState == ImageState::NotRead)
+			readImage();
+		_showImageOnceRead = true;
+		_message = _imageState == ImageState::BeingRead && !waitingForImage() ? QStringLiteral("Loading...") : _imageError;
+		if (_imageState == ImageState::Read)
+			showImageContent(true);
 	}
+	else if (const QString error = _bytesLoaded ? QString{} : loadBytesOfImage(); !error.isEmpty())
+		_message = error;
 	else
 	{
-		if (!_pendingTextData.isEmpty())
-			_content->showFile(std::exchange(_pendingTextData, {}));
-		shown = _content->showAs(viewAs);
+		const bool shown = _content->showAs(viewAs);
 		_message = shown ? QString{} : QStringLiteral("The file is not text in this encoding");
+		if (shown)
+		{
+			_showImageOnceRead = false;
+			showImageContent(false);
+		}
 	}
-
-	if (shown)
-		showImageContent(viewAs == ViewAs::Image);
 	updateStatusLine();
 }
 
@@ -1172,6 +1235,11 @@ bool CTuiFileView::imageShown() const
 	return _imageContent->getState(sfVisible);
 }
 
+bool CTuiFileView::waitingForImage() const
+{
+	return _imageState == ImageState::BeingRead && (imageShown() || !_bytesLoaded);
+}
+
 void CTuiFileView::showImageContent(const bool image)
 {
 	if (image)
@@ -1193,12 +1261,15 @@ void CTuiFileView::updateStatusLine()
 {
 	if (_unreadable)
 	{
-		_statusLine->setText(_message, {});
+		_statusLine->setText(_imageError, {});
 		return;
 	}
 
 	QString shownAs;
-	if (imageShown())
+	const bool waiting = waitingForImage();
+	if (waiting)
+		shownAs = QStringLiteral("Loading...");
+	else if (imageShown())
 		shownAs = _imageDescription;
 	else if (_content->viewAs() == ViewAs::Hex)
 		shownAs = QStringLiteral("Hex");
@@ -1212,7 +1283,7 @@ void CTuiFileView::updateStatusLine()
 		shownAs += QStringLiteral("  ");
 		shownAs += _message;
 	}
-	_statusLine->setText(shownAs, imageShown() ? QString{} : _content->positionText());
+	_statusLine->setText(shownAs, imageShown() || waiting ? QString{} : _content->positionText());
 }
 
 // Shows one file above the bottom rows until Esc. Its help context puts its keys on the hint row and the key bar.
@@ -1236,7 +1307,7 @@ public:
 		_fileView->select();
 	}
 
-	void showFile(const QString& filePath, QByteArray data) { _fileView->showFile(filePath, std::move(data)); }
+	void showFile(const QString& filePath) { _fileView->showFile(filePath); }
 
 	void handleEvent(TEvent& event) override
 	{
@@ -1341,17 +1412,7 @@ void CTuiQuickView::showFile(const QString& filePath)
 
 	_filePath = filePath;
 	setTitle(*this, QFileInfo{ filePath }.fileName()); // The folder is the active panel's
-
-	QFile file{ filePath };
-	if (!file.open(QFile::ReadOnly))
-	{
-		_fileView->showError(QStringLiteral("Cannot read the file: %1").arg(file.errorString()));
-		return;
-	}
-
-	QByteArray data = file.read(quickViewMaxBytes);
-	const bool cut = !file.atEnd();
-	_fileView->showFile(filePath, std::move(data), cut ? QStringLiteral("First %1 MiB").arg(quickViewMaxBytes / (1024 * 1024)) : QString{});
+	_fileView->showFile(filePath, quickViewMaxBytes);
 }
 
 void viewFile(const QString& filePath)
@@ -1362,6 +1423,7 @@ void viewFile(const QString& filePath)
 		showMessage(QStringLiteral("Failed to open the file"), toNativeSeparators(filePath) + u'\n' + file.errorString());
 		return;
 	}
+	file.close();
 
 	// Over the menu bar too: a modal view leaves its menus unresponsive
 	TRect bounds = TProgram::application->getExtent();
@@ -1369,7 +1431,7 @@ void viewFile(const QString& filePath)
 	auto* window = new CTuiViewerWindow(bounds, filePath);
 	try
 	{
-		window->showFile(filePath, file.readAll());
+		window->showFile(filePath);
 	}
 	catch (const std::bad_alloc&)
 	{

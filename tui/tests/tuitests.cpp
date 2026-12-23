@@ -14,8 +14,10 @@ DISABLE_COMPILER_WARNINGS
 #include <QFileInfo>
 #include <QImage>
 #include <QIODevice>
+#include <QPoint>
 #include <QProcess>
 #include <QProcessEnvironment>
+#include <QRect>
 #include <QRegularExpression>
 #include <QSettings>
 #include <QTemporaryDir>
@@ -2307,35 +2309,91 @@ TEST_CASE("Quick view shows an image; the next image when the cursor moves", "[t
 	requireText(*session, QString(30, QChar{ u'▀' }));
 }
 
+TEST_CASE("Quick view shows the last of the files that the cursor quickly moves over", "[tui]")
+{
+	const Sandbox sandbox;
+	for (int i = 1; i <= 5; ++i)
+		createImage(sandbox, QStringLiteral("image%1.png").arg(i), 1000 + i, 1000);
+	sandbox.createFile(QStringLiteral("work/notes.txt"), "plain text");
+	auto session = startFcterm(sandbox);
+	goTo(*session, sandbox.work({}), QStringLiteral("image1.png"));
+	moveCursorTo(*session, QStringLiteral("image1.png"));
+	session->send(Keys::ctrl('q'));
+	for (int i = 2; i <= 5; ++i)
+		session->send(Keys::Down);
+	requireScreen(*session, [](const CTerminalScreen& screen) { return panelStatus(screen, Side::Right).contains(QStringLiteral("PNG · 1005×1000")); }, QStringLiteral("the last image"));
+
+	// Over an image to a text
+	session->send(Keys::Up);
+	session->send(Keys::Down);
+	session->send(Keys::Down);
+	const auto textShown = [](const CTerminalScreen& screen) { return panelPart(screen.row(2), Side::Right).startsWith(QStringLiteral("plain text")); };
+	requireScreen(*session, textShown, QStringLiteral("the text"));
+	// Nothing on the screen tells when an image that is no longer wanted has been read
+	CHECK_FALSE(session->waitFor([&](const CTerminalScreen& screen) { return !textShown(screen); }, 500ms));
+}
+
+TEST_CASE("The viewer keeps showing an image whose file has gone; 6 says why there are no bytes", "[tui]")
+{
+	const Sandbox sandbox;
+	createImage(sandbox, QStringLiteral("picture.png"), 20, 10);
+	auto session = startFcterm(sandbox);
+	openInViewer(*session, sandbox, QStringLiteral("picture.png"));
+	requireViewerStatus(*session, QStringLiteral("PNG · 20×10"));
+
+	REQUIRE(QFile::remove(sandbox.work(QStringLiteral("picture.png"))));
+	session->send(QStringLiteral("6"));
+	requireViewerStatus(*session, QStringLiteral("Cannot read the file"));
+	CHECK(imageRowCount(session->screen(), 20) == 5);
+}
+
+TEST_CASE("The viewer stays with the bytes chosen while it reads the image; 7 shows the image", "[tui]")
+{
+	const Sandbox sandbox;
+	createImage(sandbox, QStringLiteral("large.png"), 4000, 3000);
+	auto session = startFcterm(sandbox);
+	goTo(*session, sandbox.work({}), QStringLiteral("large.png"));
+	moveCursorTo(*session, QStringLiteral("large.png"));
+	session->send(Keys::F3);
+	session->send(QStringLiteral("6"));
+	requireText(*session, QStringLiteral("00000000  89 50 4E 47"));
+	// Nothing on the screen tells when the image has been read
+	CHECK_FALSE(session->waitFor([](const CTerminalScreen& screen) { return !screen.contains(QStringLiteral("00000000  89 50 4E 47")); }, 1s));
+
+	session->send(QStringLiteral("7"));
+	requireViewerStatus(*session, QStringLiteral("PNG · 4000×3000"));
+	CHECK(imageRowCount(session->screen(), 67) == 25);
+}
+
 #ifndef _WIN32
-// Waits for the image and checks that it fills the run of `columns` half-block cells that starts at its corner
-static void requireSixelOverGlyphs(CTerminalSession& session, const size_t imageIndex, const int columns, const int rows)
+// Waits for the image and checks that it covers these cells
+static void requireSixelImage(CTerminalSession& session, const size_t imageIndex, const QRect& cells)
 {
 	requireScreen(session, [imageIndex](const CTerminalScreen& screen) { return screen.sixelImages().size() > imageIndex; }, QStringLiteral("Sixel image %1").arg(imageIndex + 1));
 	const CTerminalScreen::SixelImage& image = session.screen().sixelImages()[imageIndex];
-	CHECK(image.data.contains(QStringLiteral("\"1;1;%1;%2#").arg(columns * CTerminalScreen::sixelCellWidth).arg(rows * CTerminalScreen::sixelCellHeight)));
-	const QString glyphs(columns, QChar{ u'▀' });
-	for (int row = image.row; row < image.row + rows; ++row)
-		CHECK(session.screen().row(row).mid(image.column, columns) == glyphs);
-	CHECK_FALSE(session.screen().row(image.row - 1).contains(glyphs));
-	CHECK_FALSE(session.screen().row(image.row + rows).contains(glyphs));
+	CHECK(QPoint{ image.column, image.row } == cells.topLeft());
+	CHECK(image.data.contains(QStringLiteral("\"1;1;%1;%2#").arg(cells.width() * CTerminalScreen::sixelCellWidth).arg(cells.height() * CTerminalScreen::sixelCellHeight)));
+	CHECK_FALSE(session.screen().contains(u"▀"));
 }
 
-TEST_CASE("On a terminal with Sixel the viewer draws a shrunk image in Sixel over its glyphs; again after the bytes covered it", "[tui]")
+// A 392x100 image in the viewer, and a square one in quick view
+constexpr QRect wideInViewer{ 1, 7, 98, 13 }, squareInViewer{ 25, 1, 50, 25 }, squareInQuickView{ panelWidth + 1, 2, 48, 24 };
+
+TEST_CASE("On a terminal with Sixel the viewer draws a shrunk image in Sixel; again after the bytes covered it", "[tui]")
 {
 	const Sandbox sandbox;
 	createImage(sandbox, QStringLiteral("wide.png"), 392, 100);
 	auto session = startFcterm(sandbox, { .sixel = true });
 	openInViewer(*session, sandbox, QStringLiteral("wide.png"));
-	requireSixelOverGlyphs(*session, 0, 98, 13);
+	requireSixelImage(*session, 0, wideInViewer);
 
 	session->send(QStringLiteral("6"));
 	requireText(*session, QStringLiteral("00000000  89 50 4E 47"));
 	session->send(QStringLiteral("7"));
-	requireSixelOverGlyphs(*session, 1, 98, 13);
+	requireSixelImage(*session, 1, wideInViewer);
 }
 
-TEST_CASE("On a terminal with Sixel quick view draws the image again once a menu no longer covers it", "[tui]")
+TEST_CASE("On a terminal with Sixel quick view draws the image again once a menu or the viewer no longer covers it", "[tui]")
 {
 	const Sandbox sandbox;
 	createImage(sandbox, QStringLiteral("square.png"), 400, 400);
@@ -2343,18 +2401,21 @@ TEST_CASE("On a terminal with Sixel quick view draws the image again once a menu
 	goTo(*session, sandbox.work({}), QStringLiteral("square.png"));
 	moveCursorTo(*session, QStringLiteral("square.png"));
 	session->send(Keys::ctrl('q'));
-	requireSixelOverGlyphs(*session, 0, 48, 24);
+	requireSixelImage(*session, 0, squareInQuickView);
 
 	session->send(Keys::alt('o')); // Tools, the last menu: it reaches over the right side
-	const int topRow = session->screen().sixelImages()[0].row;
-	const QString glyphs(48, QChar{ u'▀' });
-	requireScreen(*session, [&](const CTerminalScreen& screen) { return !screen.row(topRow + 1).contains(glyphs); }, QStringLiteral("the menu over the image"));
+	requireText(*session, QStringLiteral("Compare files by contents"));
 	CHECK(session->screen().sixelImages().size() == 1);
 	session->send(Keys::Escape);
-	requireSixelOverGlyphs(*session, 1, 48, 24);
+	requireSixelImage(*session, 1, squareInQuickView);
+
+	session->send(Keys::F3);
+	requireSixelImage(*session, 2, squareInViewer);
+	closeViewer(*session);
+	requireSixelImage(*session, 3, squareInQuickView);
 }
 
-TEST_CASE("On a terminal with Sixel an image that is not shrunk stays in glyphs", "[tui]")
+TEST_CASE("On a terminal with Sixel an image that is not shrunk is drawn in glyphs", "[tui]")
 {
 	const Sandbox sandbox;
 	createImage(sandbox, QStringLiteral("a_small.png"), 20, 10);
@@ -2362,12 +2423,13 @@ TEST_CASE("On a terminal with Sixel an image that is not shrunk stays in glyphs"
 	auto session = startFcterm(sandbox, { .sixel = true });
 	openInViewer(*session, sandbox, QStringLiteral("a_small.png"));
 	requireViewerStatus(*session, QStringLiteral("PNG · 20×10"));
-	// An image goes out some time after its glyphs, with no sign on the screen that this one does not
-	CHECK_FALSE(session->waitFor([](const CTerminalScreen& screen) { return !screen.sixelImages().empty(); }, 1s));
+	CHECK(imageRowCount(session->screen(), 20) == 5);
+	// Nothing on the screen tells that no Sixel image follows
+	CHECK_FALSE(session->waitFor([](const CTerminalScreen& screen) { return !screen.sixelImages().empty(); }, 500ms));
 	closeViewer(*session);
 
 	openInViewer(*session, sandbox, QStringLiteral("b_wide.png"));
-	requireSixelOverGlyphs(*session, 0, 98, 13);
+	requireSixelImage(*session, 0, wideInViewer);
 }
 #endif
 
