@@ -331,6 +331,8 @@ Most of the features above work there too; this section covers only what is spec
 
 - **Starting it**:
   - `fcterm [folder]` opens the folder in the left panel.
+  - On Linux and macOS, Help > Install 'fcterm' Command (Tools in the terminal UI) makes `fcterm` available in every
+    terminal, as a link in `~/.local/bin` or `/usr/local/bin`.
   - On Linux and macOS, `--tui` makes File Commander start the terminal UI instead. It also switches automatically on
     Linux without a display and on macOS over SSH.
   - `--settings-dir <folder>` keeps the settings in an INI file in that folder.

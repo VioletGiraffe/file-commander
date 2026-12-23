@@ -300,6 +300,7 @@
     </property>
     <addaction name="action_Check_for_updates"/>
     <addaction name="separator"/>
+    <addaction name="actionInstall_fcterm_command"/>
     <addaction name="action_Report_a_bug"/>
     <addaction name="actionAbout"/>
    </widget>
@@ -482,6 +483,11 @@
   <action name="action_Check_for_updates">
    <property name="text">
     <string>&amp;Check for Updates...</string>
+   </property>
+  </action>
+  <action name="actionInstall_fcterm_command">
+   <property name="text">
+    <string>&amp;Install 'fcterm' Command...</string>
    </property>
   </action>
   <action name="actionOpen_Admin_console_here">

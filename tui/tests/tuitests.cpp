@@ -1471,6 +1471,21 @@ TEST_CASE("F10 and Alt+letter open the menus; their commands act on the focused 
 		QStringLiteral("every file selected"));
 }
 
+#if !defined _WIN32 && !defined __APPLE__ // On macOS the command goes to a folder outside the sandbox
+TEST_CASE("Tools > Install 'fcterm' command links fcterm in the home folder and names a folder missing from PATH", "[tui]")
+{
+	const Sandbox sandbox;
+	auto session = startFcterm(sandbox);
+
+	session->send(Keys::alt('o'));
+	requireText(*session, QStringLiteral("Install 'fcterm' command"));
+	session->send("i"sv);
+	requireText(*session, QStringLiteral("Link created"));
+	requireText(*session, QStringLiteral("is not on PATH"));
+	CHECK(QFileInfo{ sandbox.path(QStringLiteral("home/.local/bin/fcterm")) }.symLinkTarget() == QFileInfo{ fctermPath() }.canonicalFilePath());
+}
+#endif
+
 TEST_CASE("A colour theme chosen in View > Theme is marked there; in the next session too; Esc keeps the theme", "[tui]")
 {
 	const Sandbox sandbox;

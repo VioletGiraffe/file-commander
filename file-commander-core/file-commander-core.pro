@@ -86,6 +86,11 @@ win*{
 		src/wcx/cwcxpluginhost.cpp
 }
 
+mac*|linux*|freebsd {
+	HEADERS += src/shell/terminalcommand.h
+	SOURCES += src/shell/terminalcommand.cpp
+}
+
 mac*{
 	SOURCES += \
 		src/diskenumerator/cvolumeenumerator_impl_mac.cpp

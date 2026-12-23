@@ -165,3 +165,7 @@ dialog would take the event queued with `putEvent`. The module's README has the 
   without a display, macOS over SSH (`terminalUiRequested` in `qt-app/src/main.cpp`). Windows has no handover: a GUI
   program cannot run in the console it was started from. In the AppImage, `installer/linux/AppRun` makes the same
   choice first, since the GUI executable cannot start without the system's X11 and GL libraries.
+- The `fcterm` command (Linux, macOS): `installTerminalCommand` in the core picks the link's target and words the outcome,
+  for both front ends; cpputils' `system/commandlink.hpp` creates the link. From an AppImage the link leads to the AppImage
+  file, and `AppRun` starts `fcterm` when it was run under that name. Windows has no such command yet:
+  `fcterm.exe` shares its folder with the Qt DLLs, which must not go on PATH.

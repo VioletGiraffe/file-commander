@@ -205,7 +205,7 @@ jobs:
         export DEPLOY_PLATFORM_THEMES=1
         # Older updaters take the first .AppImage in GitHub's name-sorted asset list: the x86_64 name must sort first
         if [ "$arch" = x86_64 ]; then output=FileCommander.AppImage; else output=FileCommander.arm64.AppImage; fi
-        # The terminal UI too: AppRun starts it for --tui and where no display is set
+        # The terminal UI too: AppRun starts it for --tui, for the name fcterm and where no display is set
         ./linuxdeploy-$arch.AppImage --appdir AppDir --executable ./bin/release/FileCommander --executable ./bin/release/fcterm \
           --deploy-deps-only AppDir/usr/bin --custom-apprun ./installer/linux/AppRun \
           --desktop-file ./installer/linux/file_commander.desktop --icon-file ./qt-app/resources/file_commander.png --plugin qt
@@ -327,6 +327,10 @@ jobs:
         plugins=$(find bin/release -maxdepth 1 -name 'libplugin_*' -type f | wc -l | tr -d ' ')
         ./bin/release/FileCommander.app/Contents/MacOS/FileCommander --test-launch=$plugins
         ./bin/release/FileCommander.app/Contents/MacOS/fcterm --test-load-image qt-app/resources/file_commander.png
+        # Through a link outside the bundle, as the installed fcterm command is; jpeg is a plugin, png is built into QtGui
+        ln -s "$PWD/bin/release/FileCommander.app/Contents/MacOS/fcterm" "$RUNNER_TEMP/fcterm"
+        sips -s format jpeg qt-app/resources/file_commander.png --out "$RUNNER_TEMP/image.jpg"
+        "$RUNNER_TEMP/fcterm" --test-load-image "$RUNNER_TEMP/image.jpg"
 
     - name: Test launch
       if: startsWith(matrix.os, 'ubuntu')
@@ -338,6 +342,9 @@ jobs:
         # The terminal UI's help names --settings-dir: without a display, and with --tui under one
         env -u DISPLAY -u WAYLAND_DISPLAY "./$APPIMAGE_FILE" --help | grep -- --settings-dir
         xvfb-run --auto-servernum "./$APPIMAGE_FILE" --tui --help | grep -- --settings-dir
+        # And under a display when started through a link named fcterm
+        ln -s "$PWD/$APPIMAGE_FILE" "$RUNNER_TEMP/fcterm"
+        xvfb-run --auto-servernum "$RUNNER_TEMP/fcterm" --help | grep -- --settings-dir
 
     # Under Xvfb only the X11 platform plugin loads: this launch covers the Wayland plugins and their libraries
     - name: Test launch - Wayland

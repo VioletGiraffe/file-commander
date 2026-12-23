@@ -40,6 +40,7 @@
 #include "plugininterface/cfileviewer.h"
 #include "shell/cshell.h"
 #include "shell/cshellcommand.h"
+#include "shell/terminalcommand.h"
 #include "filesystemhelperfunctions.h"
 #include "filesystemhelpers/filesystemhelpers.hpp"
 
@@ -509,7 +510,12 @@ void CMainWindow::initActions()
 	connect(ui->actionTablet_mode, &QAction::toggled, this, &CMainWindow::toggleTabletMode);
 
 	connect(ui->action_Check_for_updates, &QAction::triggered, this, &CMainWindow::checkForUpdates);
-	AppImageDesktopEntry::addToggleAction(*ui->menu_Help, this, ui->action_Report_a_bug);
+	AppImageDesktopEntry::addToggleAction(*ui->menu_Help, this, ui->actionInstall_fcterm_command);
+#ifdef _WIN32
+	ui->actionInstall_fcterm_command->setVisible(false); // The command is a symbolic link: Linux and macOS only
+#else
+	connect(ui->actionInstall_fcterm_command, &QAction::triggered, this, [this] { showUserMessage(this, installTerminalCommand()); });
+#endif
 	connect(ui->action_Report_a_bug, &QAction::triggered, this, &CMainWindow::reportBug);
 	connect(ui->actionAbout, &QAction::triggered, this, &CMainWindow::about);
 

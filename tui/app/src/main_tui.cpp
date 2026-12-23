@@ -28,7 +28,12 @@ RESTORE_COMPILER_WARNINGS
 
 int main(int argc, char* argv[])
 {
+	qunsetenv("ARGV0"); // Set by the AppImage runtime. A zsh opened from here would run every command under this name.
 	QCoreApplication app{ argc, argv };
+#ifdef __APPLE__
+	// A process started through a link outside the app bundle has no main bundle: Qt then misses the bundle's qt.conf, which locates the plugins
+	QCoreApplication::addLibraryPath(QCoreApplication::applicationDirPath() % QStringLiteral("/../PlugIns"));
+#endif
 	// The GUI's names: the two front ends share their settings, tabs included
 	QCoreApplication::setOrganizationName(QStringLiteral("GitHubSoft"));
 	QCoreApplication::setApplicationName(QStringLiteral("File Commander"));

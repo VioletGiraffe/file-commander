@@ -4,11 +4,13 @@
 #include "ctuipalette.h"
 #include "ctuipanel.h"
 #include "ctuisettingsdialog.h"
+#include "ctuiusermessage.h"
 #include "ctuiviewer.h"
 
 #include "ccontroller.h"
 #include "cfilesystemobject.h"
 #include "filesearchengine/filesearchquery.h"
+#include "shell/terminalcommand.h"
 
 
 // Submodule includes
@@ -51,7 +53,7 @@ namespace
 {
 // Carried out by the application, not the focused panel
 constexpr ushort cmChooseLeftPanelVolume = 1100, cmChooseRightPanelVolume = 1101, cmFindFiles = 1102, cmCompareFolders = 1103, cmToggleQuickView = 1104,
-	cmChooseColourTheme = 1105, cmEditSettings = 1106, cmDuplicateTabOnOtherSide = 1107;
+	cmChooseColourTheme = 1105, cmEditSettings = 1106, cmDuplicateTabOnOtherSide = 1107, cmInstallTerminalCommand = 1108;
 
 class CTuiHintLine final : public TStatusLine
 {
@@ -236,6 +238,9 @@ bool CTuiApplication::runCommand(const ushort command)
 		if (editSettings())
 			redrawAllViews();
 		break;
+#ifndef _WIN32
+	case cmInstallTerminalCommand: showUserMessage(installTerminalCommand()); break;
+#endif
 	default: return false;
 	}
 	return true;
@@ -454,6 +459,10 @@ TMenuBar* CTuiApplication::initMenuBar(TRect r)
 			newLine() +
 			*new TMenuItem("Compare ~f~iles by contents", cmCompareFiles, kbNoKey) +
 			*new TMenuItem("Compare f~o~lders...", cmCompareFolders, kbNoKey)
+#ifndef _WIN32
+			+ newLine() +
+			*new TMenuItem("~I~nstall 'fcterm' command...", cmInstallTerminalCommand, kbNoKey)
+#endif
 	);
 }
 

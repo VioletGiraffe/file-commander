@@ -1,10 +1,13 @@
 #!/bin/sh
-# The AppImage's entry point: runs the terminal UI for --tui and when no display is set, the GUI otherwise.
+# The AppImage's entry point: runs the terminal UI for --tui, when started as fcterm and when no display is set, the GUI otherwise.
 # The GUI executable cannot choose: it needs the system's X11 and GL libraries just to start. The AppImage's copies are fcterm's alone.
-# The choice matches terminalUiRequested in qt-app/src/main.cpp.
+# Apart from the name fcterm, the choice matches terminalUiRequested in qt-app/src/main.cpp.
 appdir=${APPDIR:-$(dirname "$(readlink -f "$0")")}
 
 terminal_ui=
+# The link that the "Install 'fcterm' Command" menu item creates leads to the AppImage. The runtime passes the name it was started by.
+if [ "${ARGV0##*/}" = fcterm ]; then terminal_ui=1; fi
+unset ARGV0 # Must not reach the programs the app starts: zsh runs every command under this name
 for argument; do
 	shift
 	if [ "$argument" = --tui ]; then terminal_ui=1; else set -- "$@" "$argument"; fi
