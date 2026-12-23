@@ -585,7 +585,7 @@ void CController::restorePanelState(Panel p)
 	// The side-wide visited-locations log is independent of any tab's lifetime, so it's loaded once here
 	// rather than per-tab.
 	const QStringList visitedList = s.value(p == Panel::LeftPanel ? KEY_LPANEL_VISITED_LOCATIONS : KEY_RPANEL_VISITED_LOCATIONS).toStringList();
-	_visitedLocations[side].addLatest(std::vector<QString>(visitedList.cbegin(), visitedList.cend()));
+	_visitedLocations[side].assign(std::vector<QString>(visitedList.cbegin(), visitedList.cend()));
 
 	auto& tabList = _panels[side];
 	for (int i = 0; i < (int)persistedTabs.size(); ++i)

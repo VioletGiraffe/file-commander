@@ -68,7 +68,7 @@ qulonglong CPanel::id() const noexcept
 void CPanel::restoreHistory(const std::vector<QString>& history)
 {
 	std::lock_guard locker(_fileListAndCurrentDirMutex);
-	_history.addLatest(history);
+	_history.assign(history);
 }
 
 void CPanel::setActive(bool active)

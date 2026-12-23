@@ -36,6 +36,34 @@ TEST_CASE("CPanel - back and forward walk the folders that were visited", "[pane
 	CHECK(h.panel().currentDirPathPosix() == b + '/');
 }
 
+TEST_CASE("CPanel - back returns to the folder that an older one was opened from", "[panel][history]")
+{
+	TempTree tree;
+	const QString a = tree.makeDir(QStringLiteral("a"));
+	const QString b = tree.makeDir(QStringLiteral("b"));
+
+	PanelHarness h;
+	REQUIRE(h.panel().setPath(tree.path(), refreshCauseOther) == FileOperationResultCode::Ok);
+	h.panel().setActive(true);
+	h.settle();
+	REQUIRE(h.panel().setPath(a, refreshCauseForwardNavigation) == FileOperationResultCode::Ok);
+	h.settle();
+	REQUIRE(h.panel().setPath(b, refreshCauseOther) == FileOperationResultCode::Ok);
+	h.settle();
+
+	REQUIRE(h.panel().navigateBack());
+	h.settle();
+	REQUIRE(h.panel().currentDirPathPosix() == a + '/');
+
+	// Already in the history, further back than the folder in view
+	REQUIRE(h.panel().setPath(tree.path(), refreshCauseOther) == FileOperationResultCode::Ok);
+	h.settle();
+
+	CHECK(h.panel().navigateBack());
+	h.settle();
+	CHECK(h.panel().currentDirPathPosix() == a + '/');
+}
+
 TEST_CASE("CPanel - going back skips a folder that no longer exists", "[panel][history]")
 {
 	TempTree tree;
