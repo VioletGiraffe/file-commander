@@ -2304,7 +2304,7 @@ TEST_CASE("F4 with a missing editor says why it failed", "[tui]")
 	moveCursorTo(*session, QStringLiteral("edited.txt"));
 
 	session->send(Keys::F4);
-	requireText(*session, QStringLiteral("Failed to start no-such-editor-for-tui-test"));
+	requireText(*session, QStringLiteral("no-such-editor-for-tui-test did not start"));
 }
 
 TEST_CASE("Enter runs a program and keeps its output until Enter", "[tui]")

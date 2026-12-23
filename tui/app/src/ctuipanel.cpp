@@ -792,7 +792,7 @@ void CTuiPanel::activateCurrentItem()
 		showMessage(QStringLiteral("Error"), result.errorText.isEmpty() ? QStringLiteral("Failed to open the item") : result.errorText);
 	else if (result.isProgram)
 	{
-		if (auto ran = runInTerminal(result.pathToLaunch, {}, QFileInfo(result.pathToLaunch).absolutePath(), true); !ran)
+		if (auto ran = runInTerminal(result.pathToLaunch, {}, QFileInfo(result.pathToLaunch).absolutePath(), WaitForEnter::Yes); !ran)
 			showMessage(QStringLiteral("Failed to start the program"), ran.error());
 	}
 	else if (!result.pathToLaunch.isEmpty())
