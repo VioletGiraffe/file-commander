@@ -4,6 +4,8 @@
 #include "ctuipanel.h"
 #include "imagecells.h"
 #include "rasterimage.h"
+#include "sixelimage.h"
+#include "terminalgraphics.h"
 
 #include "filesystemhelperfunctions.h"
 #include "settings.h"
@@ -13,6 +15,7 @@
 #include "assert/advanced_assert.h"
 #include "ctuidialogs.h"
 #include "ctuifields.h"
+#include "ctuiterminal.h"
 
 
 #define Uses_TButton
@@ -24,6 +27,8 @@
 #define Uses_TInputLine
 #define Uses_TKeys
 #define Uses_TProgram
+#define Uses_TScreen
+#define Uses_TScreenCell
 #define Uses_TScrollBar
 #define Uses_TSItem
 #define Uses_TText
@@ -31,6 +36,7 @@
 #define Uses_TWindow
 DISABLE_COMPILER_WARNINGS
 #include <tvision/tv.h>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QImage>
@@ -800,14 +806,30 @@ void CTuiViewerContent::drawHexRow(TDrawBuffer& line, const qsizetype row, const
 	}
 }
 
-// The image centred, shrunk to fit, never enlarged
+[[nodiscard]] static TColorAttr attributeOf(const ImageCell& cell) noexcept
+{
+	return { TColorRGB{ cell.foreground }, TColorRGB{ cell.background } };
+}
+
+[[nodiscard]] static QByteArray moveCursorTo(const TPoint position)
+{
+	return "\x1B[" + QByteArray::number(position.y + 1) + ';' + QByteArray::number(position.x + 1) + 'H';
+}
+
+class CTuiImageContent;
+static std::vector<CTuiImageContent*> imageViews; // Every one that exists
+
+// The image centred, shrunk to fit, never enlarged. Drawn in glyphs, and over them in Sixel where the terminal has it.
 class CTuiImageContent final : public TView
 {
 public:
 	explicit CTuiImageContent(const TRect& bounds) noexcept : TView(bounds)
 	{
 		growMode = gfGrowHiX | gfGrowHiY;
+		imageViews.push_back(this);
 	}
+
+	~CTuiImageContent() override { std::erase(imageViews, this); }
 
 	void setImage(QImage image)
 	{
@@ -820,13 +842,125 @@ public:
 
 	void draw() override;
 
+	void drawSixelWhenDue();
+	void redrawSixel() noexcept { _shownAt.reset(); }
+
+private:
+	[[nodiscard]] TPoint cellsOffset() const noexcept { return { (size.x - _cells.columns) / 2, (size.y - _cells.rows) / 2 }; }
+	// Where the cells are on the screen. Nullopt unless the screen shows all of them.
+	[[nodiscard]] std::optional<TPoint> cellsOnScreen();
+	// The cells as a terminal takes them, with their top left corner at the position
+	[[nodiscard]] QByteArray cellsAsText(TPoint topLeft) const;
+
 private:
 	const ImageGlyphs _glyphs = imageGlyphsForTerminal();
 	QImage _image;
 	ImageCells _cells; // _image in a view of _cellsSize, on _cellsBackground
 	TPoint _cellsSize{ -1, -1 };
 	QRgb _cellsBackground = 0;
+
+	QByteArray _sixel; // _image in the place of _cells. Empty until it is first drawn.
+	bool _drawnOverCells = false; // Since the screen last came to show the cells
+	std::optional<TPoint> _shownAt; // cellsOnScreen() of the last pass
+	QElapsedTimer _shownSince; // When _shownAt last changed
 };
+
+std::optional<TPoint> CTuiImageContent::cellsOnScreen()
+{
+	if (!getState(sfVisible) || _cellsSize != size || _cells.cells.empty())
+		return std::nullopt;
+
+	const TPoint topLeft = makeGlobal(cellsOffset());
+	if (topLeft.x < 0 || topLeft.y < 0 || topLeft.x + _cells.columns > TScreen::screenWidth || topLeft.y + _cells.rows > TScreen::screenHeight)
+		return std::nullopt;
+
+	for (int row = 0; row < _cells.rows; ++row)
+	{
+		const TScreenCell* const shownRow = TScreen::screenBuffer + (topLeft.y + row) * TScreen::screenWidth + topLeft.x;
+		for (int column = 0; column < _cells.columns; ++column)
+		{
+			const ImageCell& cell = _cells.cells[(size_t)row * (size_t)_cells.columns + (size_t)column];
+			if (shownRow[column].attribute != attributeOf(cell) || shownRow[column].character.getText() != TStringView{ cell.glyph })
+				return std::nullopt;
+		}
+	}
+	return topLeft;
+}
+
+QByteArray CTuiImageContent::cellsAsText(const TPoint topLeft) const
+{
+	const auto channels = [](const QRgb color) { return QByteArray::number(qRed(color)) + ';' + QByteArray::number(qGreen(color)) + ';' + QByteArray::number(qBlue(color)); };
+	QByteArray text;
+	for (int row = 0; row < _cells.rows; ++row)
+	{
+		text += moveCursorTo({ topLeft.x, topLeft.y + row });
+		for (int column = 0; column < _cells.columns; ++column)
+		{
+			const ImageCell& cell = _cells.cells[(size_t)row * (size_t)_cells.columns + (size_t)column];
+			text += "\x1B[38;2;" + channels(cell.foreground) + ";48;2;" + channels(cell.background) + 'm' + cell.glyph;
+		}
+	}
+	return text;
+}
+
+void CTuiImageContent::drawSixelWhenDue()
+{
+	if (const std::optional<TPoint> shownAt = cellsOnScreen(); !shownAt || shownAt != _shownAt)
+	{
+		// Whatever covered the cells was written over the Sixel image
+		_drawnOverCells = false;
+		_shownAt = shownAt;
+		_shownSince.start();
+		return;
+	}
+
+	// Long enough to skip the images the cursor only passes in quick view
+	static constexpr qint64 delayMs = 150;
+	if (_drawnOverCells || _shownSince.elapsed() < delayMs)
+		return;
+
+	_drawnOverCells = true;
+#ifndef _WIN32
+	QByteArray output;
+	// The glyphs show every pixel of an image that was not shrunk.
+	// Written once more: Turbo Vision skips a cell equal to the previous image's, where that image's Sixel pixels remain.
+	if (_cells.columns >= _image.width() && _cells.rows * 2 >= _image.height())
+		output = cellsAsText(*_shownAt);
+	else
+	{
+		const QSize cellSize = terminalGraphics().cellSize;
+		if (_sixel.isEmpty())
+			_sixel = sixelImage(_image, { _cells.columns * cellSize.width(), _cells.rows * cellSize.height() }, _cellsBackground);
+		output = moveCursorTo(*_shownAt) + _sixel;
+	}
+
+	// Turbo Vision's own output must reach the terminal first: it would erase what is drawn here
+	TScreen::flushScreen();
+	writeToTerminal("\x1B" "7" + output + "\x1B" "8"); // Saves and restores the cursor and the text colours
+#endif
+}
+
+void drawDueSixelImages()
+{
+	if (!terminalGraphics().sixel)
+		return;
+
+	// Turbo Vision clears the screen when its size changes
+	static TPoint lastScreenSize{ -1, -1 };
+	if (const TPoint screenSize{ TScreen::screenWidth, TScreen::screenHeight }; screenSize != lastScreenSize)
+	{
+		lastScreenSize = screenSize;
+		redrawSixelImages();
+	}
+	for (CTuiImageContent* const view : imageViews)
+		view->drawSixelWhenDue();
+}
+
+void redrawSixelImages()
+{
+	for (CTuiImageContent* const view : imageViews)
+		view->redrawSixel();
+}
 
 void CTuiImageContent::draw()
 {
@@ -839,19 +973,21 @@ void CTuiImageContent::draw()
 		_cells = imageCells(_image, size.x, size.y, imageBackground, _glyphs);
 		_cellsSize = size;
 		_cellsBackground = imageBackground;
+		_sixel.clear();
+		_shownAt.reset();
 	}
 
-	const int left = (size.x - _cells.columns) / 2, top = (size.y - _cells.rows) / 2;
+	const TPoint offset = cellsOffset();
 	for (int y = 0; y < size.y; ++y)
 	{
 		TDrawBuffer line;
 		line.moveChar(0, ' ', background, (ushort)size.x);
-		if (const int row = y - top; row >= 0 && row < _cells.rows)
+		if (const int row = y - offset.y; row >= 0 && row < _cells.rows)
 		{
 			for (int column = 0; column < _cells.columns; ++column)
 			{
 				const ImageCell& cell = _cells.cells[(size_t)row * (size_t)_cells.columns + (size_t)column];
-				line.moveStr((ushort)(left + column), cell.glyph, TColorAttr{ TColorRGB{ cell.foreground }, TColorRGB{ cell.background } });
+				line.moveStr((ushort)(offset.x + column), cell.glyph, attributeOf(cell));
 			}
 		}
 		writeLine(0, (short)y, (short)size.x, 1, line);

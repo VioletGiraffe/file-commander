@@ -1,6 +1,7 @@
 #include "rasterimage.h"
 
 DISABLE_COMPILER_WARNINGS
+#include <QColorSpace>
 #include <QFile>
 #include <QFileInfo>
 #include <QImageReader>
@@ -35,6 +36,27 @@ RasterImage readRasterImage(const QString& path)
 			result.errorText = reader.errorString();
 	}
 	return result;
+}
+
+QImage scaledInSrgb(const QImage& image, const QSize size)
+{
+	QImage result = image;
+	if (size != image.size())
+	{
+		result = image.scaled(size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+		result.setColorSpace(image.colorSpace()); // QImage::scaled() does not document keeping it
+	}
+	// Changes nothing without a colour space: the image is then taken as sRGB
+	result.convertToColorSpace(QColorSpace::SRgb, QImage::Format_ARGB32_Premultiplied);
+	result.convertTo(QImage::Format_ARGB32_Premultiplied);
+	return result;
+}
+
+QRgb compositedOver(const QRgb background, const QRgb premultiplied) noexcept
+{
+	const int transparency = 255 - qAlpha(premultiplied);
+	const auto channel = [transparency](const int pixel, const int back) { return pixel + (back * transparency + 127) / 255; };
+	return qRgb(channel(qRed(premultiplied), qRed(background)), channel(qGreen(premultiplied), qGreen(background)), channel(qBlue(premultiplied), qBlue(background)));
 }
 
 // The MIME types of the image formats Qt reads, under every name the MIME database knows them by, and their parent types:

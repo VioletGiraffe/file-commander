@@ -1,8 +1,8 @@
 #include "imagecells.h"
+#include "rasterimage.h"
 
 
 DISABLE_COMPILER_WARNINGS
-#include <QColorSpace>
 #include <QImage>
 #include <QRect>
 #include <QSize>
@@ -120,13 +120,6 @@ struct Vec3
 	};
 }
 
-[[nodiscard]] QRgb compositedOver(const QRgb background, const QRgb premultiplied)
-{
-	const int transparency = 255 - qAlpha(premultiplied);
-	const auto channel = [transparency](const int pixel, const int back) { return pixel + (back * transparency + 127) / 255; };
-	return qRgb(channel(qRed(premultiplied), qRed(background)), channel(qGreen(premultiplied), qGreen(background)), channel(qBlue(premultiplied), qBlue(background)));
-}
-
 // The pixels one sample covers along an axis: at most two, as the axis has at least as many samples as pixels
 struct AxisSample
 {
@@ -147,22 +140,6 @@ struct AxisSample
 		const int64_t inNextPixel = std::max<int64_t>(end - ((int64_t)pixel + 1) * samples, 0);
 		result.push_back({ pixel, (float)inNextPixel / (float)pixels });
 	}
-	return result;
-}
-
-// The image in sRGB, as premultiplied ARGB32, at most maxSize on each axis. Null on failure.
-// Never enlarged: Qt's smooth enlarging would blur the pixels of a small image into each other.
-[[nodiscard]] QImage shrunkImage(const QImage& image, const QSize maxSize)
-{
-	QImage result = image;
-	if (const QSize size = image.size().boundedTo(maxSize); size != image.size())
-	{
-		result = image.scaled(size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
-		result.setColorSpace(image.colorSpace()); // QImage::scaled() does not document keeping it
-	}
-	// Changes nothing without a colour space: the image is then taken as sRGB
-	result.convertToColorSpace(QColorSpace::SRgb, QImage::Format_ARGB32_Premultiplied);
-	result.convertTo(QImage::Format_ARGB32_Premultiplied);
 	return result;
 }
 
@@ -396,7 +373,8 @@ ImageCells imageCells(const QImage& image, const int maxColumns, const int maxRo
 	const int columns = std::max((int)std::lround(image.width() * scale), 1), halfRows = std::max((int)std::lround(image.height() * scale), 1);
 
 	const QSize sampleCount{ columns * cellSide, halfRows * (cellSide / 2) };
-	const QImage shrunk = shrunkImage(image, sampleCount);
+	// Never enlarged: Qt's smooth enlarging would blur the pixels of a small image into each other
+	const QImage shrunk = scaledInSrgb(image, image.size().boundedTo(sampleCount));
 	if (shrunk.isNull())
 		return {};
 

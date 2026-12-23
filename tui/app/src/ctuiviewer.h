@@ -33,6 +33,12 @@ inline constexpr int viewAsCount = (int)ViewAs::Image + 1;
 	return (ushort)(cmFirstViewAs + (ushort)viewAs);
 }
 
+// Draws the images that show, over their glyphs, on a terminal with Sixel. Does nothing on another.
+// Must be called on every pass of the event loop, modal ones included: it also notices when something covers an image.
+void drawDueSixelImages();
+// Must be called after the terminal's screen was cleared: Turbo Vision redraws only the text
+void redrawSixelImages();
+
 // Shows the file over the panels and the menu bar until Esc closes it. A file that cannot be read gets a message instead.
 void viewFile(const QString& filePath);
 

@@ -185,6 +185,7 @@ struct FctermStart
 	QStringList extraArguments;
 	int columns = screenColumns;
 	int rows = screenRows;
+	bool sixel = false; // See CTerminalSession::Program
 };
 
 // fcterm with its settings in the sandbox and no editor or desktop of the user's.
@@ -211,6 +212,7 @@ struct FctermStart
 	program.arguments = QStringList{ QStringLiteral("--settings-dir"), QDir::toNativeSeparators(sandbox.path(QStringLiteral("settings"))) } + start.extraArguments;
 	program.workingDir = start.workingFolder.isEmpty() ? sandbox.path({}) : start.workingFolder;
 	program.environment = environment;
+	program.sixel = start.sixel;
 
 	auto session = std::make_unique<CTerminalSession>(program, start.rows, start.columns);
 	REQUIRE(session->startError().isEmpty());
@@ -2304,6 +2306,70 @@ TEST_CASE("Quick view shows an image; the next image when the cursor moves", "[t
 		QStringLiteral("the second image's format and size in quick view's status row"));
 	requireText(*session, QString(30, QChar{ u'▀' }));
 }
+
+#ifndef _WIN32
+// Waits for the image and checks that it fills the run of `columns` half-block cells that starts at its corner
+static void requireSixelOverGlyphs(CTerminalSession& session, const size_t imageIndex, const int columns, const int rows)
+{
+	requireScreen(session, [imageIndex](const CTerminalScreen& screen) { return screen.sixelImages().size() > imageIndex; }, QStringLiteral("Sixel image %1").arg(imageIndex + 1));
+	const CTerminalScreen::SixelImage& image = session.screen().sixelImages()[imageIndex];
+	CHECK(image.data.contains(QStringLiteral("\"1;1;%1;%2#").arg(columns * CTerminalScreen::sixelCellWidth).arg(rows * CTerminalScreen::sixelCellHeight)));
+	const QString glyphs(columns, QChar{ u'▀' });
+	for (int row = image.row; row < image.row + rows; ++row)
+		CHECK(session.screen().row(row).mid(image.column, columns) == glyphs);
+	CHECK_FALSE(session.screen().row(image.row - 1).contains(glyphs));
+	CHECK_FALSE(session.screen().row(image.row + rows).contains(glyphs));
+}
+
+TEST_CASE("On a terminal with Sixel the viewer draws a shrunk image in Sixel over its glyphs; again after the bytes covered it", "[tui]")
+{
+	const Sandbox sandbox;
+	createImage(sandbox, QStringLiteral("wide.png"), 392, 100);
+	auto session = startFcterm(sandbox, { .sixel = true });
+	openInViewer(*session, sandbox, QStringLiteral("wide.png"));
+	requireSixelOverGlyphs(*session, 0, 98, 13);
+
+	session->send(QStringLiteral("6"));
+	requireText(*session, QStringLiteral("00000000  89 50 4E 47"));
+	session->send(QStringLiteral("7"));
+	requireSixelOverGlyphs(*session, 1, 98, 13);
+}
+
+TEST_CASE("On a terminal with Sixel quick view draws the image again once a menu no longer covers it", "[tui]")
+{
+	const Sandbox sandbox;
+	createImage(sandbox, QStringLiteral("square.png"), 400, 400);
+	auto session = startFcterm(sandbox, { .sixel = true });
+	goTo(*session, sandbox.work({}), QStringLiteral("square.png"));
+	moveCursorTo(*session, QStringLiteral("square.png"));
+	session->send(Keys::ctrl('q'));
+	requireSixelOverGlyphs(*session, 0, 48, 24);
+
+	session->send(Keys::alt('o')); // Tools, the last menu: it reaches over the right side
+	const int topRow = session->screen().sixelImages()[0].row;
+	const QString glyphs(48, QChar{ u'▀' });
+	requireScreen(*session, [&](const CTerminalScreen& screen) { return !screen.row(topRow + 1).contains(glyphs); }, QStringLiteral("the menu over the image"));
+	CHECK(session->screen().sixelImages().size() == 1);
+	session->send(Keys::Escape);
+	requireSixelOverGlyphs(*session, 1, 48, 24);
+}
+
+TEST_CASE("On a terminal with Sixel an image that is not shrunk stays in glyphs", "[tui]")
+{
+	const Sandbox sandbox;
+	createImage(sandbox, QStringLiteral("a_small.png"), 20, 10);
+	createImage(sandbox, QStringLiteral("b_wide.png"), 392, 100);
+	auto session = startFcterm(sandbox, { .sixel = true });
+	openInViewer(*session, sandbox, QStringLiteral("a_small.png"));
+	requireViewerStatus(*session, QStringLiteral("PNG · 20×10"));
+	// An image goes out some time after its glyphs, with no sign on the screen that this one does not
+	CHECK_FALSE(session->waitFor([](const CTerminalScreen& screen) { return !screen.sixelImages().empty(); }, 1s));
+	closeViewer(*session);
+
+	openInViewer(*session, sandbox, QStringLiteral("b_wide.png"));
+	requireSixelOverGlyphs(*session, 0, 98, 13);
+}
+#endif
 
 TEST_CASE("F4 opens the editor on the file in its folder", "[tui]")
 {
