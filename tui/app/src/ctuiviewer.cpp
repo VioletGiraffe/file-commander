@@ -2,6 +2,7 @@
 #include "ctuifieldhistories.h"
 #include "ctuipalette.h"
 #include "ctuipanel.h"
+#include "imagecells.h"
 #include "rasterimage.h"
 
 #include "filesystemhelperfunctions.h"
@@ -30,7 +31,6 @@
 #define Uses_TWindow
 DISABLE_COMPILER_WARNINGS
 #include <tvision/tv.h>
-#include <QColorSpace>
 #include <QFile>
 #include <QFileInfo>
 #include <QImage>
@@ -42,7 +42,6 @@ RESTORE_COMPILER_WARNINGS
 
 #include <algorithm>
 #include <climits>
-#include <cmath>
 #include <cstdint>
 #include <functional>
 #include <limits>
@@ -801,15 +800,7 @@ void CTuiViewerContent::drawHexRow(TDrawBuffer& line, const qsizetype row, const
 	}
 }
 
-// A premultiplied pixel composited over an opaque colour
-[[nodiscard]] static TColorRGB composited(const QRgb pixel, const TColorRGB background)
-{
-	const int transparency = 255 - qAlpha(pixel);
-	const auto channel = [transparency](const int premultiplied, const int back) { return (uint8_t)(premultiplied + (back * transparency + 127) / 255); };
-	return { channel(qRed(pixel), background.getRed()), channel(qGreen(pixel), background.getGreen()), channel(qBlue(pixel), background.getBlue()) };
-}
-
-// The image centred and shrunk to fit, never enlarged. A cell shows two pixels: the upper one in its glyph's colour, the lower one in its background.
+// The image centred, shrunk to fit, never enlarged
 class CTuiImageContent final : public TView
 {
 public:
@@ -821,8 +812,7 @@ public:
 	void setImage(QImage image)
 	{
 		_image = std::move(image);
-		_fittedImage = {};
-		_fittedImageFor = { -1, -1 };
+		_cellsSize = { -1, -1 };
 		drawView();
 	}
 
@@ -831,58 +821,41 @@ public:
 	void draw() override;
 
 private:
-	void fitImageToView();
-
-private:
+	const ImageGlyphs _glyphs = imageGlyphsForTerminal();
 	QImage _image;
-	QImage _fittedImage; // _image fitted into _fittedImageFor, in sRGB, as premultiplied ARGB32
-	TPoint _fittedImageFor{ -1, -1 }; // The view's size in cells
+	ImageCells _cells; // _image in a view of _cellsSize, on _cellsBackground
+	TPoint _cellsSize{ -1, -1 };
+	QRgb _cellsBackground = 0;
 };
 
 void CTuiImageContent::draw()
 {
-	if (_fittedImageFor != size)
-		fitImageToView();
-
 	const TColorAttr background = mapColor(ppFileListRow);
 	assert_r(background.getBackground().isRGB()); // The themes define the panel's colours in RGB
 	const TColorRGB backgroundRgb = background.getBackground().asRGB();
+	const QRgb imageBackground = qRgb(backgroundRgb.getRed(), backgroundRgb.getGreen(), backgroundRgb.getBlue());
+	if (_cellsSize != size || _cellsBackground != imageBackground)
+	{
+		_cells = imageCells(_image, size.x, size.y, imageBackground, _glyphs);
+		_cellsSize = size;
+		_cellsBackground = imageBackground;
+	}
 
-	const int width = _fittedImage.width(), height = _fittedImage.height();
-	const int left = (size.x - width) / 2, top = (size.y - (height + 1) / 2) / 2;
+	const int left = (size.x - _cells.columns) / 2, top = (size.y - _cells.rows) / 2;
 	for (int y = 0; y < size.y; ++y)
 	{
 		TDrawBuffer line;
 		line.moveChar(0, ' ', background, (ushort)size.x);
-		if (const int upperRow = (y - top) * 2; upperRow >= 0 && upperRow < height)
+		if (const int row = y - top; row >= 0 && row < _cells.rows)
 		{
-			const auto* const upper = reinterpret_cast<const QRgb*>(_fittedImage.constScanLine(upperRow));
-			const auto* const lower = upperRow + 1 < height ? reinterpret_cast<const QRgb*>(_fittedImage.constScanLine(upperRow + 1)) : nullptr;
-			for (int x = 0; x < width; ++x)
+			for (int column = 0; column < _cells.columns; ++column)
 			{
-				const TColorRGB lowerColor = lower ? composited(lower[x], backgroundRgb) : backgroundRgb;
-				line.moveStr((ushort)(left + x), "▀", TColorAttr{ composited(upper[x], backgroundRgb), lowerColor });
+				const ImageCell& cell = _cells.cells[(size_t)row * (size_t)_cells.columns + (size_t)column];
+				line.moveStr((ushort)(left + column), cell.glyph, TColorAttr{ TColorRGB{ cell.foreground }, TColorRGB{ cell.background } });
 			}
 		}
 		writeLine(0, (short)y, (short)size.x, 1, line);
 	}
-}
-
-void CTuiImageContent::fitImageToView()
-{
-	_fittedImageFor = size;
-	const double scale = std::min({ 1.0, (double)size.x / _image.width(), (double)(size.y * 2) / _image.height() });
-	QImage fitted = _image;
-	if (scale < 1.0)
-	{
-		const int width = std::max((int)std::lround(_image.width() * scale), 1), height = std::max((int)std::lround(_image.height() * scale), 1);
-		fitted = _image.scaled(width, height, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
-		fitted.setColorSpace(_image.colorSpace()); // QImage::scaled() does not document keeping it
-	}
-	// Changes nothing without a colour space: the image is then taken as sRGB
-	fitted.convertToColorSpace(QColorSpace::SRgb, QImage::Format_ARGB32_Premultiplied);
-	fitted.convertTo(QImage::Format_ARGB32_Premultiplied);
-	_fittedImage = std::move(fitted);
 }
 
 // The viewer's bottom row: how the file is shown and the last command's outcome on the left, the position on the right

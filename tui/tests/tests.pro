@@ -4,7 +4,7 @@ CONFIG += console
 CONFIG -= app_bundle
 
 include(../../file-commander-core/config.pri)
-QT += gui # QImage writes the test images
+QT += gui # QImage
 
 # global.pri's LTO removed: only tests with benchmarks use LTO
 QMAKE_CFLAGS   -= -flto=auto -ffat-lto-objects -flto=thin
@@ -21,6 +21,13 @@ include(../../terminal-ui-support/test-harness/test-harness.pri)
 
 INCLUDEPATH += ../../file-operations/test-utils/src/ # link_helpers.hpp is header-only, so no test_utils link dependency
 
+# The code tested directly rather than through fcterm
+INCLUDEPATH += ../app/src
+HEADERS += ../app/src/imagecells.h
+SOURCES += ../app/src/imagecells.cpp
+win*: LIBS += -lUser32
+
 SOURCES += \
+	imagecellstests.cpp \
 	main.cpp \
 	tuitests.cpp

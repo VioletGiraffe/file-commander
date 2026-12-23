@@ -32,6 +32,7 @@ SOURCES += \
 	src/ctuiprograms.cpp \
 	src/ctuisettingsdialog.cpp \
 	src/ctuiviewer.cpp \
+	src/imagecells.cpp \
 	src/rasterimage.cpp
 
 HEADERS += \
@@ -50,6 +51,7 @@ HEADERS += \
 	src/ctuisettingsdialog.h \
 	src/ctuiusermessage.h \
 	src/ctuiviewer.h \
+	src/imagecells.h \
 	src/rasterimage.h
 
 include(../../terminal-ui-support/terminal-ui-support.pri)

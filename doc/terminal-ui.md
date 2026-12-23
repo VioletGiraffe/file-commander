@@ -30,6 +30,7 @@ workarounds it holds.
 | The viewer and quick view | `app/src/ctuiviewer.{h,cpp}` |
 | The editor, the shell, opening a document | `app/src/ctuiprograms.{h,cpp}` |
 | Reading an image; SVG refused | `app/src/rasterimage.{h,cpp}` |
+| An image as glyphs and colours | `app/src/imagecells.{h,cpp}` |
 | Tests | `tests/`; see [testing.md](testing.md) |
 
 ## Event loop
@@ -124,9 +125,12 @@ dialog would take the event queued with `putEvent`. The module's README has the 
   and bytes.
 - The viewer and quick view show a file as an image when it has the extension of an image type Qt reads and its content
   decodes as an image of any type. The image is read whole from the file, on the UI thread.
-  - A cell shows two pixels, one above the other: `▀` in the upper pixel's colour on the lower one's. With cells about
-    twice as tall as wide, the pixels come out square.
-  - The image is shrunk to fit, never enlarged. A 256-colour terminal gets the pixels rounded to its palette.
+  - Each cell gets the block glyph and the two colours closest to its part of the image: half blocks, eighth blocks and
+    quadrants. The glyph is chosen by distance in OKLab, and each colour is an average in linear light.
+  - The classic Windows console gets half blocks only: Consolas, Lucida Console and Courier New lack the others, and
+    Windows draws a box for a missing glyph. The console is recognized by its window's class, which is undocumented.
+  - The image is shrunk to fit, never enlarged: at full size a pixel is one column wide and half a row tall, which is
+    square with cells twice as tall as wide. A 256-colour terminal rounds the colours to its palette.
   - Keys 1 to 6 show the file's text or bytes instead. Key 7 shows the image, decoding any file whatever its extension.
 - The hint row and the key bar show the items of the top view's help context: the viewer's while it is open.
 - Editing, opening a document and running a program: see [process-launching.md](process-launching.md).

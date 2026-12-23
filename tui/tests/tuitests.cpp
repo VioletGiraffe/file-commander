@@ -2137,6 +2137,24 @@ TEST_CASE("The viewer shrinks an image larger than itself to fit and keeps its s
 	CHECK(imageRowCount(session->screen(), 98) == 13);
 }
 
+TEST_CASE("The viewer draws edges finer than half a cell with eighth blocks", "[tui]")
+{
+	const Sandbox sandbox;
+	QImage image{ 392, 100, QImage::Format_RGB32 }; // Shown at a quarter: 4 pixels to a cell's width
+	image.fill(Qt::white);
+	for (int y = 0; y < image.height(); ++y)
+	{
+		for (int x = 0; x < image.width(); x += 4)
+			image.setPixel(x, y, qRgb(0, 0, 0));
+	}
+	REQUIRE(image.save(sandbox.work(QStringLiteral("stripes.png"))));
+
+	auto session = startFcterm(sandbox);
+	openInViewer(*session, sandbox, QStringLiteral("stripes.png"));
+	requireViewerStatus(*session, QStringLiteral("PNG · 392×100"));
+	CHECK(session->screen().contains(QString(98, QChar{ u'▎' })));
+}
+
 TEST_CASE("The viewer shows a file that is not an image as text and 7 says so; a damaged image and an SVG show as text with the reason", "[tui]")
 {
 	const Sandbox sandbox;
