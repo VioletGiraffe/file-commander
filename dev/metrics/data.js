@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798041465802,
+  "lastUpdate": 1798113869764,
   "repoUrl": "https://github.com/VioletGiraffe/file-commander",
   "entries": {
     "File Commander metrics": [
@@ -46759,6 +46759,95 @@ window.BENCHMARK_DATA = {
           {
             "name": "Section .text",
             "value": 1674,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .pdata",
+            "value": 80,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rsrc",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .data",
+            "value": 52.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .reloc",
+            "value": 18,
+            "unit": "KB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "committer": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "distinct": true,
+          "id": "a2088935081bf6e4fe8b9963e3b048105b0b17d4",
+          "message": "qtutils updated; CLAUDE.md trimmed",
+          "timestamp": "2026-12-24T13:53:53+02:00",
+          "tree_id": "6d77ee4258aff510eb807ac5ed3bb49ec53f608d",
+          "url": "https://github.com/VioletGiraffe/file-commander/commit/a2088935081bf6e4fe8b9963e3b048105b0b17d4"
+        },
+        "date": 1798113866108,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Lines of code (app)",
+            "value": 32024,
+            "unit": "LOC"
+          },
+          {
+            "name": "Lines of code (libs)",
+            "value": 49864,
+            "unit": "LOC"
+          },
+          {
+            "name": "FileCommander.exe size",
+            "value": 3782.5,
+            "unit": "KB"
+          },
+          {
+            "name": "fcterm.exe size",
+            "value": 1386.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_imageviewer.dll size",
+            "value": 4583.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_textviewer.dll size",
+            "value": 1994,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_csvviewer.dll size",
+            "value": 362,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rdata",
+            "value": 1825,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .text",
+            "value": 1732,
             "unit": "KB"
           },
           {
