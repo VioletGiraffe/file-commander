@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+	<id>io.github.violetgiraffe.filecommander</id>
+	<metadata_license>CC0-1.0</metadata_license>
+	<project_license>Apache-2.0</project_license>
+	<name>File Commander</name>
+	<summary>Dual-panel file manager</summary>
+	<developer id="io.github.violetgiraffe">
+		<name>VioletGiraffe</name>
+	</developer>
+	<description>
+		<p>
+			File Commander is an orthodox dual-panel file manager with tabs, built-in viewers and a text editor, and a selection of light and dark themes.
+		</p>
+		<ul>
+			<li>Copy and move conflicts are listed before the operation starts</li>
+			<li>Batch rename with a live preview and undo</li>
+			<li>File search by name and by contents</li>
+			<li>Viewers for images, text with syntax highlighting, hex, HTML, Markdown and CSV tables</li>
+			<li>Comparison of two folders or two files</li>
+			<li>Also runs in a terminal, over SSH included</li>
+		</ul>
+	</description>
+	<provides>
+		<binary>FileCommander</binary>
+		<binary>fcterm</binary>
+	</provides>
+	<launchable type="desktop-id">file_commander.desktop</launchable>
+	<url type="homepage">https://github.com/VioletGiraffe/file-commander</url>
+	<url type="bugtracker">https://github.com/VioletGiraffe/file-commander/issues</url>
+	<url type="vcs-browser">https://github.com/VioletGiraffe/file-commander</url>
+	<content_rating type="oars-1.1"/>
+</component>

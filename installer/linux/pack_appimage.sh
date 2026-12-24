@@ -17,6 +17,8 @@ find "$1" -type f | while IFS= read -r path; do
 done
 arch=$(uname -m)
 # --runtime-file: without it, appimagetool downloads the runtime itself, with no retries
-ARCH=$arch "./appimagetool-$arch.AppImage" --comp zstd --runtime-file "runtime-$arch" \
+# --no-appstream: appimagetool expects the AppStream metadata to be named after the desktop file, the AppStream standard after the
+#   application's id; CI validates the metadata itself
+ARCH=$arch "./appimagetool-$arch.AppImage" --comp zstd --runtime-file "runtime-$arch" --no-appstream \
 	--mksquashfs-opt=-Xcompression-level --mksquashfs-opt=19 --mksquashfs-opt=-b --mksquashfs-opt=1M \
 	"$1" "$2"

@@ -174,8 +174,8 @@ jobs:
     - name: Linux - install build dependencies
       if: startsWith(matrix.os, 'ubuntu')
       run: |
-        # patchelf: installer/linux/bundle_fcterm_host_libraries.sh; file: installer/linux/pack_appimage.sh
-        ./.github/apt_install.sh gcc-14 g++-14 libglu1-mesa-dev libx11-xcb-dev libncurses-dev patchelf file
+        # patchelf: installer/linux/bundle_fcterm_host_libraries.sh; file: installer/linux/pack_appimage.sh; appstream: appstreamcli
+        ./.github/apt_install.sh gcc-14 g++-14 libglu1-mesa-dev libx11-xcb-dev libncurses-dev patchelf file appstream
         sudo update-alternatives --install /usr/bin/g++ g++ /usr/bin/g++-14 50
         sudo update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-14 50
         g++ --version
@@ -187,6 +187,8 @@ jobs:
     - name: Linux - building AppImage
       if: startsWith(matrix.os, 'ubuntu')
       run: |
+        # The metadata of both AppImages. A warning fails the validation too; --no-net: so would an unreachable URL
+        appstreamcli validate --no-net installer/linux/*.metainfo.xml
         arch=$(uname -m)
         # installer/linux/pack_appimage.sh packs both AppImages with appimagetool and the runtime
         curl -K .github/download.curlrc --remote-name-all \
@@ -210,6 +212,7 @@ jobs:
           --deploy-deps-only AppDir/usr/bin --custom-apprun ./installer/linux/AppRun \
           --desktop-file ./installer/linux/file_commander.desktop --icon-file ./qt-app/resources/file_commander.png --plugin qt
         sh ./installer/linux/bundle_fcterm_host_libraries.sh AppDir
+        install -Dm644 -t AppDir/usr/share/metainfo installer/linux/io.github.violetgiraffe.filecommander.metainfo.xml
         sh ./installer/linux/pack_appimage.sh AppDir "$output"
         echo "APPIMAGE_FILE=$output" >> "$GITHUB_ENV"
 
@@ -224,6 +227,7 @@ jobs:
           --desktop-file ./installer/linux/fcterm.desktop --icon-file ./qt-app/resources/file_commander.png --plugin qt
         sh ./installer/linux/remove_gui_plugins.sh TerminalAppDir
         sh ./installer/linux/bundle_fcterm_host_libraries.sh TerminalAppDir
+        install -Dm644 -t TerminalAppDir/usr/share/metainfo installer/linux/io.github.violetgiraffe.fcterm.metainfo.xml
         sh ./installer/linux/pack_appimage.sh TerminalAppDir "$output"
         echo "TERMINAL_APPIMAGE_FILE=$output" >> "$GITHUB_ENV"
 
