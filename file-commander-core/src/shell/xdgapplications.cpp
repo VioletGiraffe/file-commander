@@ -353,9 +353,9 @@ std::vector<Application> XdgApplications::applicationsToOpen(const QStringList& 
 		if (!readContents && type.isDefault())
 			continue;
 
-		QStringList names = typeNames(type, database);
-		if (std::ranges::find(fileTypes, names) == fileTypes.end())
-			fileTypes.push_back(std::move(names));
+		// typeNames() puts the type's own name first
+		if (!std::ranges::contains(fileTypes, type.name(), [](const QStringList& names) -> const QString& { return names.front(); }))
+			fileTypes.push_back(typeNames(type, database));
 	}
 
 	return applicationsForFileTypes(fileTypes, environment);
