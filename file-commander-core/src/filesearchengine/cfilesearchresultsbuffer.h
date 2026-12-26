@@ -6,13 +6,13 @@
 
 // Submodule includes
 #include "compiler/compiler_warnings_control.h"
+#include "container/chunked_deque.hpp"
 
 
 DISABLE_COMPILER_WARNINGS
 #include <QString>
 RESTORE_COMPILER_WARNINGS
 
-#include <deque>
 #include <mutex>
 #include <optional>
 #include <stddef.h>
@@ -53,7 +53,7 @@ private:
 
 	std::mutex _mutex;
 	// Guarded by _mutex
-	std::deque<Match> _matches;
+	chunked_deque<Match> _matches;
 	QString _lastScannedItem;
 	std::optional<Completion> _completion;
 };

@@ -17,15 +17,16 @@ CFileSearchResultsBuffer::Batch CFileSearchResultsBuffer::take(const size_t maxM
 
 	Batch batch;
 	std::lock_guard lock{ _mutex };
-	const auto sliceEnd = _matches.begin() + (ptrdiff_t)std::min(_matches.size(), maxMatches);
-	batch.matches.reserve((size_t)(sliceEnd - _matches.begin()));
-	for (auto match = _matches.begin(); match != sliceEnd; ++match)
+	const size_t matchCount = std::min(_matches.size(), maxMatches);
+	batch.matches.reserve(matchCount);
+	for (size_t i = 0; i < matchCount; ++i)
 	{
-		if (match->reachedThroughLink)
-			batch.hashesReachedThroughLink.push_back(match->item.hash());
-		batch.matches.push_back(std::move(match->item));
+		Match& match = _matches.front();
+		if (match.reachedThroughLink)
+			batch.hashesReachedThroughLink.push_back(match.item.hash());
+		batch.matches.push_back(std::move(match.item));
+		_matches.pop_front();
 	}
-	_matches.erase(_matches.begin(), sliceEnd);
 
 	batch.lastScannedItem = std::exchange(_lastScannedItem, {});
 	if (_matches.empty())
