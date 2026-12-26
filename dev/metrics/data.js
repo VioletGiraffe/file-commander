@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798113869764,
+  "lastUpdate": 1798293655269,
   "repoUrl": "https://github.com/VioletGiraffe/file-commander",
   "entries": {
     "File Commander metrics": [
@@ -46853,6 +46853,95 @@ window.BENCHMARK_DATA = {
           {
             "name": "Section .pdata",
             "value": 80,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rsrc",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .data",
+            "value": 52.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .reloc",
+            "value": 18,
+            "unit": "KB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "committer": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "distinct": true,
+          "id": "0edee2b1cbca1360c1ae372b3a4dffcb89ec1c55",
+          "message": "CSV viewer: table cells and rows stored in ankerl's segmented_vector instead of std::vector, parsing is up to ~2x faster on a Raspberry Pi 4 (sorting a column is 2-6% slower)",
+          "timestamp": "2026-12-26T15:48:14+02:00",
+          "tree_id": "9e83b00426accefbf0e881f84d5a7fead1bf0cfd",
+          "url": "https://github.com/VioletGiraffe/file-commander/commit/0edee2b1cbca1360c1ae372b3a4dffcb89ec1c55"
+        },
+        "date": 1798293651732,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Lines of code (app)",
+            "value": 32033,
+            "unit": "LOC"
+          },
+          {
+            "name": "Lines of code (libs)",
+            "value": 50560,
+            "unit": "LOC"
+          },
+          {
+            "name": "FileCommander.exe size",
+            "value": 3797.5,
+            "unit": "KB"
+          },
+          {
+            "name": "fcterm.exe size",
+            "value": 1390,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_imageviewer.dll size",
+            "value": 4583,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_textviewer.dll size",
+            "value": 2004,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_csvviewer.dll size",
+            "value": 362,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rdata",
+            "value": 1826.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .text",
+            "value": 1744.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .pdata",
+            "value": 81,
             "unit": "KB"
           },
           {
