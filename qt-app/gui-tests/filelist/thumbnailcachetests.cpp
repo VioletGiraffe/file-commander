@@ -108,9 +108,9 @@ public:
 
 	// A thumbnailer for mimeType that runs `script` in sh with the arguments size, input path, URI, output path
 	// thumbnail-<size>.png in the temporary folder, made by makeThumbnailerOutput, is there for the script to copy
-	void installThumbnailer(const QString& mimeType, const QString& script) const
+	void installThumbnailer(const QString& mimeType, const QString& script, const QString& name = QStringLiteral("test")) const
 	{
-		const QString scriptPath = _root.filePath(QStringLiteral("thumbnailer.sh"));
+		const QString scriptPath = _root.filePath(name + QStringLiteral(".sh"));
 		QFile scriptFile{ scriptPath };
 		REQUIRE(scriptFile.open(QIODevice::WriteOnly));
 		REQUIRE(scriptFile.write(script.toUtf8()) > 0);
@@ -118,7 +118,7 @@ public:
 
 		const QString thumbnailersFolder = _root.filePath(QStringLiteral("data/thumbnailers"));
 		REQUIRE(QDir{}.mkpath(thumbnailersFolder));
-		QFile entry{ thumbnailersFolder + QStringLiteral("/test.thumbnailer") };
+		QFile entry{ thumbnailersFolder + '/' + name + QStringLiteral(".thumbnailer") };
 		REQUIRE(entry.open(QIODevice::WriteOnly));
 		const QString text = QStringLiteral("[Thumbnailer Entry]\nExec=/bin/sh \"%1\" %s %i %u %o\nMimeType=%2;\n").arg(scriptPath, mimeType);
 		REQUIRE(entry.write(text.toUtf8()) > 0);
@@ -231,6 +231,17 @@ TEST_CASE("A thumbnailer is found through the file type's parent types", "[thumb
 	const ThumbnailCache cache;
 	const QString file = cache.createFile(QStringLiteral("code.c")); // text/x-csrc, a kind of text/plain
 	cache.installThumbnailer(QStringLiteral("text/plain"), copyingScript(cache, cache.uriOf("code.c")));
+	cache.makeThumbnailerOutput(128);
+
+	CHECK(systemThumbnail(file, 128, ThumbnailSource::CacheOrExtractWithoutStoring).value().width() == 128);
+}
+
+TEST_CASE("Of two thumbnailers for one type the first by file name is used", "[thumbnails]")
+{
+	const ThumbnailCache cache;
+	const QString file = cache.createFile(QStringLiteral("notes.txt"));
+	cache.installThumbnailer(QStringLiteral("text/plain"), QStringLiteral("exit 1\n"), QStringLiteral("b"));
+	cache.installThumbnailer(QStringLiteral("text/plain"), copyingScript(cache, cache.uriOf("notes.txt")), QStringLiteral("a"));
 	cache.makeThumbnailerOutput(128);
 
 	CHECK(systemThumbnail(file, 128, ThumbnailSource::CacheOrExtractWithoutStoring).value().width() == 128);
