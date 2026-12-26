@@ -11,10 +11,13 @@
 #include "fileoperations/centrypath.h"
 #include "fileoperations/entrycreation.h"
 #include "fileoperations/fileoperationtexts.h"
+#include "qtcore_helpers/qstring_hash.hpp"
 #include "random/randomnumbergenerator.h"
 #include "system/cpuinfo.hpp"
 #include "threading/thread_helpers.h"
 
+
+#include <3rdparty/ankerl/unordered_dense.h>
 
 DISABLE_COMPILER_WARNINGS
 #include <QCoreApplication>
@@ -30,7 +33,6 @@ RESTORE_COMPILER_WARNINGS
 #include <functional>
 #include <mutex>
 #include <optional>
-#include <unordered_set>
 #include <vector>
 
 CController* CController::_instance = nullptr;
@@ -1021,7 +1023,7 @@ CPanel& CController::activePanel()
 std::vector<QString> CController::recentFolders(const Panel p) const
 {
 	std::vector<QString> folders;
-	std::unordered_set<QString> listed;
+	ankerl::unordered_dense::set<QString, QStringHash, std::equal_to<>> listed;
 	for (const Panel side : { p, otherPanelPosition(p) })
 	{
 		const CHistoryList<QString>& visited = _visitedLocations[(size_t)side];

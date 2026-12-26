@@ -34,6 +34,7 @@
 #include "fileoperationsui/usermessagebox.h"
 #include "paths/pathsyntax.h"
 #include "qtcore_helpers/displayformatting.hpp"
+#include "qtcore_helpers/qstring_hash.hpp"
 #include "shelloperations/cshelloperationrunner.h"
 #include "shelloperations/shellfileoperations.h"
 #include "theme/cstylefixups.h"
@@ -45,6 +46,8 @@
 #include "widgets/ctabstrip.h"
 #include "widgets/widgetutils.h"
 
+
+#include <3rdparty/ankerl/unordered_dense.h>
 
 DISABLE_COMPILER_WARNINGS
 #include "ui_cpanelwidget.h"
@@ -83,8 +86,8 @@ RESTORE_COMPILER_WARNINGS
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <functional>
 #include <optional>
-#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -1464,7 +1467,7 @@ void CPanelWidget::fillFolderMenu(QMenu* menu, const QString& folderPath)
 	};
 
 	// The subfolders on the way to visited folders, in the order of the path editor's history
-	std::unordered_set<QString> seen;
+	ankerl::unordered_dense::set<QString, QStringHash, std::equal_to<>> seen;
 	for (const QString& visited : _controller->recentFolders(_panelPosition))
 	{
 		if (seen.size() >= maxVisitedItems)
