@@ -72,6 +72,21 @@ TEST_CASE("parseCsv: line endings", "[csv][parser]")
 	CHECK(rowsOf(parse("a\r\r\nb")) == Rows{ { "a" }, { "b" } });
 }
 
+// The table's lists grow in blocks. A blank line adds an entry to both and takes it back: at a block's end that is the next block's first one.
+TEST_CASE("parseCsv: many rows with a blank line after each", "[csv][parser]")
+{
+	std::string text;
+	Rows expected;
+	for (int i = 0; i < 2000; ++i)
+	{
+		const std::string number = std::to_string(i);
+		text += number + ",x" + number + "\n\n";
+		expected.push_back({ number, "x" + number });
+	}
+
+	CHECK(rowsOf(parse(text)) == expected);
+}
+
 TEST_CASE("parseCsv: empty fields", "[csv][parser]")
 {
 	CHECK(rowsOf(parse(",")) == Rows{ { "", "" } });

@@ -204,8 +204,8 @@ CsvTable parseCsv(QString text, QChar delimiter, bool recognizeCommentLines)
 		if (recognizeCommentLines && *rp == commentPrefix)
 		{
 			QChar* const lineEnd = std::find_if(rp, end, [](QChar c) { return c == cr || c == lf; });
-			table.rowStarts.push_back(table.cells.size());
-			table.cells.push_back({ rp - begin, lineEnd - rp });
+			table.rowStarts.emplace_back(table.cells.size());
+			table.cells.emplace_back(CsvCell{ rp - begin, lineEnd - rp });
 			table.isCommentRow.push_back(true);
 			++table.commentRowCount;
 
@@ -216,7 +216,7 @@ CsvTable parseCsv(QString text, QChar delimiter, bool recognizeCommentLines)
 
 		const QChar* const rowBegin = rp;
 		const size_t rowStart = table.cells.size();
-		table.rowStarts.push_back(rowStart);
+		table.rowStarts.emplace_back(rowStart);
 		table.isCommentRow.push_back(false);
 
 		for (;;)
@@ -252,7 +252,7 @@ CsvTable parseCsv(QString text, QChar delimiter, bool recognizeCommentLines)
 				wp = rp;
 			}
 
-			table.cells.push_back({ fieldStart - begin, wp - fieldStart });
+			table.cells.emplace_back(CsvCell{ fieldStart - begin, wp - fieldStart });
 
 			if (rp < end && *rp == delimiter)
 				++rp;
@@ -274,6 +274,6 @@ CsvTable parseCsv(QString text, QChar delimiter, bool recognizeCommentLines)
 			table.columnCount = std::max(table.columnCount, table.cells.size() - rowStart);
 	}
 
-	table.rowStarts.push_back(table.cells.size());
+	table.rowStarts.emplace_back(table.cells.size());
 	return table;
 }

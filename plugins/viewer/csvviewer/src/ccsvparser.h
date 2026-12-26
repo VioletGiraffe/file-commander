@@ -5,6 +5,8 @@
 
 
 DISABLE_COMPILER_WARNINGS
+#include <3rdparty/ankerl/unordered_dense.h>
+
 #include <QString>
 RESTORE_COMPILER_WARNINGS
 
@@ -20,9 +22,11 @@ struct CsvCell
 struct CsvTable
 {
 	QString text;
+	// segmented_vector rather than std::vector for rowStarts and cells: parsing is 1.1-2x faster, sorting a column 2-6% slower (Raspberry Pi 4)
+
 	// Row i spans cells[rowStarts[i], rowStarts[i + 1]); one extra entry closes the last row
-	std::vector<size_t> rowStarts;
-	std::vector<CsvCell> cells;
+	ankerl::unordered_dense::segmented_vector<size_t> rowStarts;
+	ankerl::unordered_dense::segmented_vector<CsvCell> cells;
 	size_t columnCount = 0; // The longest row; shorter rows simply lack the trailing cells, comment rows do not count
 	// A comment row holds its whole line, commentPrefix included, as its only cell
 	std::vector<bool> isCommentRow;
