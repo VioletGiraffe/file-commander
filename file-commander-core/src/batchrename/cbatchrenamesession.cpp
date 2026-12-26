@@ -7,9 +7,12 @@
 #include "assert/advanced_assert.h"
 #include "fileoperations/fileoperationtexts.h"
 #include "paths/pathsyntax.h"
+#include "qtcore_helpers/qstring_hash.hpp"
 
 
 DISABLE_COMPILER_WARNINGS
+#include <3rdparty/ankerl/unordered_dense.h>
+
 #include <QDateTime>
 #include <QHash>
 #include <QObject>
@@ -18,6 +21,7 @@ DISABLE_COMPILER_WARNINGS
 RESTORE_COMPILER_WARNINGS
 
 #include <algorithm>
+#include <functional>
 #include <numeric>
 #include <utility>
 
@@ -335,18 +339,22 @@ void CBatchRenameSession::updatePreview()
 		return key;
 	};
 
-	QHash<QString, int> targetCounts;
+	std::vector<bool> targetIsShared(_rows.size(), false); // With another row
+	ankerl::unordered_dense::map<QString, size_t, QStringHash, std::equal_to<>> firstRowByTarget;
+	firstRowByTarget.reserve(_rows.size());
 	for (size_t i = 0; i < _rows.size(); ++i)
 	{
 		Row& row = _rows[i];
 		row.newName = pattern.newName(row.source, static_cast<int>(i));
-		++targetCounts[targetKey(row)];
+		if (const auto [target, inserted] = firstRowByTarget.try_emplace(targetKey(row), i); !inserted)
+			targetIsShared[target->second] = targetIsShared[i] = true;
 	}
 
 	_anyRenamable = false;
 	_anyError = !_findPatternError.isEmpty();
-	for (Row& row : _rows)
+	for (size_t i = 0; i < _rows.size(); ++i)
 	{
+		Row& row = _rows[i];
 		row.nameRejection = NameRejection::None;
 		if (row.newName == row.path.name())
 			row.state = PreviewState::Unchanged;
@@ -355,7 +363,7 @@ void CBatchRenameSession::updatePreview()
 			row.state = PreviewState::InvalidName;
 			row.nameRejection = rejection;
 		}
-		else if (targetCounts.value(targetKey(row)) > 1)
+		else if (targetIsShared[i])
 			row.state = PreviewState::NameTaken;
 		else
 			row.state = PreviewState::Renamable;
