@@ -6,6 +6,8 @@
 #include "container/flat_map.hpp"
 
 
+#include <3rdparty/ankerl/unordered_dense.h>
+
 DISABLE_COMPILER_WARNINGS
 #include <QImage>
 RESTORE_COMPILER_WARNINGS
@@ -17,7 +19,6 @@ RESTORE_COMPILER_WARNINGS
 #include <cstdint>
 #include <limits>
 #include <span>
-#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -68,7 +69,7 @@ struct FlatColor
 {
 	constexpr ptrdiff_t shortestRun = 8;
 	constexpr size_t maxFlatColors = maxColors / 2;
-	std::unordered_map<QRgb, uint32_t> counts;
+	ankerl::unordered_dense::map<QRgb, uint32_t> counts;
 	for (auto runStart = picture.begin(); runStart != picture.end();)
 	{
 		const auto runEnd = std::find_if(runStart, picture.end(), [color = *runStart](const QRgb pixel) { return pixel != color; });
