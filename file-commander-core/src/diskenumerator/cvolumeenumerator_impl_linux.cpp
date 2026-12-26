@@ -3,43 +3,41 @@
 #include "filesystemhelperfunctions.h"
 
 
+// Submodule includes
+#include "container/static_flat_map.hpp"
+
+
 DISABLE_COMPILER_WARNINGS
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QStringList>
+#include <QStringView>
 RESTORE_COMPILER_WARNINGS
 
 #include <mntent.h>
 
-#include <set>
+#include <string_view>
 
 namespace {
 
 // Real, user-relevant mounts are always backed by either a block device (/dev/...) or a recognized network filesystem.
 // Pseudo-filesystems (proc, sysfs, tmpfs, overlay for containers/snaps, squashfs for snap packages, etc.) have neither,
 // which is what lets us tell them apart without having to chase an ever-changing list of virtual fs type names.
-bool isPseudoFilesystem(const QString& fsType)
+bool isPseudoFilesystem(const QStringView fsType)
 {
-	static const std::set<QString> pseudoFsTypes = {
-		QStringLiteral("sysfs"), QStringLiteral("proc"), QStringLiteral("devtmpfs"), QStringLiteral("devpts"),
-		QStringLiteral("tmpfs"), QStringLiteral("securityfs"), QStringLiteral("cgroup"), QStringLiteral("cgroup2"),
-		QStringLiteral("pstore"), QStringLiteral("efivarfs"), QStringLiteral("bpf"), QStringLiteral("autofs"),
-		QStringLiteral("mqueue"), QStringLiteral("debugfs"), QStringLiteral("tracefs"), QStringLiteral("configfs"),
-		QStringLiteral("fusectl"), QStringLiteral("hugetlbfs"), QStringLiteral("binfmt_misc"), QStringLiteral("ramfs"),
-		QStringLiteral("rpc_pipefs"), QStringLiteral("nsfs"), QStringLiteral("overlay"), QStringLiteral("squashfs"),
-		QStringLiteral("fuse.portal") // The Flatpak document portal, /run/user/<uid>/doc; isKnownNetworkFilesystem() accepts any fuse.* type
-	};
-	return pseudoFsTypes.contains(fsType);
+	static constexpr auto pseudoFsTypes = make_static_flat_set<std::u16string_view>({
+		u"sysfs", u"proc", u"devtmpfs", u"devpts", u"tmpfs", u"securityfs", u"cgroup", u"cgroup2", u"pstore", u"efivarfs", u"bpf", u"autofs",
+		u"mqueue", u"debugfs", u"tracefs", u"configfs", u"fusectl", u"hugetlbfs", u"binfmt_misc", u"ramfs", u"rpc_pipefs", u"nsfs", u"overlay", u"squashfs",
+		u"fuse.portal" // The Flatpak document portal, /run/user/<uid>/doc; isKnownNetworkFilesystem() accepts any fuse.* type
+	});
+	return pseudoFsTypes.contains(std::u16string_view{ fsType });
 }
 
-bool isKnownNetworkFilesystem(const QString& fsType)
+bool isKnownNetworkFilesystem(const QStringView fsType)
 {
-	static const std::set<QString> networkFsTypes = {
-		QStringLiteral("nfs"), QStringLiteral("nfs4"), QStringLiteral("cifs"), QStringLiteral("smbfs"),
-		QStringLiteral("smb3"), QStringLiteral("davfs"), QStringLiteral("afpfs")
-	};
-	return networkFsTypes.contains(fsType) || fsType.startsWith(QStringLiteral("fuse."));
+	static constexpr auto networkFsTypes = make_static_flat_set<std::u16string_view>({ u"nfs", u"nfs4", u"cifs", u"smbfs", u"smb3", u"davfs", u"afpfs" });
+	return networkFsTypes.contains(std::u16string_view{ fsType }) || fsType.startsWith(u"fuse.");
 }
 
 // devicePath: with the /dev/disk/by-* and /dev/mapper links resolved
