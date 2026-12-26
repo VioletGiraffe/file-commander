@@ -2,6 +2,10 @@
 #include "rasterimage.h"
 
 
+// Submodule includes
+#include "container/flat_map.hpp"
+
+
 DISABLE_COMPILER_WARNINGS
 #include <QImage>
 RESTORE_COMPILER_WARNINGS
@@ -314,8 +318,10 @@ struct Palette
 	// One more element at each end takes the error that leaves the picture
 	std::vector<Vec3> errors((size_t)width + 2), errorsBelow((size_t)width + 2);
 	QRgb lastPixel = picture.front();
-	const auto flatIndexOf = [&](const QRgb pixel) { return (size_t)(std::ranges::find(flatColors, pixel, &FlatColor::color) - flatColors.begin()); };
-	size_t flatIndex = flatIndexOf(lastPixel); // Of lastPixel; flatColors.size() for none
+	flat_map<QRgb, uint8_t> flatIndexByColor;
+	for (size_t i = 0; i < flatColors.size(); ++i)
+		flatIndexByColor.try_emplace(flatColors[i].color, (uint8_t)i);
+	const uint8_t* flatIndex = flatIndexByColor.find_value(lastPixel); // Of lastPixel; null for none
 	int step = 1;
 	for (size_t lineStart = 0; lineStart < picture.size() && !cancelled; lineStart += (size_t)width, step = -step)
 	{
@@ -326,11 +332,11 @@ struct Palette
 			if (pixel != lastPixel)
 			{
 				lastPixel = pixel;
-				flatIndex = flatIndexOf(pixel);
+				flatIndex = flatIndexByColor.find_value(pixel);
 			}
-			if (flatIndex < flatColors.size())
+			if (flatIndex)
 			{
-				indices[lineStart + (size_t)x] = (uint8_t)flatIndex;
+				indices[lineStart + (size_t)x] = *flatIndex;
 				continue;
 			}
 
