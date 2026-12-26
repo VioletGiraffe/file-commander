@@ -1,8 +1,11 @@
 #include "ccsvparser.h"
 
+// Submodule includes
+#include "container/flat_map.hpp"
+
+
 #include <algorithm>
 #include <array>
-#include <map>
 #include <span>
 #include <utility>
 
@@ -101,7 +104,7 @@ bool csvHasCommentLines(QStringView text)
 	bool commentsAreLeadingBlock = true;
 	bool dataContainsHash = false;
 	std::vector<qsizetype> delimiterCountByCommentLine;
-	std::map<qsizetype, size_t> dataLinesByDelimiterCount;
+	flat_map<qsizetype, size_t> dataLinesByDelimiterCount;
 	forEachNonBlankLine(text, separators, [&](QStringView line) {
 		if (line.startsWith(commentPrefix))
 		{
@@ -130,7 +133,7 @@ bool csvHasCommentLines(QStringView text)
 	if (commentsAreLeadingBlock || commentLines * 10 <= dataLines)
 		return true;
 
-	const qsizetype dataDelimiterCount = std::ranges::max_element(dataLinesByDelimiterCount, {}, &std::pair<const qsizetype, size_t>::second)->first;
+	const qsizetype dataDelimiterCount = std::ranges::max_element(dataLinesByDelimiterCount, {}, [](const auto& entry) { return entry.second; })->first;
 	const auto misshapenComments = std::ranges::count_if(delimiterCountByCommentLine, [dataDelimiterCount](qsizetype count) { return count != dataDelimiterCount; });
 	return static_cast<size_t>(misshapenComments) * 2 > commentLines;
 }
