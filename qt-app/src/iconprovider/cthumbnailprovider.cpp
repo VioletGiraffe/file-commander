@@ -38,17 +38,6 @@ static constexpr size_t maxRememberedFilesWithoutThumbnail = 32768;
 	return std::clamp(CpuCount::get().physicalCoreCount(), minCount, 4u);
 }
 
-// Null if the file has no thumbnail
-[[nodiscard]] static QImage makeThumbnail(const QString& path, const int pixelSize, const ThumbnailSource source, const std::atomic_bool& cancelled)
-{
-	const QImage image = systemThumbnail(path, pixelSize, source, &cancelled).value_or(QImage{});
-	// Windows' cache and the freedesktop.org cache return the size they store, which can be larger
-	if (image.width() <= pixelSize && image.height() <= pixelSize)
-		return image;
-
-	return image.scaled(pixelSize, pixelSize, Qt::KeepAspectRatio, Qt::SmoothTransformation);
-}
-
 CThumbnailProvider::CThumbnailProvider() :
 	_thumbnailByKey{ cacheBudgetBytes },
 	_pool{ workerCount(), "Thumbnail pool" }
@@ -163,7 +152,7 @@ void CThumbnailProvider::makeNewestRequestedThumbnail()
 	try
 	{
 		const ThumbnailSource source = _storeThumbnails ? ThumbnailSource::CacheOrExtract : ThumbnailSource::CacheOrExtractWithoutStoring;
-		made.image = makeThumbnail(request.path, request.pixelSize, source, _cancelThumbnails);
+		made.image = systemThumbnailWithin(request.path, request.pixelSize, source, &_cancelThumbnails);
 	}
 	catch (const std::exception& e)
 	{

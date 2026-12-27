@@ -37,6 +37,10 @@ static QSet<QString> qtReaderMimeTypes()
 
 bool CImageViewerPlugin::canViewFile(const QString& fileName, const QMimeType& /*type*/) const
 {
+	// QImageReader retries a path it cannot open with every format's extension appended: for "folder/", it would read "folder/.png"
+	if (!QFileInfo(fileName).isFile())
+		return false;
+
 	// An image type Qt has no reader for goes to the other viewers, even when a Qt reader accepts the content:
 	// Qt's TIFF reader accepts camera raw files that are TIFF inside (CR2, NEF, DNG, ARW).
 	static const QSet<QString> readerTypes = qtReaderMimeTypes();

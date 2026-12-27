@@ -44,6 +44,7 @@ jobs:
             - 'qt-app/src/**'          # compiled by the gui-tests target (typed prompt, dialog, launch routing)
             - 'qt-app/gui-tests/**'
             - 'plugins/viewer/csvviewer/**'
+            - 'plugins/viewer/folderviewer/**'
             - 'tui/**'                 # the terminal UI suite builds and drives fcterm
             # The submodules the suites link: a bump changes the gitlink path itself, never files under it
             - 'terminal-ui-support'

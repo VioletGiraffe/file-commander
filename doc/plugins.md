@@ -77,6 +77,9 @@ Automatic viewer selection asks each viewer's `canViewFile()`, in three tiers:
 
 Preserve this ordering; plugin discovery order is not a priority mechanism.
 
+Folders go through the same selection; only the folder viewer claims them. For `[..]` the app passes the folder that the
+panel shows: the item's own path is the parent's.
+
 ## WCX status
 
 On Windows, `CWcxPluginHost` (`file-commander-core/src/wcx/`, part of the core) loads `*.wcx64` libraries and

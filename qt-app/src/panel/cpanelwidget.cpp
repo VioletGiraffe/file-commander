@@ -1208,10 +1208,11 @@ void CPanelWidget::recordCurrentItem(const QModelIndex& current)
 	_controller->setCurrentItemHashForCurrentFolder(_panelPosition, hash, false);
 
 	// Every refill re-places the cursor, usually on the same item
-	if (hash == _lastSignalledCurrentItemHash)
+	const qulonglong viewedItemHash = _model->rowAt(current.row()).isCdUp() ? _controller->panel(_panelPosition).currentDirObject().hash() : hash;
+	if (viewedItemHash == _lastSignalledViewedItemHash)
 		return;
 
-	_lastSignalledCurrentItemHash = hash;
+	_lastSignalledViewedItemHash = viewedItemHash;
 	emit currentItemChangedSignal(_panelPosition, hash);
 }
 

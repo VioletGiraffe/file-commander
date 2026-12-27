@@ -1796,9 +1796,19 @@ QString CMainWindow::currentItemPath() const
 	return _currentFileList ? _controller->itemByHash(_currentFileList->panelPosition(), _currentFileList->currentItemHash()).fullAbsolutePath() : QString{};
 }
 
+QString CMainWindow::currentItemPathForViewer() const
+{
+	if (!_currentFileList)
+		return {};
+
+	const Panel side = _currentFileList->panelPosition();
+	const CFileSystemObject item = _controller->itemByHash(side, _currentFileList->currentItemHash());
+	return item.isCdUp() ? _controller->panel(side).currentDirPathPosix() : item.fullAbsolutePath();
+}
+
 void CMainWindow::openViewerWindow(const QString& requiredCategory)
 {
-	const QString path = currentItemPath();
+	const QString path = currentItemPathForViewer();
 	CFileCommanderViewerPlugin* plugin = _pluginEngine.viewerForFile(path, requiredCategory);
 	if (!plugin)
 		return;
@@ -1815,8 +1825,8 @@ void CMainWindow::openViewerWindow(const QString& requiredCategory)
 
 void CMainWindow::quickViewCurrentFile()
 {
-	// No viewer for the item (a folder, say): the previous file stays on display
-	const QString path = currentItemPath();
+	// No viewer for the item: the previous one stays on display
+	const QString path = currentItemPathForViewer();
 	if (CFileCommanderViewerPlugin* plugin = _pluginEngine.viewerForFile(path))
 		otherPanelDisplayController().showQuickView(*plugin, path);
 }

@@ -287,7 +287,8 @@ private:
 	CFileListModel                * _model = nullptr;
 	std::vector<PanelTab>           _tabs;
 	int                             _activeTab = -1;
-	qulonglong                      _lastSignalledCurrentItemHash = 0;
+	// For [..], the current folder's hash: viewers show that folder, and the [..] items of sibling folders have the same hash
+	qulonglong                      _lastSignalledViewedItemHash = 0;
 	bool                            _applyingCoreSelection = false; // Stops selectionChanged() from pushing the copy back
 	bool                            _refillingList = false; // Stops currentItemChanged() from taking the refill's cursor moves for the user's
 	Panel                           _panelPosition = Panel::UnknownPanel;

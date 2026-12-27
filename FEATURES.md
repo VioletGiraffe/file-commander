@@ -140,10 +140,10 @@ Shortcuts are given for Windows and Linux; on macOS, use Cmd in place of Ctrl.
 
 - **F3** opens the viewer that suits the file. Shift+F3 (or a Shift+click on the F3 button) always opens the text
   viewer.
-- **Quick View (Ctrl+Shift+Q, Cmd+Option+Q on macOS)** shows the file under the cursor in the other panel and follows the cursor. With the
-  cursor on a folder, it keeps showing the last file. Click inside it to use the viewer's keyboard shortcuts.
+- **Quick View (Ctrl+Shift+Q, Cmd+Option+Q on macOS)** shows the file or folder under the cursor in the other panel and
+  follows the cursor. Click inside it to use the viewer's keyboard shortcuts.
 - **Viewer window**:
-  - Ctrl+O opens another file in the same window, F5 reloads, Esc closes.
+  - Ctrl+O opens another file in the same window (not in a folder's window), F5 reloads, Esc closes.
   - Each kind of viewer remembers its window size and position. Several windows open cascaded.
   - Right-click for the viewer's menus.
 - **Text viewer**:
@@ -182,6 +182,13 @@ Shortcuts are given for Windows and Linux; on macOS, use Cmd in place of Ctrl.
     order. The row numbers always show each row's line in the file.
   - Lines starting with `#` are treated as comments and listed in a side pane. F8 / Shift+F8 jump to the next /
     previous comment.
+- **Folder viewer**: F3 and quick view on a folder show what it contains, and on `..` the current folder.
+  - The number and size of its files, the newest and the oldest item, and how much space each type of file takes. Files
+    in the subfolders are not included.
+  - Contact sheet: thumbnails of up to 24 images and videos, picked evenly from the whole folder. A folder with neither
+    shows one from each subfolder instead, and a music folder shows its cover art. Files that are only online are not
+    downloaded for it.
+  - Click a section's title to hide or show the section, for every folder. A hidden section takes no time to prepare.
 - **System previews** (Windows, macOS): F3 and quick view show other files in the system's previewers, for example
   Office documents and PDF files: those of Explorer's preview pane on Windows, Quick Look on macOS. On Windows, which
   formats are covered depends on the programs installed.

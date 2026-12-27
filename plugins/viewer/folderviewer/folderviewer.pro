@@ -1,0 +1,45 @@
+TEMPLATE = lib
+TARGET   = plugin_folderviewer
+
+QT = core gui widgets
+
+include(../../../global.pri)
+
+Release:OUTPUT_DIR=release
+Debug:OUTPUT_DIR=debug
+
+DESTDIR = ../../../bin/$${OUTPUT_DIR}
+OBJECTS_DIR = ../../../build/$${OUTPUT_DIR}/$${TARGET}
+MOC_DIR     = ../../../build/$${OUTPUT_DIR}/$${TARGET}
+UI_DIR      = ../../../build/$${OUTPUT_DIR}/$${TARGET}
+RCC_DIR     = ../../../build/$${OUTPUT_DIR}/$${TARGET}
+
+INCLUDEPATH += \
+	../../../qtutils \
+	../../../cpputils \
+	../../../cpp-template-utils \
+	$$PWD/src/
+
+DEFINES += PLUGIN_MODULE
+
+LIBS += -L$${DESTDIR} -lqtutils -lcpputils
+include(../../../cpputils/dependencies.pri)
+include(../../../file-commander-core/pluginapi.pri)
+
+HEADERS += \
+	src/ccontactsheet.h \
+	src/cfiletypebreakdown.h \
+	src/cfolderviewer.h \
+	src/cfolderviewerplugin.h \
+	src/foldersummary.h
+
+SOURCES += \
+	src/ccontactsheet.cpp \
+	src/cfiletypebreakdown.cpp \
+	src/cfolderviewer.cpp \
+	src/cfolderviewerplugin.cpp \
+	src/foldersummary.cpp
+
+mac*|linux*|freebsd{
+	PRE_TARGETDEPS += $${DESTDIR}/libcpputils.a $${DESTDIR}/libqtutils.a
+}

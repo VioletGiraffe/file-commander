@@ -49,6 +49,7 @@ $suites = [ordered]@{
 	'filelist_test'           = @()
 	'clipboard_test'          = @()
 	'csvviewer_test'          = @()
+	'folderviewer_test'       = @()
 	'qtutils_test'            = @()
 	'tui_test'                = @()
 }

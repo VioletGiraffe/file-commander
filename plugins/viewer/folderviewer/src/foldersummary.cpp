@@ -1,0 +1,187 @@
+#include "foldersummary.h"
+
+#include "cfilesystemobject.h"
+
+
+// Submodule includes
+#include "directoryscan/thinioqstring.h"
+#include "qtcore_helpers/qstring_hash.hpp"
+#include "utils/naturalsorting/cnaturalsorterqcollator.h"
+
+
+DISABLE_COMPILER_WARNINGS
+#include <3rdparty/ankerl/unordered_dense.h>
+
+#include <QMimeDatabase>
+#include <QStringList>
+RESTORE_COMPILER_WARNINGS
+
+#include <algorithm>
+#include <functional>
+#include <utility>
+
+namespace {
+
+using CategoryByExtension = ankerl::unordered_dense::map<QString, FileCategory, QStringHash, std::equal_to<>>;
+
+// Text formats are missing on purpose: the MIME database finds them.
+// ts is listed as text: the MIME database has it as a video format, but it is more often TypeScript.
+[[nodiscard]] const CategoryByExtension& knownExtensions()
+{
+	static const CategoryByExtension categories = [] {
+		CategoryByExtension result;
+		const auto add = [&result](const FileCategory category, const QLatin1StringView extensions) {
+			for (const QString& extension : QString{ extensions }.split(' '))
+				result.emplace(extension, category);
+		};
+
+		add(FileCategory::Image, QLatin1StringView{ "jpg jpeg jpe jfif png gif bmp webp tif tiff heic heif avif jxl jp2 svg svgz ico icns tga dds psd xcf kra "
+			"exr hdr pcx ppm pgm pbm dng cr2 cr3 nef arw orf rw2 raf pef srw" });
+		add(FileCategory::Video, QLatin1StringView{ "mp4 m4v mkv webm avi mov wmv flv mpg mpeg m2ts mts vob 3gp ogv divx" });
+		add(FileCategory::Audio, QLatin1StringView{ "mp3 flac wav ogg oga opus m4a m4b aac wma aiff aif ape wv mid midi mka" });
+		add(FileCategory::Document, QLatin1StringView{ "pdf doc docx docm dot dotx rtf odt ods odp odg xls xlsx xlsm xlsb ppt pptx pptm pps ppsx epub mobi azw3 fb2 "
+			"djvu chm xps pages numbers key" });
+		add(FileCategory::Text, QLatin1StringView{ "ts" });
+		add(FileCategory::Archive, QLatin1StringView{ "zip 7z rar tar gz tgz bz2 tbz2 xz txz zst lz4 lzma cab iso img dmg jar deb rpm" });
+		add(FileCategory::Program, QLatin1StringView{ "exe dll com msi msix sys ocx so dylib a lib o obj pdb appimage apk class pyc wasm" });
+		return result;
+	}();
+	return categories;
+}
+
+class CFileCategorizer
+{
+public:
+	[[nodiscard]] FileCategory categoryOf(const CFileSystemObject& file)
+	{
+		const QString extension = file.extension().toString().toLower();
+		// A name without an extension can be a known text file, such as Makefile
+		if (extension.isEmpty())
+			return textOrOther(file.fullName().toString());
+
+		if (const auto known = knownExtensions().find(extension); known != knownExtensions().end())
+			return known->second;
+
+		const auto [it, isNew] = _categoryByOtherExtension.try_emplace(extension, FileCategory::Other);
+		if (isNew)
+			it->second = textOrOther("a." + extension);
+		return it->second;
+	}
+
+private:
+	[[nodiscard]] FileCategory textOrOther(const QString& fileName) const
+	{
+		const QList<QMimeType> types = _mimeDatabase.mimeTypesForFileName(fileName);
+		const bool isText = std::ranges::any_of(types, [](const QMimeType& type) { return type.inherits(QStringLiteral("text/plain")); });
+		return isText ? FileCategory::Text : FileCategory::Other;
+	}
+
+private:
+	QMimeDatabase _mimeDatabase;
+	CategoryByExtension _categoryByOtherExtension;
+};
+
+[[nodiscard]] bool isOnlineOnly(const thin_io::directory_entry& entry)
+{
+	const thin_io::entry_status& status = entry.link_target ? *entry.link_target : entry;
+	return status.attributes.contents_not_local;
+}
+
+[[nodiscard]] DatedPath firstByName(const std::vector<DatedPath>& paths)
+{
+	return *std::ranges::min_element(paths, NaturalSort::lessCaseInsensitive, &DatedPath::path);
+}
+
+// In natural name order
+[[nodiscard]] std::vector<DatedPath> evenlySpaced(std::vector<DatedPath> items, const size_t maxCount)
+{
+	std::ranges::sort(items, NaturalSort::lessCaseInsensitive, &DatedPath::path);
+	if (items.size() <= maxCount)
+		return items;
+
+	std::vector<DatedPath> result;
+	result.reserve(maxCount);
+	for (size_t i = 0; i < maxCount; ++i)
+		result.push_back(std::move(items[i * items.size() / maxCount]));
+	return result;
+}
+
+}
+
+FolderSummary summarizeFolder(const QString& folder, const std::vector<thin_io::directory_entry>& entries)
+{
+	FolderSummary summary;
+	ContactSheetSource& sheet = summary.contactSheetSource;
+	sheet.folder = folder;
+	CFileCategorizer categorizer;
+
+	for (const thin_io::directory_entry& entry : entries)
+	{
+		const CFileSystemObject item{ folder, entry };
+		const time_t time = item.modificationTime();
+		if (time != 0)
+		{
+			if (!summary.oldest || time < summary.oldest->modificationTime)
+				summary.oldest = { item.fullName().toString(), time };
+			if (!summary.newest || time > summary.newest->modificationTime)
+				summary.newest = { item.fullName().toString(), time };
+		}
+
+		if (item.isDir())
+		{
+			++summary.folders;
+			if (!item.isHidden())
+				sheet.subfolders.push_back({ item.fullAbsolutePath(), time });
+			continue;
+		}
+
+		const FileCategory category = categorizer.categoryOf(item);
+		FolderSummary::CategoryTotals& totals = summary.categories[static_cast<size_t>(category)];
+		++totals.files;
+		totals.size += item.size();
+		++summary.files;
+		summary.filesSize += item.size();
+
+		if (item.isHidden())
+			continue;
+
+		const bool isPicture = category == FileCategory::Image || category == FileCategory::Video;
+		if (isOnlineOnly(entry))
+			sheet.hasOnlineOnlyPictures |= isPicture;
+		else if (isPicture)
+			sheet.pictures.push_back({ item.fullAbsolutePath(), time });
+		else if (category == FileCategory::Audio)
+			sheet.audio.push_back({ item.fullAbsolutePath(), time });
+	}
+
+	return summary;
+}
+
+std::vector<DatedPath> chooseContactSheetFiles(ContactSheetSource source, const size_t maxCount, const std::function<bool()>& cancelled)
+{
+	if (!source.pictures.empty())
+		return evenlySpaced(std::move(source.pictures), maxCount);
+
+	if (!source.audio.empty())
+		return { firstByName(source.audio) };
+
+	// The folder has pictures of its own, so the subfolders' would misrepresent it
+	if (source.hasOnlineOnlyPictures)
+		return {};
+
+	std::vector<DatedPath> files;
+	for (const DatedPath& subfolder : evenlySpaced(std::move(source.subfolders), maxCount))
+	{
+		if (cancelled())
+			break;
+
+		const auto entries = listDirectoryWithDetails(subfolder.path);
+		if (!entries)
+			continue;
+
+		const ContactSheetSource contents = summarizeFolder(subfolder.path, *entries).contactSheetSource;
+		if (const std::vector<DatedPath>& candidates = !contents.pictures.empty() ? contents.pictures : contents.audio; !candidates.empty())
+			files.push_back(firstByName(candidates));
+	}
+	return files;
+}

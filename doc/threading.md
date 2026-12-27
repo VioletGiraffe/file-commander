@@ -10,7 +10,7 @@ through execution queues, queued Qt invocations, listener callbacks, or typed op
 |-------|-----------|------|
 | `CController` | shared listing pool, fixed size | `CPanel` file list updates and flattened views' watches and in-place updates, across sides and tabs, and nothing else |
 | `CController` | shared statistics pool, 4 workers | `calculateStatsFor`: the Statistics command's scans and `CPanel` folder size calculations, and nothing else |
-| `CController` | shared application worker pool | Plugin background work and moving to the trash |
+| `CController` | shared application worker pool, at least 8 workers | Plugin background work and moving to the trash |
 | `CController` | UI execution queue | Plugin UI dispatch and work deferred past panel locks |
 | each `CPanel` | UI execution queue | Panel result publication and observer delivery |
 | each `CFileOperationJob` | interruptible thread | One copy, move, or delete request |
@@ -35,6 +35,9 @@ replaces a withdrawn list wakes either front end to drain at once. Tagged queue 
 replace older pending entries with the same tag; work queued during a drain waits for the next drain. The volume
 enumerator drains its own notification queue on its own timer. Which listener each queue feeds is in
 [notifications.md](notifications.md).
+
+The folder viewer lists folders and makes thumbnails on the application pool: at most 2-4 thumbnails at a time per viewer,
+by physical core count, which leaves workers to the pool's other users.
 
 Both search front ends take their results from a `CFileSearchResultsBuffer` on the UI thread, on a timer: the search
 threads only lock it to add theirs. Each front end aborts and joins its search before the buffer dies.

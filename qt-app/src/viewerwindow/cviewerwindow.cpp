@@ -4,10 +4,12 @@
 
 
 // Submodule includes
+#include "directoryscan/thinioqstring.h"
 #include "widgets/cpersistenceenabler.h"
 
 
 DISABLE_COMPILER_WARNINGS
+#include <QAction>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QKeySequence>
@@ -26,7 +28,7 @@ CViewerWindow::CViewerWindow(std::unique_ptr<CFileViewer> viewer, const QString&
 	connect(_viewer, &QWidget::windowIconChanged, this, &QWidget::setWindowIcon);
 
 	QMenu* fileMenu = menuBar()->addMenu(tr("&File"));
-	fileMenu->addAction(tr("&Open..."), QKeySequence{ Qt::CTRL | Qt::Key_O }, this, [this] {
+	_openAction = fileMenu->addAction(tr("&Open..."), QKeySequence{ Qt::CTRL | Qt::Key_O }, this, [this] {
 		const QString path = QFileDialog::getOpenFileName(this);
 		if (!path.isEmpty())
 			loadFile(path);
@@ -53,7 +55,8 @@ void CViewerWindow::loadFile(const QString& path)
 	_viewer->loadFile(path);
 	_filePath = path;
 
-	const QFileInfo fi(path);
+	const QFileInfo fi(withoutTrailingSeparator(path)); // QFileInfo finds no file name in a folder path that ends with a separator
+	_openAction->setVisible(!fi.isDir()); // It picks a file, which a folder's viewer cannot show
 	setWindowTitle(fi.fileName() + " [" + fi.absolutePath() + "]");
 	setWindowFilePath(path); // macOS only: the title bar's document proxy icon
 }

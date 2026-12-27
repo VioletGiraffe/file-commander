@@ -94,13 +94,15 @@ namespace {
 		return EntropySeededRNG<qulonglong, 1>::next();
 	}
 
-	inline uint32_t optimalCpuCount() {
+	inline uint32_t applicationPoolWorkerCount() {
 		const auto cpu = CpuCount::get();
 		uint32_t optimalCores = std::max(cpu.performanceCoreCount(), cpu.efficiencyCoreCount());
 		if (optimalCores > 1 && optimalCores == cpu.logicalProcessorCount())
 			optimalCores -= 1; // Leave one core free for the UI thread and other system tasks
 
-		return optimalCores;
+		// Most tasks wait for the disk, the network or the OS: a few of them must not occupy the whole pool
+		static constexpr uint32_t minWorkers = 8;
+		return std::max(optimalCores, minWorkers);
 	}
 }
 
@@ -108,7 +110,7 @@ CController::CController(std::function<void()> wakeUiThread) :
 	_favoriteLocations{ KEY_FAVORITES, KEY_FAVORITES_LEGACY },
 	_listingThreadPool{ 4, "Panel file list pool" },
 	_statisticsThreadPool{ StatisticsThreadPoolWorkers, "File statistics pool" },
-	_workerPool{ optimalCpuCount(), "Application pool"},
+	_workerPool{ applicationPoolWorkerCount(), "Application pool"},
 	_wakeUiThread{ std::move(wakeUiThread) }
 {
 	assert_r(_instance == nullptr); // Only makes sense to create one controller

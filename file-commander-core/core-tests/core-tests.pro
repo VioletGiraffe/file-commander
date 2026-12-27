@@ -34,6 +34,10 @@ SUBDIRS += csvviewer
 csvviewer.subdir = ../../plugins/viewer/csvviewer/tests
 csvviewer.depends = cpputils catch2-runner
 
+SUBDIRS += folderviewer
+folderviewer.subdir = ../../plugins/viewer/folderviewer/tests
+folderviewer.depends = core fileoperations-lib qtutils cpputils thin_io catch2-runner
+
 SUBDIRS += qtutils-tests
 qtutils-tests.subdir = ../../qtutils/tests/qtutils_test
 qtutils-tests.depends = qtutils cpputils catch2-runner

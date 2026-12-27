@@ -190,6 +190,8 @@ private:
 
 	// Viewers
 	[[nodiscard]] QString currentItemPath() const;
+	// For [..], the folder that the panel shows, not the parent folder
+	[[nodiscard]] QString currentItemPathForViewer() const;
 	// An empty requiredCategory picks the viewer by file type, see CPluginEngine::viewerForFile
 	void openViewerWindow(const QString& requiredCategory);
 	void quickViewCurrentFile();
