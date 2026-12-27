@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798390283996,
+  "lastUpdate": 1798394502911,
   "repoUrl": "https://github.com/VioletGiraffe/file-commander",
   "entries": {
     "File Commander metrics": [
@@ -47343,6 +47343,105 @@ window.BENCHMARK_DATA = {
           {
             "name": "Section .reloc",
             "value": 18,
+            "unit": "KB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "committer": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "distinct": true,
+          "id": "1ef8a7f4bd83b5920af8669c1ff097c06f6d48f4",
+          "message": "Thumbnails, Windows file icons and the drag picture are scaled by the image-processing resizer instead of Qt: Area to shrink, Auto to enlarge; animated images in the viewers are shrunk with Area too",
+          "timestamp": "2026-12-27T19:44:26+02:00",
+          "tree_id": "4e4103d17aea9bcde80e6bbaa8995ff4c52a2bba",
+          "url": "https://github.com/VioletGiraffe/file-commander/commit/1ef8a7f4bd83b5920af8669c1ff097c06f6d48f4"
+        },
+        "date": 1798394499021,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Lines of code (app)",
+            "value": 33824,
+            "unit": "LOC"
+          },
+          {
+            "name": "Lines of code (libs)",
+            "value": 51031,
+            "unit": "LOC"
+          },
+          {
+            "name": "FileCommander.exe size",
+            "value": 8141,
+            "unit": "KB"
+          },
+          {
+            "name": "fcterm.exe size",
+            "value": 1397.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_csvviewer.dll size",
+            "value": 362,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_folderviewer.dll size",
+            "value": 292.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_imageviewer.dll size",
+            "value": 267.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_systempreview.dll size",
+            "value": 129.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_textviewer.dll size",
+            "value": 2008.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .text",
+            "value": 5996.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rdata",
+            "value": 1888.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .pdata",
+            "value": 95.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rsrc",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .data",
+            "value": 66.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .reloc",
+            "value": 19,
             "unit": "KB"
           }
         ]
