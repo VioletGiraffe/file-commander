@@ -26,10 +26,12 @@ RESTORE_COMPILER_WARNINGS
 #include <utility>
 
 // Flat caps with a wholesale flush: telling the entries worth keeping from the rest would cost more than
-// re-reading the few that get asked for again. 32k entries is well under a megabyte; a large Windows icon is 256 KB.
-// The bytes are those of the OS's images: each icon also keeps up to two copies at the sizes it is shown at.
+// re-reading the few that get asked for again. 32k entries take under 2 MB; a large Windows icon is 256 KB.
 static constexpr size_t maxCachedObjects = 32768;
-static constexpr qsizetype maxCachedIconBytes = qsizetype{ 96 } * 1024 * 1024;
+// The OS's images and their copies at the sizes on screen. A full screen of icons must fit: QListView repaints every tile in the
+// rect around the changed ones, so the icons a flush dropped would be requested again, and flushed again, without end.
+// 64 px tiles with a different icon each, on a whole 4K screen at 100% scale, take about 230 MB.
+static constexpr qsizetype maxCachedIconBytes = qsizetype{ 256 } * 1024 * 1024;
 
 // The key a path's icon of this size is cached under.
 // Windows: the path case-folded, and a folder's trailing separator dropped, so a path the shell reports matches the listing's.
@@ -89,11 +91,11 @@ static constexpr qsizetype maxCachedIconBytes = qsizetype{ 96 } * 1024 * 1024;
 }
 #endif
 
-// The QIcon to hand out for the OS's icon: an image on Windows, a QIcon elsewhere
 template <typename Source>
-[[nodiscard]] static QIcon exactSizeIcon(Source osIcon)
+CIconProvider::OsIcon CIconProvider::exactSizeIcon(Source source)
 {
-	return osIcon.isNull() ? QIcon{} : QIcon{ new CExactSizeIconEngine{ std::move(osIcon), CExactSizeIconEngine::SmallSource::KeepSize } };
+	auto* const engine = new CExactSizeIconEngine{ std::move(source), CExactSizeIconEngine::SmallSource::KeepSize };
+	return { QIcon{ engine }, engine };
 }
 
 #ifdef _WIN32
@@ -145,6 +147,7 @@ CIconProvider::~CIconProvider()
 
 CIconProvider::FileIcon CIconProvider::genericIconFor(const CFileSystemObject& object, [[maybe_unused]] IconSize size)
 {
+	_iconsQueriedSinceLimitCheck = true;
 	if (object.isDir())
 		return FileGlyph::Folder;
 
@@ -154,15 +157,19 @@ CIconProvider::FileIcon CIconProvider::genericIconFor(const CFileSystemObject& o
 	size = fetchedSize(size);
 	auto& typeIconByExtension = _typeIconByExtension[static_cast<size_t>(size)];
 	const QStringView extension = object.extension();
-	if (const auto it = typeIconByExtension.find(extension); it != typeIconByExtension.end())
-		return it->second;
+	auto typeIcon = typeIconByExtension.find(extension);
+	if (typeIcon == typeIconByExtension.end())
+	{
+		QString extensionString = extension.toString();
+		std::optional<OsIcon> fetched = fetchTypeIcon(extensionString, size);
+		if (!fetched)
+			return FileGlyph::File; // not kept: the next query asks again
 
-	QString extensionString = extension.toString();
-	std::optional<FileIcon> icon = fetchTypeIcon(extensionString, size);
-	if (!icon)
-		return FileGlyph::File; // not kept: the next query asks again
+		typeIcon = typeIconByExtension.emplace(std::move(extensionString), std::move(*fetched)).first;
+	}
 
-	return typeIconByExtension.emplace(std::move(extensionString), std::move(*icon)).first->second;
+	const QIcon& icon = typeIcon->second.icon;
+	return icon.isNull() ? FileIcon{ FileGlyph::File } : FileIcon{ icon };
 #endif
 }
 
@@ -186,10 +193,10 @@ CIconProvider::CachedLookup CIconProvider::preciseLookupBlocking(const CFileSyst
 		return cached;
 
 	FetchedIcon fetched = fetchPreciseIcon(fullAbsolutePath);
-	if (fetched.icon.isNull())
+	if (fetched.osIcon.icon.isNull())
 		return {};
 
-	CachedLookup lookup{ .icon = fetched.icon, .contentHash = fetched.contentHash };
+	CachedLookup lookup{ .icon = fetched.osIcon.icon, .contentHash = fetched.contentHash };
 	cachePreciseIcon(cacheKey, object.hash(), object.modificationTime(), std::move(fetched));
 	return lookup;
 }
@@ -201,6 +208,7 @@ CIconProvider::FileIcon CIconProvider::bestAvailableIconFor(const CFileSystemObj
 	if (fullAbsolutePath.isEmpty())
 		return QIcon{};
 
+	_iconsQueriedSinceLimitCheck = true;
 	size = fetchedSize(size);
 #ifdef _WIN32
 	const uint64_t cacheKey = iconCacheKey(fullAbsolutePath, size);
@@ -260,6 +268,10 @@ void CIconProvider::removeIconsChangedListener(IconsChangedListener* listener)
 
 void CIconProvider::uiThreadTimerTick()
 {
+	// Before the delivery below, so that a flush doesn't drop the icons it brings
+	if (std::exchange(_iconsQueriedSinceLimitCheck, false))
+		enforceCacheLimits();
+
 	_uiThreadQueue.exec();
 }
 
@@ -271,13 +283,7 @@ void CIconProvider::settingsChanged()
 
 void CIconProvider::invalidateCache()
 {
-	_cachedIconByPathKey.clear();
-	_iconByContentHash.clear();
-	_iconByContentHashBytes = 0;
-#ifndef __APPLE__
-	for (auto& typeIconByExtension : _typeIconByExtension)
-		typeIconByExtension.clear();
-#endif
+	dropCachedIcons();
 	_defaultFolderIconHash.fill(std::nullopt);
 	_defaultFileIconHash.fill(std::nullopt);
 
@@ -337,20 +343,17 @@ void CIconProvider::watchForAppearanceChanges()
 }
 
 #ifndef __APPLE__
-std::optional<CIconProvider::FileIcon> CIconProvider::fetchTypeIcon(const QString& extension, [[maybe_unused]] const IconSize size)
+std::optional<CIconProvider::OsIcon> CIconProvider::fetchTypeIcon(const QString& extension, [[maybe_unused]] const IconSize size)
 {
 #ifdef _WIN32
 	const QImage image = _provider->genericIconImage(extension, false, size);
 	if (image.isNull())
 		return {};
 
-	return glyphInPlaceOfDefault(exactSizeIcon(image), imageContentHash(image), false, size);
+	return defaultIconHash(false, size) == imageContentHash(image) ? OsIcon{} : exactSizeIcon(image);
 #else
 	QIcon icon = _provider->typeIcon(extension);
-	if (icon.isNull())
-		return FileGlyph::File;
-
-	return exactSizeIcon(std::move(icon));
+	return icon.isNull() ? OsIcon{} : exactSizeIcon(std::move(icon));
 #endif
 }
 #endif
@@ -375,22 +378,42 @@ CIconProvider::CachedLookup CIconProvider::cachedPreciseIcon(const uint64_t cach
 
 	const auto icon = _iconByContentHash.find(cached->second.contentHash);
 	assert_and_return_r(icon != _iconByContentHash.end(), {}); // The two are only ever filled and cleared together
-	return { icon->second, cached->second.contentHash, cached->second.stale };
+	return { icon->second.icon, cached->second.contentHash, cached->second.stale };
 }
 
 void CIconProvider::cachePreciseIcon(const uint64_t cacheKey, const qulonglong objectHash, const time_t modificationTime, FetchedIcon&& fetched)
 {
-	if (_cachedIconByPathKey.size() >= maxCachedObjects || _iconByContentHashBytes + fetched.bytes > maxCachedIconBytes) [[unlikely]]
-	{
-		// Both, always: a stored icon is only reachable through the index that names its content hash.
-		_cachedIconByPathKey.clear();
-		_iconByContentHash.clear();
-		_iconByContentHashBytes = 0;
-	}
-
 	_cachedIconByPathKey.insert_or_assign(cacheKey, CachedIcon{ fetched.contentHash, objectHash, modificationTime });
-	if (_iconByContentHash.try_emplace(fetched.contentHash, std::move(fetched.icon)).second)
-		_iconByContentHashBytes += fetched.bytes;
+	_iconByContentHash.try_emplace(fetched.contentHash, std::move(fetched.osIcon));
+}
+
+void CIconProvider::enforceCacheLimits()
+{
+	qsizetype bytes = 0;
+	const auto addBytesOf = [&bytes](const auto& osIcons) {
+		for (const auto& [key, osIcon] : osIcons)
+			bytes += osIcon.engine ? osIcon.engine->heldImageBytes() : 0;
+	};
+
+	addBytesOf(_iconByContentHash);
+#ifndef __APPLE__
+	for (const auto& typeIconByExtension : _typeIconByExtension)
+		addBytesOf(typeIconByExtension);
+#endif
+
+	if (_cachedIconByPathKey.size() > maxCachedObjects || bytes > maxCachedIconBytes) [[unlikely]]
+		dropCachedIcons();
+}
+
+void CIconProvider::dropCachedIcons()
+{
+	// Both, always: a stored icon is only reachable through the index that names its content hash.
+	_cachedIconByPathKey.clear();
+	_iconByContentHash.clear();
+#ifndef __APPLE__
+	for (auto& typeIconByExtension : _typeIconByExtension)
+		typeIconByExtension.clear();
+#endif
 }
 
 #ifdef _WIN32
@@ -502,7 +525,7 @@ void CIconProvider::deliverRetrievedIcons()
 
 		// Stored against the modification time the request carried, not the object's current one: if the object
 		// changed in the meantime, the next lookup finds the mismatch and asks again.
-		cachePreciseIcon(retrievedIcon.cacheKey, retrievedIcon.objectHash, retrievedIcon.modificationTime, FetchedIcon{ exactSizeIcon(retrievedIcon.image), retrievedIcon.contentHash, retrievedIcon.image.sizeInBytes() });
+		cachePreciseIcon(retrievedIcon.cacheKey, retrievedIcon.objectHash, retrievedIcon.modificationTime, FetchedIcon{ exactSizeIcon(std::move(retrievedIcon.image)), retrievedIcon.contentHash });
 		updatedObjects.push_back(retrievedIcon.objectHash);
 	}
 

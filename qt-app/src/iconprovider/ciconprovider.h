@@ -35,6 +35,7 @@ RESTORE_COMPILER_WARNINGS
 #include <variant>
 #include <vector>
 
+class CExactSizeIconEngine;
 class CFileSystemObject;
 class CIconProviderImpl;
 
@@ -78,7 +79,8 @@ public:
 	void addIconsChangedListener(IconsChangedListener* listener);
 	void removeIconsChangedListener(IconsChangedListener* listener);
 
-	// Moves retrieved icons into the cache and notifies the listeners. Driven by CMainWindow's UI thread timer.
+	// Moves retrieved icons into the cache and notifies the listeners. Also keeps the cache within its limits.
+	// Driven by CMainWindow's UI thread timer.
 	void uiThreadTimerTick();
 
 	// Re-reads the overlay setting and drops every cached icon, which the setting changes. Display-scale changes
@@ -103,10 +105,14 @@ private:
 		bool stale = false; // Still served; the next query also requests a fresh one
 	};
 
-	struct FetchedIcon {
+	struct OsIcon {
 		QIcon icon;
+		const CExactSizeIconEngine* engine = nullptr; // Owned by `icon`; reports the memory it uses
+	};
+
+	struct FetchedIcon {
+		OsIcon osIcon;
 		uint64_t contentHash = 0;
-		qsizetype bytes = 0; // Of the image it was made from; 0 for an icon the OS gave as a QIcon
 	};
 
 	struct CachedLookup {
@@ -117,9 +123,13 @@ private:
 
 	void watchForAppearanceChanges();
 
+	// The icon to hand out for the OS's one, which must not be null: a QImage on Windows, a QIcon elsewhere
+	template <typename Source>
+	[[nodiscard]] static OsIcon exactSizeIcon(Source source);
+
 #ifndef __APPLE__
-	// The OS's icon for files with this extension, or the file glyph for a type no program claims. Empty if the OS gave none.
-	[[nodiscard]] std::optional<FileIcon> fetchTypeIcon(const QString& extension, IconSize size);
+	// The OS's icon for files with this extension; a null icon for a type no program claims. Empty if the OS gave none.
+	[[nodiscard]] std::optional<OsIcon> fetchTypeIcon(const QString& extension, IconSize size);
 #endif
 	// The glyph for the object if `contentHash` is that of the OS's default folder or file icon, otherwise `icon`
 	[[nodiscard]] FileIcon glyphInPlaceOfDefault(const QIcon& icon, uint64_t contentHash, bool isDir, IconSize size);
@@ -134,6 +144,9 @@ private:
 	// A miss unless the key has an entry that modificationTime still matches.
 	[[nodiscard]] CachedLookup cachedPreciseIcon(uint64_t cacheKey, time_t modificationTime) const;
 	void cachePreciseIcon(uint64_t cacheKey, qulonglong objectHash, time_t modificationTime, FetchedIcon&& fetched);
+	// Drops every cached icon if the cache exceeds a limit
+	void enforceCacheLimits();
+	void dropCachedIcons();
 
 #ifdef _WIN32
 	struct IconRequest {
@@ -166,13 +179,13 @@ private:
 	// Keyed on iconCacheKey() of the full path and the size, so an entry is only ever reused for the path it was made for.
 	// The indirection through the content hash lets a folder of same-type files share one stored icon.
 	ankerl::unordered_dense::map<uint64_t, CachedIcon, identity_hash> _cachedIconByPathKey;
-	ankerl::unordered_dense::segmented_map<uint64_t, QIcon, identity_hash> _iconByContentHash;
-	qsizetype _iconByContentHashBytes = 0; // FetchedIcon::bytes of its icons
+	ankerl::unordered_dense::segmented_map<uint64_t, OsIcon, identity_hash> _iconByContentHash;
+	bool _iconsQueriedSinceLimitCheck = false; // Painting a queried icon can make another copy of it
 
 	QIcon _folderGlyph, _fileGlyph;
 	// The members below are indexed by IconSize
 #ifndef __APPLE__
-	std::array<ankerl::unordered_dense::segmented_map<QString, FileIcon, QStringHash, std::equal_to<>>, 2> _typeIconByExtension;
+	std::array<ankerl::unordered_dense::segmented_map<QString, OsIcon, QStringHash, std::equal_to<>>, 2> _typeIconByExtension; // See fetchTypeIcon()
 #endif
 	std::array<std::optional<uint64_t>, 2> _defaultFolderIconHash, _defaultFileIconHash; // See defaultIconHash()
 
