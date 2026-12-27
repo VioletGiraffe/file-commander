@@ -9,6 +9,7 @@
 #include "codeeditorwidget.h"
 #include "compiler/compiler_warnings_control.h"
 #include "qtcore_helpers/qt_helpers.hpp"
+#include "text/markdownimport.h"
 #include "widgets/cfindbar.h"
 #include "widgets/clightningfastviewer.h"
 #include "widgets/searchinterfaces.h"
@@ -33,6 +34,7 @@ DISABLE_COMPILER_WARNINGS
 #include <QStringBuilder>
 #include <QStringDecoder>
 #include <QTextCodec>
+#include <QTextCursor>
 #include <QTextDocument>
 #include <QTextEdit>
 #include <QTextOption>
@@ -350,7 +352,8 @@ bool CTextViewer::asMarkdown(const QByteArray& fileData)
 	encodingChanged(result->encoding, result->language);
 	setMode(Mode::Rich);
 	_richView->document()->setMetaInformation(QTextDocument::DocumentUrl, QUrl::fromLocalFile(_sourceFilePath).toString());
-	_richView->setMarkdown(result->text);
+	setMarkdownKeepingAllText(*_richView->document(), result->text);
+	_richView->moveCursor(QTextCursor::Start);
 	setViewAsAction(_markdownAction);
 	return true;
 }
