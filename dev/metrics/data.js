@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798372102757,
+  "lastUpdate": 1798375080234,
   "repoUrl": "https://github.com/VioletGiraffe/file-commander",
   "entries": {
     "File Commander metrics": [
@@ -47026,6 +47026,105 @@ window.BENCHMARK_DATA = {
           {
             "name": "Section .text",
             "value": 1744.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .pdata",
+            "value": 81,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rsrc",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .data",
+            "value": 52.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .reloc",
+            "value": 18,
+            "unit": "KB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "committer": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "distinct": true,
+          "id": "68df2eea50731f3122fd962b55ed366d80f460d7",
+          "message": "Image loader tests: intermittent failure on macOS CI fixed (the first image could finish loading before the other requests were made)",
+          "timestamp": "2026-12-27T14:16:01+02:00",
+          "tree_id": "e62bca03c8b5ab647726fde45cd987acb1df4a91",
+          "url": "https://github.com/VioletGiraffe/file-commander/commit/68df2eea50731f3122fd962b55ed366d80f460d7"
+        },
+        "date": 1798375076209,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Lines of code (app)",
+            "value": 32891,
+            "unit": "LOC"
+          },
+          {
+            "name": "Lines of code (libs)",
+            "value": 50805,
+            "unit": "LOC"
+          },
+          {
+            "name": "FileCommander.exe size",
+            "value": 3808,
+            "unit": "KB"
+          },
+          {
+            "name": "fcterm.exe size",
+            "value": 1395.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_csvviewer.dll size",
+            "value": 362,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_folderviewer.dll size",
+            "value": 181,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_imageviewer.dll size",
+            "value": 4583,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_systempreview.dll size",
+            "value": 4443.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_textviewer.dll size",
+            "value": 2003.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rdata",
+            "value": 1828,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .text",
+            "value": 1753.5,
             "unit": "KB"
           },
           {
