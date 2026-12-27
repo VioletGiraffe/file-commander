@@ -151,6 +151,12 @@ invalidates the reason given.
 - The folder viewer's folder sizes include the drives mounted or linked inside the viewed folder, as the Statistics command
   does, also when the scan starts on its own. An unreachable share there holds up the scan, and the app's exit.
 
+## Text viewer
+
+- Rendered HTML and Markdown open the images they name on any network share, on the UI thread: Qt treats such a path as a
+  local file. A downloaded file can make Windows contact a server that way, and an unreachable one can block the UI.
+  Images on the web are not loaded. Filtering the paths was not judged worth the code. The folder viewer's README loads no images.
+
 ## Linux thumbnails
 
 - A thumbnailer in bubblewrap's sandbox can still connect to the user's Unix sockets: the session and system D-Bus, the

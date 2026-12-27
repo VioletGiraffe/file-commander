@@ -84,8 +84,13 @@ CFolderViewer::CFolderViewer(CPluginProxy& proxy, CThreadPool& sizeScanPool) :
 	_folderSizesSection = new CCollapsibleSection(_folderSizes, content);
 
 	auto* contentLayout = new QVBoxLayout(content);
-	contentLayout->addWidget(_summaryLabel);
-	contentLayout->addWidget(_typeBreakdown);
+	auto* summaryLayout = new QVBoxLayout;
+	const QMargins margins = contentLayout->contentsMargins();
+	contentLayout->setContentsMargins(0, margins.top(), 0, margins.bottom());
+	summaryLayout->setContentsMargins(margins.left(), 0, margins.right(), 0); // The sections set their own
+	summaryLayout->addWidget(_summaryLabel);
+	summaryLayout->addWidget(_typeBreakdown);
+	contentLayout->addLayout(summaryLayout);
 	contentLayout->addWidget(_thumbnailGridSection);
 	contentLayout->addWidget(_readmeSection);
 	contentLayout->addWidget(_folderSizesSection);
