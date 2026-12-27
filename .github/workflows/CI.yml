@@ -141,6 +141,12 @@ jobs:
         %QT_ROOT_DIR%\bin\qmake.exe -v
         scripts\build_app.bat
 
+    # The launch test below can't detect this: the runners have AVX. The script explains how it can happen.
+    - name: Windows - check that the exe does not need AVX
+      if: startsWith(matrix.os, 'windows')
+      shell: pwsh
+      run: .github\check_avx_functions.ps1
+
     - name: Windows - deploy
       if: startsWith(matrix.os, 'windows')
       shell: cmd

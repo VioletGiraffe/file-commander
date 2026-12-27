@@ -153,6 +153,9 @@ win*{
 	# C4702 in Qt's qnumeric.h comes from link-time code generation, which the warning pragmas around Qt includes don't cover
 	QMAKE_CXXFLAGS += /wd4702
 
+	# Read by .github/check_avx_functions.ps1, which checks that the exe does not need a CPU with AVX
+	Release:QMAKE_LFLAGS += /MAP:$${DESTDIR}/$${TARGET}.map
+
 	LIBS += -lole32 -lShell32 -lUser32 -lMpr
 
 	RC_ICONS = resources/icon.ico
