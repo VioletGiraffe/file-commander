@@ -25,14 +25,19 @@ namespace
 class ImageFiles
 {
 public:
-	[[nodiscard]] QString create(const int width) const
+	static constexpr int largeWidth = 4000;
+
+	[[nodiscard]] QString create(const int width, const int height = 100) const
 	{
-		QImage image{ width, 100, QImage::Format_RGB32 };
+		QImage image{ width, height, QImage::Format_RGB32 };
 		image.fill(Qt::red);
 		const QString path = _dir.filePath(QStringLiteral("%1.png").arg(width));
 		REQUIRE(image.save(path));
 		return path;
 	}
+
+	// Still being read while a test makes its next requests, if their files exist already
+	[[nodiscard]] QString createLarge() const { return create(largeWidth, 3000); }
 
 	[[nodiscard]] QString missing() const { return _dir.filePath(QStringLiteral("missing.png")); }
 
@@ -139,32 +144,35 @@ TEST_CASE("Image loader: a client gets the result of its last request only", "[i
 TEST_CASE("Image loader: every client gets its own result; of those waiting the newest first", "[imageloader]")
 {
 	const ImageFiles files;
+	const QString first = files.createLarge(), second = files.create(102), last = files.create(103);
 	CImageLoader loader;
-	loader.request(&client1, requestFor(files.create(101)));
-	loader.request(&client2, requestFor(files.create(102)));
-	loader.request(&client3, requestFor(files.create(103)));
+	loader.request(&client1, requestFor(first)); // Being read when the others come
+	loader.request(&client2, requestFor(second));
+	loader.request(&client3, requestFor(last));
 
 	std::vector<int> widths;
 	const auto deadline = std::chrono::steady_clock::now() + 10s;
 	while (widths.size() < 3 && std::chrono::steady_clock::now() < deadline)
 	{
-		for (const int* const client : { &client1, &client2, &client3 })
+		// In the order served: with client2 before client3, its result could be taken first when both finish between two calls
+		for (const int* const client : { &client1, &client3, &client2 })
 		{
 			if (const auto result = loader.takeResult(client))
 				widths.push_back(widthOf(result));
 		}
 	}
-	CHECK(widths == std::vector{ 101, 103, 102 });
+	CHECK(widths == std::vector{ ImageFiles::largeWidth, 103, 102 });
 }
 
 TEST_CASE("Image loader: a cancelled request gives no result and does not hold up the next", "[imageloader]")
 {
 	const ImageFiles files;
+	const QString first = files.createLarge(), second = files.create(102), last = files.create(103);
 	CImageLoader loader;
-	loader.request(&client1, requestFor(files.create(101)));
-	loader.request(&client2, requestFor(files.create(102)));
+	loader.request(&client1, requestFor(first));
+	loader.request(&client2, requestFor(second));
 	loader.cancel(&client1); // Being read
-	loader.request(&client3, requestFor(files.create(103)));
+	loader.request(&client3, requestFor(last));
 	loader.cancel(&client2); // Waiting
 	CHECK(widthOf(waitForResult(loader, &client3)) == 103);
 	CHECK_FALSE(waitForResult(loader, &client1, 100ms));
@@ -194,9 +202,10 @@ TEST_CASE("Image loader: a file that cannot be read gives the reason and no pict
 TEST_CASE("Image loader: stopping drops every request", "[imageloader]")
 {
 	const ImageFiles files;
+	const QString first = files.createLarge(), second = files.create(102);
 	CImageLoader loader;
-	loader.request(&client1, requestFor(files.create(101)));
-	loader.request(&client2, requestFor(files.create(102)));
+	loader.request(&client1, requestFor(first)); // Being read when the loader stops
+	loader.request(&client2, requestFor(second));
 	loader.stop();
 	CHECK_FALSE(waitForResult(loader, &client1, 100ms));
 	CHECK_FALSE(loader.takeResult(&client2));
