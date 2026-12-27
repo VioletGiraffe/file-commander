@@ -169,8 +169,8 @@ invalidates the reason given.
 
 ## Tests
 
-- `CLightningFastViewerWidget` (text viewer plugin): its column and wrap arithmetic has no test and is verified by
-  inspection. Its search is covered by `qtutils_test`.
+- `CLightningFastViewerWidget` (text viewer plugin): its wrap arithmetic has no test and is verified by inspection.
+  Its search, and its columns without word wrap, are covered by `qtutils_test`.
 - `CVolumeEnumerator`'s notification tags, which keep an insignificant change from replacing a pending significant one,
   have no test: a test needs a hook into its private notification path, which real device enumeration drives, to
   cover a two-value enum.
