@@ -29,9 +29,9 @@ struct DatedPath
 	[[nodiscard]] bool operator==(const DatedPath&) const = default;
 };
 
-// What a folder's contact sheet can be made of, in listing order. No hidden items.
+// What a folder's thumbnail grid can be made of, in listing order. No hidden items.
 // No online-only files either: making a thumbnail would download them.
-struct ContactSheetSource
+struct ThumbnailGridSource
 {
 	QString folder; // Ends with a separator
 	std::vector<DatedPath> pictures; // Images and videos
@@ -40,7 +40,7 @@ struct ContactSheetSource
 	bool hasOnlineOnlyPictures = false;
 
 	[[nodiscard]] bool empty() const noexcept { return pictures.empty() && audio.empty() && subfolders.empty() && !hasOnlineOnlyPictures; }
-	[[nodiscard]] bool operator==(const ContactSheetSource&) const = default;
+	[[nodiscard]] bool operator==(const ThumbnailGridSource&) const = default;
 };
 
 // The folder's direct contents
@@ -67,7 +67,7 @@ struct FolderSummary
 	// By modification time; empty when no item has one
 	std::optional<DatedItem> oldest;
 	std::optional<DatedItem> newest;
-	ContactSheetSource contactSheetSource;
+	ThumbnailGridSource thumbnailGridSource;
 };
 
 // folder ends with a separator
@@ -78,4 +78,4 @@ struct FolderSummary
 //   No pictures, but audio - the first file only: the tracks of an album have the same cover.
 //   Neither - the first picture, else the first audio file, of each subfolder that has one. Lists up to maxCount subfolders, spread evenly.
 // cancelled is called before each subfolder; the result is then incomplete.
-[[nodiscard]] std::vector<DatedPath> chooseContactSheetFiles(ContactSheetSource source, size_t maxCount, const std::function<bool()>& cancelled);
+[[nodiscard]] std::vector<DatedPath> chooseThumbnailGridFiles(ThumbnailGridSource source, size_t maxCount, const std::function<bool()>& cancelled);

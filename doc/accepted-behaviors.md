@@ -140,8 +140,8 @@ invalidates the reason given.
 - A delete or rename right after a file is selected in the system preview can coincide with its thumbnail extraction.
   Measured: renames during extraction succeeded for MP4 and camera raw files; the photo provider appears to hold a raw
   file without delete sharing for a few ms while reading it, too short a window to hit in testing.
-- The folder viewer keeps making its contact sheet's thumbnails while files inside the viewed folder are deleted, moved or
-  renamed, so an operation can find one of them open. Unmeasured. An operation on the viewed folder itself stops the sheet.
+- The folder viewer keeps making its thumbnails while files inside the viewed folder are deleted, moved or renamed, so an
+  operation can find one of these files open. Unmeasured. An operation on the viewed folder itself stops the thumbnails.
 
 ## Linux thumbnails
 

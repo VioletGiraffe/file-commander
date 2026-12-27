@@ -10,10 +10,10 @@ RESTORE_COMPILER_WARNINGS
 #include <memory>
 
 class CCollapsibleSection;
-class CContactSheet;
 class CFileTypeBreakdown;
 class CLabelElided;
 class CPluginProxy;
+class CThumbnailGrid;
 struct FolderSummary;
 
 class QScrollArea;
@@ -42,8 +42,8 @@ private:
 	QScrollArea* _scrollArea = nullptr;
 	CLabelElided* _summaryLabel = nullptr;
 	CFileTypeBreakdown* _typeBreakdown = nullptr;
-	CContactSheet* _contactSheet = nullptr;
-	CCollapsibleSection* _contactSheetSection = nullptr;
+	CThumbnailGrid* _thumbnailGrid = nullptr;
+	CCollapsibleSection* _thumbnailGridSection = nullptr;
 	// The pool's task holds it weakly
 	std::shared_ptr<ListingToken> _listingToken;
 	QTimer _slowListingTimer; // Until it fires, the previous folder stays on display: clearing it for every quick listing would flicker

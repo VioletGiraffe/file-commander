@@ -27,17 +27,17 @@ include(../../../cpputils/dependencies.pri)
 include(../../../file-commander-core/pluginapi.pri)
 
 HEADERS += \
-	src/ccontactsheet.h \
 	src/cfiletypebreakdown.h \
 	src/cfolderviewer.h \
 	src/cfolderviewerplugin.h \
+	src/cthumbnailgrid.h \
 	src/foldersummary.h
 
 SOURCES += \
-	src/ccontactsheet.cpp \
 	src/cfiletypebreakdown.cpp \
 	src/cfolderviewer.cpp \
 	src/cfolderviewerplugin.cpp \
+	src/cthumbnailgrid.cpp \
 	src/foldersummary.cpp
 
 mac*|linux*|freebsd{

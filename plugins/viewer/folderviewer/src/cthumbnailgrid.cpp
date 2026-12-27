@@ -1,4 +1,4 @@
-#include "ccontactsheet.h"
+#include "cthumbnailgrid.h"
 
 #include "plugininterface/cpluginproxy.h"
 #include "settings.h"
@@ -32,7 +32,7 @@ RESTORE_COMPILER_WARNINGS
 #include <utility>
 
 static constexpr size_t MaxTiles = 24;
-// Quick view shows a folder per cursor move: only the folder the cursor stops on gets its sheet
+// Quick view shows a folder per cursor move: only the folder the cursor stops on gets its thumbnails
 static constexpr std::chrono::milliseconds StartDelay{ 150 };
 
 static constexpr int MinTileSize = 150;
@@ -51,7 +51,7 @@ static constexpr int ThumbnailSize = 256;
 		? ThumbnailSource::CacheOrExtract : ThumbnailSource::CacheOrExtractWithoutStoring;
 }
 
-CContactSheet::CContactSheet(CPluginProxy& proxy, QWidget* parent) :
+CThumbnailGrid::CThumbnailGrid(CPluginProxy& proxy, QWidget* parent) :
 	QWidget(parent),
 	_proxy{ proxy }
 {
@@ -61,15 +61,15 @@ CContactSheet::CContactSheet(CPluginProxy& proxy, QWidget* parent) :
 
 	_startTimer.setSingleShot(true);
 	_startTimer.setInterval(StartDelay);
-	connect(&_startTimer, &QTimer::timeout, this, &CContactSheet::startWork);
+	connect(&_startTimer, &QTimer::timeout, this, &CThumbnailGrid::startWork);
 }
 
-CContactSheet::~CContactSheet()
+CThumbnailGrid::~CThumbnailGrid()
 {
 	stop();
 }
 
-void CContactSheet::setSource(ContactSheetSource source)
+void CThumbnailGrid::setSource(ThumbnailGridSource source)
 {
 	if (_cancelled && source == _source && std::ranges::none_of(_tiles, &Tile::failed))
 		return;
@@ -87,7 +87,7 @@ void CContactSheet::setSource(ContactSheetSource source)
 		_startTimer.start();
 }
 
-void CContactSheet::setActive(const bool active)
+void CThumbnailGrid::setActive(const bool active)
 {
 	_active = active;
 	if (!active)
@@ -104,7 +104,7 @@ void CContactSheet::setActive(const bool active)
 		startWork();
 }
 
-void CContactSheet::stop()
+void CThumbnailGrid::stop()
 {
 	_startTimer.stop();
 	if (_cancelled)
@@ -115,7 +115,7 @@ void CContactSheet::stop()
 		_fileChoice = FileChoice::NotMade;
 }
 
-void CContactSheet::startWork()
+void CThumbnailGrid::startWork()
 {
 	if (_fileChoice == FileChoice::NotMade)
 		chooseFiles();
@@ -123,23 +123,23 @@ void CContactSheet::startWork()
 		startThumbnails();
 }
 
-void CContactSheet::chooseFiles()
+void CThumbnailGrid::chooseFiles()
 {
 	_fileChoice = FileChoice::Running;
 	_proxy.enqueue([this, proxy = &_proxy, source = _source, cancelled = _cancelled]() mutable {
 		if (*cancelled)
 			return;
 
-		auto files = chooseContactSheetFiles(std::move(source), MaxTiles, [&cancelled] { return cancelled->load(); });
+		auto files = chooseThumbnailGridFiles(std::move(source), MaxTiles, [&cancelled] { return cancelled->load(); });
 		proxy->execOnUiThread([this, cancelled, files = std::move(files)] {
-			// Not cancelled: the sheet is alive and still shows this source
+			// Not cancelled: the grid is alive and still shows this source
 			if (!*cancelled)
 				showChosenFiles(files);
 		});
 	});
 }
 
-void CContactSheet::showChosenFiles(std::vector<DatedPath> files)
+void CThumbnailGrid::showChosenFiles(std::vector<DatedPath> files)
 {
 	_fileChoice = FileChoice::Made;
 	for (DatedPath& file : files)
@@ -149,7 +149,7 @@ void CContactSheet::showChosenFiles(std::vector<DatedPath> files)
 	startThumbnails();
 }
 
-void CContactSheet::startThumbnails()
+void CThumbnailGrid::startThumbnails()
 {
 	static const uint32_t maxAtOnce = maxThumbnailsAtOnce();
 	const int pixelSize = qCeil(ThumbnailSize * devicePixelRatioF());
@@ -181,7 +181,7 @@ void CContactSheet::startThumbnails()
 	}
 }
 
-void CContactSheet::onThumbnailMade(const size_t tileIndex, const QImage& image, const bool cancelled)
+void CThumbnailGrid::onThumbnailMade(const size_t tileIndex, const QImage& image, const bool cancelled)
 {
 	--_thumbnailsBeingMade;
 	if (!cancelled)
@@ -196,12 +196,12 @@ void CContactSheet::onThumbnailMade(const size_t tileIndex, const QImage& image,
 	startThumbnails();
 }
 
-bool CContactSheet::hasHeightForWidth() const
+bool CThumbnailGrid::hasHeightForWidth() const
 {
 	return true;
 }
 
-int CContactSheet::heightForWidth(const int width) const
+int CThumbnailGrid::heightForWidth(const int width) const
 {
 	if (_tiles.empty())
 		return fontMetrics().height() * 3;
@@ -209,18 +209,18 @@ int CContactSheet::heightForWidth(const int width) const
 	return tileRect(_tiles.size() - 1, width).bottom() + 1;
 }
 
-QSize CContactSheet::sizeHint() const
+QSize CThumbnailGrid::sizeHint() const
 {
 	const int width = 4 * MinTileSize + 3 * TileSpacing;
 	return { width, heightForWidth(width) };
 }
 
-QSize CContactSheet::minimumSizeHint() const
+QSize CThumbnailGrid::minimumSizeHint() const
 {
 	return { MinTileSize / 2, fontMetrics().height() * 3 };
 }
 
-bool CContactSheet::event(QEvent* event)
+bool CThumbnailGrid::event(QEvent* event)
 {
 	if (event->type() != QEvent::ToolTip)
 		return QWidget::event(event);
@@ -238,14 +238,14 @@ bool CContactSheet::event(QEvent* event)
 	return true;
 }
 
-void CContactSheet::paintEvent(QPaintEvent* event)
+void CThumbnailGrid::paintEvent(QPaintEvent* event)
 {
 	QPainter painter(this);
 
 	if (_tiles.empty())
 	{
 		painter.setPen(palette().color(QPalette::PlaceholderText));
-		painter.drawText(rect(), Qt::AlignCenter | Qt::TextWordWrap, emptySheetText());
+		painter.drawText(rect(), Qt::AlignCenter | Qt::TextWordWrap, emptyGridText());
 		return;
 	}
 
@@ -284,21 +284,21 @@ void CContactSheet::paintEvent(QPaintEvent* event)
 	}
 }
 
-int CContactSheet::columnCount(const int sheetWidth) const
+int CThumbnailGrid::columnCount(const int gridWidth) const
 {
-	return std::max(1, (sheetWidth + TileSpacing) / (MinTileSize + TileSpacing));
+	return std::max(1, (gridWidth + TileSpacing) / (MinTileSize + TileSpacing));
 }
 
-QRect CContactSheet::tileRect(const size_t index, const int sheetWidth) const
+QRect CThumbnailGrid::tileRect(const size_t index, const int gridWidth) const
 {
-	const int columns = columnCount(sheetWidth);
-	const int tileSize = std::max(1, (sheetWidth - (columns - 1) * TileSpacing) / columns);
+	const int columns = columnCount(gridWidth);
+	const int tileSize = std::max(1, (gridWidth - (columns - 1) * TileSpacing) / columns);
 	const int column = static_cast<int>(index) % columns;
 	const int row = static_cast<int>(index) / columns;
 	return { column * (tileSize + TileSpacing), row * (tileSize + TileSpacing), tileSize, tileSize };
 }
 
-QString CContactSheet::emptySheetText() const
+QString CThumbnailGrid::emptyGridText() const
 {
 	if (!_cancelled)
 		return tr("The folder was closed");

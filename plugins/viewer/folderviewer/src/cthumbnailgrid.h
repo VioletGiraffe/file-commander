@@ -21,16 +21,16 @@ RESTORE_COMPILER_WARNINGS
 
 class CPluginProxy;
 
-// A grid of the system's thumbnails of some of a folder's files: see chooseContactSheetFiles().
-// The files are chosen and the thumbnails made on the application's thread pool, and only while the sheet is active.
-class CContactSheet final : public QWidget
+// A grid of the system's thumbnails of some of a folder's files: see chooseThumbnailGridFiles().
+// The files are chosen and the thumbnails made on the application's thread pool, and only while the grid is active.
+class CThumbnailGrid final : public QWidget
 {
 public:
-	explicit CContactSheet(CPluginProxy& proxy, QWidget* parent = nullptr);
-	~CContactSheet() override;
+	explicit CThumbnailGrid(CPluginProxy& proxy, QWidget* parent = nullptr);
+	~CThumbnailGrid() override;
 
 	// Keeps the tiles if the source is the same as before and none of them failed
-	void setSource(ContactSheetSource source);
+	void setSource(ThumbnailGridSource source);
 	void setActive(bool active);
 	// Returns at once. Windows and macOS cannot cancel a thumbnail being made: its file stays open until it is done.
 	void stop();
@@ -61,18 +61,18 @@ private:
 	void startThumbnails();
 	void onThumbnailMade(size_t tileIndex, const QImage& image, bool cancelled);
 
-	[[nodiscard]] int columnCount(int sheetWidth) const;
-	[[nodiscard]] QRect tileRect(size_t index, int sheetWidth) const;
-	[[nodiscard]] QString emptySheetText() const;
+	[[nodiscard]] int columnCount(int gridWidth) const;
+	[[nodiscard]] QRect tileRect(size_t index, int gridWidth) const;
+	[[nodiscard]] QString emptyGridText() const;
 
 private:
 	CPluginProxy& _proxy;
-	ContactSheetSource _source;
+	ThumbnailGridSource _source;
 	FileChoice _fileChoice = FileChoice::NotMade;
 	std::vector<Tile> _tiles;
 	size_t _nextTileToRequest = 0;
 	uint32_t _thumbnailsBeingMade = 0; // Those for earlier sources included
-	// Shared with the tasks for the current source, and set when the sheet drops them. Null when there is no source.
+	// Shared with the tasks for the current source, and set when the grid drops them. Null when there is no source.
 	std::shared_ptr<std::atomic_bool> _cancelled;
 	QTimer _startTimer;
 	bool _active = false;

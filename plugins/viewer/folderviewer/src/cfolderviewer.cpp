@@ -1,7 +1,7 @@
 #include "cfolderviewer.h"
 
-#include "ccontactsheet.h"
 #include "cfiletypebreakdown.h"
+#include "cthumbnailgrid.h"
 #include "foldersummary.h"
 
 #include "filelist/filetimetext.h"
@@ -26,7 +26,7 @@ RESTORE_COMPILER_WARNINGS
 #include <expected>
 #include <utility>
 
-#define KEY_CONTACT_SHEET_EXPANDED QStringLiteral("Plugins/folderviewer/ContactSheetExpanded")
+#define KEY_THUMBNAILS_EXPANDED QStringLiteral("Plugins/folderviewer/ThumbnailsExpanded")
 
 static constexpr std::chrono::milliseconds SlowListingDelay{ 200 };
 
@@ -39,13 +39,13 @@ CFolderViewer::CFolderViewer(CPluginProxy& proxy) :
 	_summaryLabel->setTextFormat(Qt::PlainText);
 	_summaryLabel->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
 	_typeBreakdown = new CFileTypeBreakdown(content);
-	_contactSheet = new CContactSheet(proxy);
-	_contactSheetSection = new CCollapsibleSection(_contactSheet, content);
+	_thumbnailGrid = new CThumbnailGrid(proxy);
+	_thumbnailGridSection = new CCollapsibleSection(_thumbnailGrid, content);
 
 	auto* contentLayout = new QVBoxLayout(content);
 	contentLayout->addWidget(_summaryLabel);
 	contentLayout->addWidget(_typeBreakdown);
-	contentLayout->addWidget(_contactSheetSection);
+	contentLayout->addWidget(_thumbnailGridSection);
 	contentLayout->addStretch();
 
 	_scrollArea->setWidget(content);
@@ -58,11 +58,11 @@ CFolderViewer::CFolderViewer(CPluginProxy& proxy) :
 	layout->setContentsMargins(0, 0, 0, 0);
 	layout->addWidget(_scrollArea);
 
-	_contactSheetSection->setExpanded(QSettings{}.value(KEY_CONTACT_SHEET_EXPANDED, true).toBool());
-	_contactSheet->setActive(_contactSheetSection->isExpanded());
-	connect(_contactSheetSection, &CCollapsibleSection::expandedChanged, this, [this](const bool expanded) {
-		QSettings{}.setValue(KEY_CONTACT_SHEET_EXPANDED, expanded);
-		_contactSheet->setActive(expanded);
+	_thumbnailGridSection->setExpanded(QSettings{}.value(KEY_THUMBNAILS_EXPANDED, true).toBool());
+	_thumbnailGrid->setActive(_thumbnailGridSection->isExpanded());
+	connect(_thumbnailGridSection, &CCollapsibleSection::expandedChanged, this, [this](const bool expanded) {
+		QSettings{}.setValue(KEY_THUMBNAILS_EXPANDED, expanded);
+		_thumbnailGrid->setActive(expanded);
 	});
 
 	_slowListingTimer.setSingleShot(true);
@@ -80,7 +80,7 @@ void CFolderViewer::closeFile()
 		_slowListingTimer.stop();
 		showMessage(tr("The folder was closed"));
 	}
-	_contactSheet->stop();
+	_thumbnailGrid->stop();
 }
 
 QString CFolderViewer::tryLoadFile(const QString& path)
@@ -139,15 +139,15 @@ void CFolderViewer::showSummary(FolderSummary summary)
 	_typeBreakdown->setVisible(summary.files > 0);
 
 	const uint64_t images = summary.totals(FileCategory::Image).files, videos = summary.totals(FileCategory::Video).files;
-	_contactSheetSection->setTitle(images + videos > 0 ? tr("Contact sheet (images: %1, videos: %2)").arg(images).arg(videos) : tr("Contact sheet"));
-	_contactSheetSection->setVisible(!summary.contactSheetSource.empty());
-	_contactSheet->setSource(std::move(summary.contactSheetSource));
+	_thumbnailGridSection->setTitle(images + videos > 0 ? tr("Thumbnails (images: %1, videos: %2)").arg(images).arg(videos) : tr("Thumbnails"));
+	_thumbnailGridSection->setVisible(!summary.thumbnailGridSource.empty());
+	_thumbnailGrid->setSource(std::move(summary.thumbnailGridSource));
 }
 
 void CFolderViewer::showMessage(const QString& text)
 {
 	_summaryLabel->setText(text);
 	_typeBreakdown->hide();
-	_contactSheetSection->hide();
-	_contactSheet->stop();
+	_thumbnailGridSection->hide();
+	_thumbnailGrid->stop();
 }

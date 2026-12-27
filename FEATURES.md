@@ -185,9 +185,8 @@ Shortcuts are given for Windows and Linux; on macOS, use Cmd in place of Ctrl.
 - **Folder viewer**: F3 and quick view on a folder show what it contains, and on `..` the current folder.
   - The number and size of its files, the newest and the oldest item, and how much space each type of file takes. Files
     in the subfolders are not included.
-  - Contact sheet: thumbnails of up to 24 images and videos, picked evenly from the whole folder. A folder with neither
-    shows one from each subfolder instead, and a music folder shows its cover art. Files that are only online are not
-    downloaded for it.
+  - Thumbnails of up to 24 images and videos, picked evenly from the whole folder. A folder with neither shows one from
+    each subfolder instead, and a music folder shows its cover art. Files that are only online are not downloaded for them.
   - Click a section's title to hide or show the section, for every folder. A hidden section takes no time to prepare.
 - **System previews** (Windows, macOS): F3 and quick view show other files in the system's previewers, for example
   Office documents and PDF files: those of Explorer's preview pane on Windows, Quick Look on macOS. On Windows, which

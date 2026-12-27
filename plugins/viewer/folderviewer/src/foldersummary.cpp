@@ -111,8 +111,8 @@ private:
 FolderSummary summarizeFolder(const QString& folder, const std::vector<thin_io::directory_entry>& entries)
 {
 	FolderSummary summary;
-	ContactSheetSource& sheet = summary.contactSheetSource;
-	sheet.folder = folder;
+	ThumbnailGridSource& gridSource = summary.thumbnailGridSource;
+	gridSource.folder = folder;
 	CFileCategorizer categorizer;
 
 	for (const thin_io::directory_entry& entry : entries)
@@ -131,7 +131,7 @@ FolderSummary summarizeFolder(const QString& folder, const std::vector<thin_io::
 		{
 			++summary.folders;
 			if (!item.isHidden())
-				sheet.subfolders.push_back({ item.fullAbsolutePath(), time });
+				gridSource.subfolders.push_back({ item.fullAbsolutePath(), time });
 			continue;
 		}
 
@@ -147,17 +147,17 @@ FolderSummary summarizeFolder(const QString& folder, const std::vector<thin_io::
 
 		const bool isPicture = category == FileCategory::Image || category == FileCategory::Video;
 		if (isOnlineOnly(entry))
-			sheet.hasOnlineOnlyPictures |= isPicture;
+			gridSource.hasOnlineOnlyPictures |= isPicture;
 		else if (isPicture)
-			sheet.pictures.push_back({ item.fullAbsolutePath(), time });
+			gridSource.pictures.push_back({ item.fullAbsolutePath(), time });
 		else if (category == FileCategory::Audio)
-			sheet.audio.push_back({ item.fullAbsolutePath(), time });
+			gridSource.audio.push_back({ item.fullAbsolutePath(), time });
 	}
 
 	return summary;
 }
 
-std::vector<DatedPath> chooseContactSheetFiles(ContactSheetSource source, const size_t maxCount, const std::function<bool()>& cancelled)
+std::vector<DatedPath> chooseThumbnailGridFiles(ThumbnailGridSource source, const size_t maxCount, const std::function<bool()>& cancelled)
 {
 	if (!source.pictures.empty())
 		return evenlySpaced(std::move(source.pictures), maxCount);
@@ -179,7 +179,7 @@ std::vector<DatedPath> chooseContactSheetFiles(ContactSheetSource source, const 
 		if (!entries)
 			continue;
 
-		const ContactSheetSource contents = summarizeFolder(subfolder.path, *entries).contactSheetSource;
+		const ThumbnailGridSource contents = summarizeFolder(subfolder.path, *entries).thumbnailGridSource;
 		if (const std::vector<DatedPath>& candidates = !contents.pictures.empty() ? contents.pictures : contents.audio; !candidates.empty())
 			files.push_back(firstByName(candidates));
 	}

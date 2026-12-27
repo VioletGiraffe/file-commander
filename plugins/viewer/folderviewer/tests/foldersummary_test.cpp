@@ -60,7 +60,7 @@ void setModificationTime(const QString& path, const time_t time)
 [[nodiscard]] QStringList chosenFiles(const QString& folder, const size_t maxCount)
 {
 	QStringList names;
-	for (const DatedPath& file : chooseContactSheetFiles(summaryOf(folder).contactSheetSource, maxCount, [] { return false; }))
+	for (const DatedPath& file : chooseThumbnailGridFiles(summaryOf(folder).thumbnailGridSource, maxCount, [] { return false; }))
 	{
 		CHECK(file.modificationTime != 0);
 		REQUIRE(file.path.startsWith(folder));
@@ -138,7 +138,7 @@ TEST_CASE("Summary: the oldest and the newest item", "[summary]")
 	CHECK(summary.newest->modificationTime == 1'600'000'000);
 }
 
-TEST_CASE("Contact sheet: pictures are spread evenly in natural order", "[contactsheet]")
+TEST_CASE("Thumbnail grid: pictures are spread evenly in natural order", "[thumbnailgrid]")
 {
 	const TestFolder folder;
 	for (int i = 1; i <= 12; ++i)
@@ -154,7 +154,7 @@ TEST_CASE("Contact sheet: pictures are spread evenly in natural order", "[contac
 	CHECK(chosenFiles(folder.path, 100).back() == "img12.jpg");
 }
 
-TEST_CASE("Contact sheet: one audio file stands for a music folder", "[contactsheet]")
+TEST_CASE("Thumbnail grid: one audio file stands for a music folder", "[thumbnailgrid]")
 {
 	const TestFolder folder;
 	createFile(folder.path + "10 last.mp3");
@@ -162,7 +162,7 @@ TEST_CASE("Contact sheet: one audio file stands for a music folder", "[contactsh
 	CHECK(chosenFiles(folder.path, 24) == QStringList{ "2 first.mp3" });
 }
 
-TEST_CASE("Contact sheet: a folder without pictures shows one per subfolder - one level down only", "[contactsheet]")
+TEST_CASE("Thumbnail grid: a folder without pictures shows one per subfolder - one level down only", "[thumbnailgrid]")
 {
 	const TestFolder folder;
 	createFile(folder.path + "readme.txt");
@@ -177,25 +177,25 @@ TEST_CASE("Contact sheet: a folder without pictures shows one per subfolder - on
 
 	CHECK(chosenFiles(folder.path, 24) == QStringList{ "album 2/a.jpg", "album 10/c.png", "music/track.flac" });
 
-	const auto cancelled = chooseContactSheetFiles(summaryOf(folder.path).contactSheetSource, 24, [] { return true; });
+	const auto cancelled = chooseThumbnailGridFiles(summaryOf(folder.path).thumbnailGridSource, 24, [] { return true; });
 	CHECK(cancelled.empty());
 }
 
-TEST_CASE("Contact sheet: a change inside a subfolder changes the source", "[contactsheet]")
+TEST_CASE("Thumbnail grid: a change inside a subfolder changes the source", "[thumbnailgrid]")
 {
 	const TestFolder folder;
 	REQUIRE(QDir{ folder.path }.mkpath("album"));
 	std::vector<thin_io::directory_entry> entries = listed(folder.path);
 	REQUIRE(entries.size() == 1);
 
-	const ContactSheetSource source = summarizeFolder(folder.path, entries).contactSheetSource;
-	CHECK(source == summarizeFolder(folder.path, entries).contactSheetSource);
+	const ThumbnailGridSource source = summarizeFolder(folder.path, entries).thumbnailGridSource;
+	CHECK(source == summarizeFolder(folder.path, entries).thumbnailGridSource);
 
 	entries.front().times.last_write.seconds += 10; // As adding or removing a file does
-	CHECK_FALSE(source == summarizeFolder(folder.path, entries).contactSheetSource);
+	CHECK_FALSE(source == summarizeFolder(folder.path, entries).thumbnailGridSource);
 }
 
-TEST_CASE("Contact sheet: online-only files are never chosen", "[contactsheet]")
+TEST_CASE("Thumbnail grid: online-only files are never chosen", "[thumbnailgrid]")
 {
 	const TestFolder folder;
 	createFile(folder.path + "local.jpg");
@@ -210,9 +210,9 @@ TEST_CASE("Contact sheet: online-only files are never chosen", "[contactsheet]")
 
 		const FolderSummary summary = summarizeFolder(folder.path, entries);
 		CHECK(summary.totals(FileCategory::Image).files == 2);
-		CHECK(summary.contactSheetSource.hasOnlineOnlyPictures == !onlineOnlyFiles.isEmpty());
+		CHECK(summary.thumbnailGridSource.hasOnlineOnlyPictures == !onlineOnlyFiles.isEmpty());
 
-		return chooseContactSheetFiles(summary.contactSheetSource, 24, [] { return false; });
+		return chooseThumbnailGridFiles(summary.thumbnailGridSource, 24, [] { return false; });
 	};
 
 	CHECK(choose({}).size() == 2);
@@ -225,7 +225,7 @@ TEST_CASE("Contact sheet: online-only files are never chosen", "[contactsheet]")
 	CHECK(choose({ "local.jpg", "online.jpg" }).empty());
 }
 
-TEST_CASE("Contact sheet: hidden items are counted but not shown", "[contactsheet]")
+TEST_CASE("Thumbnail grid: hidden items are counted but not shown", "[thumbnailgrid]")
 {
 	const TestFolder folder;
 	createFile(folder.path + "visible.jpg");
@@ -237,6 +237,6 @@ TEST_CASE("Contact sheet: hidden items are counted but not shown", "[contactshee
 
 	const FolderSummary summary = summarizeFolder(folder.path, entries);
 	CHECK(summary.files == 2);
-	REQUIRE(summary.contactSheetSource.pictures.size() == 1);
-	CHECK(summary.contactSheetSource.pictures.front().path == folder.path + "visible.jpg");
+	REQUIRE(summary.thumbnailGridSource.pictures.size() == 1);
+	CHECK(summary.thumbnailGridSource.pictures.front().path == folder.path + "visible.jpg");
 }
