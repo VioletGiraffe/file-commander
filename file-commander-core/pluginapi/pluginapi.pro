@@ -3,7 +3,7 @@ TARGET   = pluginapi
 
 include(../config.pri)
 
-# The plugin interfaces and the engine that loads plugins: the only part of the core built with widgets
+# The plugin interfaces, the engine that loads plugins and the thumbnail provider: the only part of the core built with widgets
 QT *= gui widgets
 
 DESTDIR = ../../bin/$${OUTPUT_DIR}

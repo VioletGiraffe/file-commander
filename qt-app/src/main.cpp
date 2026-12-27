@@ -1,10 +1,10 @@
 #include "cmainwindow.h"
 #include "iconprovider/ciconprovider.h"
-#include "iconprovider/cthumbnailprovider.h"
 #include "themes/theme.h"
 
 #include "ccontroller.h"
 #include "pluginengine/cpluginengine.h"
+#include "pluginengine/cthumbnailprovider.h"
 #include "settings.h"
 
 

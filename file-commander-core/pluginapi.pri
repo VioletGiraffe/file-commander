@@ -1,9 +1,10 @@
-# Links the plugin API library (the plugin interfaces and the plugin engine) and the core it builds on, core.pri included.
+# Links the plugin API library (the plugin interfaces, the plugin engine and the thumbnail provider) and the core it builds on, core.pri included.
 # Must be included after the LIBS of anything that links against it: see file-operations/libraries/fileoperations.pri.
 
 QT *= core gui widgets
 
-LIBS += -L$$PWD/../bin/$${OUTPUT_DIR} -lpluginapi
+# pluginapi uses qtutils: GNU ld requires a library after those that use it
+LIBS += -L$$PWD/../bin/$${OUTPUT_DIR} -lpluginapi -lqtutils
 
 mac*|linux*|freebsd{
 	PRE_TARGETDEPS += $$PWD/../bin/$${OUTPUT_DIR}/libpluginapi.a

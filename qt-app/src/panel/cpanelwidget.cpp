@@ -12,7 +12,7 @@
 #include "tabviewstates.h"
 
 #include "cmainwindow.h"
-#include "iconprovider/cthumbnailprovider.h"
+#include "iconprovider/ciconprovider.h"
 #include "themes/theme.h"
 
 #include "favoritelocationseditor/cfavoritelocationseditor.h"
@@ -20,6 +20,7 @@
 
 #include "cfilesystemobject.h"
 #include "fileoperationlaunch.h"
+#include "pluginengine/cthumbnailprovider.h"
 #include "settings.h"
 #include "shell/cshell.h"
 #include "filesystemhelperfunctions.h"

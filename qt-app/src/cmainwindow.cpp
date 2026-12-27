@@ -6,7 +6,6 @@
 #include "panel/tabviewstates.h"
 
 #include "iconprovider/ciconprovider.h"
-#include "iconprovider/cthumbnailprovider.h"
 #include "progressdialogs/cfileoperationconfirmationprompt.h"
 #include "progressdialogs/waitwithprogressdialog.h"
 
@@ -37,6 +36,7 @@
 #include "filecomparator/cfoldercomparison.h"
 #include "filesearchengine/filesearchquery.h"
 #include "pluginengine/cpluginengine.h"
+#include "pluginengine/cthumbnailprovider.h"
 #include "plugininterface/cfileviewer.h"
 #include "shell/cshell.h"
 #include "shell/cshellcommand.h"

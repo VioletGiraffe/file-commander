@@ -48,7 +48,7 @@ SOURCES += \
 	flowviewtests.cpp \
 	../../src/iconprovider/ciconprovider.cpp \
 	../../src/iconprovider/ciconproviderimpl.cpp \
-	../../src/iconprovider/cthumbnailprovider.cpp \
+	../../../file-commander-core/src/pluginengine/cthumbnailprovider.cpp \
 	../../src/panel/filelistwidget/cfilelistinteraction.cpp \
 	../../src/panel/filelistwidget/cfiledetailsview.cpp \
 	../../src/panel/filelistwidget/cfilelistviewbase.cpp \
@@ -66,7 +66,7 @@ HEADERS += \
 	../../../file-commander-core/core-tests/common/filelisttestitems.h \
 	../../src/iconprovider/ciconprovider.h \
 	../../src/iconprovider/ciconproviderimpl.h \
-	../../src/iconprovider/cthumbnailprovider.h \
+	../../../file-commander-core/src/pluginengine/cthumbnailprovider.h \
 	../../src/iconprovider/fileglyph.h \
 	../../src/iconprovider/iconsize.h \
 	../../src/panel/filelistwidget/cfilelistinteraction.h \

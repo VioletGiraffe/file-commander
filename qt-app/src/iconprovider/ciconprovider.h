@@ -3,6 +3,8 @@
 #include "fileglyph.h"
 #include "iconsize.h"
 
+#include "pluginengine/iconschangedlistener.h"
+
 
 // Submodule includes
 #include "compiler/compiler_warnings_control.h"
@@ -38,16 +40,6 @@ RESTORE_COMPILER_WARNINGS
 class CExactSizeIconEngine;
 class CFileSystemObject;
 class CIconProviderImpl;
-
-struct IconsChangedListener {
-	virtual ~IconsChangedListener() = default;
-
-	// Objects whose icon is no longer what the last query returned: repaint their rows. Every listener hears about
-	// all of them, including the ones it doesn't display.
-	virtual void onIconsChanged(const std::vector<qulonglong>& objectHashes) = 0;
-	// Every icon handed out so far is stale, so everything on screen has to be repainted.
-	virtual void onAllIconsChanged() = 0;
-};
 
 // Answers icon queries for filesystem objects and caches the answers. Every public method belongs to the UI thread.
 // A query that fails is never cached, so a null return always means "no icon", never "no icon yet".

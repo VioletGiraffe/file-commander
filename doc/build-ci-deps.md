@@ -19,8 +19,8 @@ manifests that add the library, its link dependencies and their include paths: `
 `file-commander-core/pluginapi.pri`, and `file-operations/libraries/fileoperations.pri` / `fileoperationsui.pri`. A
 new link dependency goes into the manifest. The other libraries' dependencies are listed by each consumer.
 
-The core builds with QtCore alone. The plugin interfaces and the plugin engine (`src/plugininterface/`,
-`src/pluginengine/`) need QtGui and QtWidgets, so they build as the separate `pluginapi` library
+The core builds with QtCore alone. The plugin interfaces (`src/plugininterface/`), the plugin engine and the thumbnail provider
+(`src/pluginengine/`) need QtGui and QtWidgets, so they build as the separate `pluginapi` library
 (`file-commander-core/pluginapi/`), linked by the application and the plugins.
 
 A manifest must follow the `LIBS` of whatever links against it: GNU ld resolves static libraries in command-line order.

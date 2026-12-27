@@ -4,8 +4,8 @@
 #include "filelist/filetimetext.h"
 #include "fileoperationlaunch.h"
 #include "iconprovider/ciconprovider.h"
-#include "iconprovider/cthumbnailprovider.h"
 #include "iconprovider/fileglyph.h"
+#include "pluginengine/cthumbnailprovider.h"
 
 
 // Submodule includes
