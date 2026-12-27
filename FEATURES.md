@@ -211,8 +211,8 @@ Shortcuts are given for Windows and Linux; on macOS, use Cmd in place of Ctrl.
 - **Changes on disk**: an unmodified file reloads automatically; with unsaved changes the editor offers Reload or Keep
   My Changes. A deleted file is reported too.
 - Saving is atomic: a failed save leaves the original file intact.
-- Ctrl+Q closes the editor window; it quits the application only from the main window. Exiting the application asks
-  about every editor with unsaved changes.
+- Ctrl+Q closes the editor window; it quits the application only from the main window, and not on Windows. Exiting the
+  application asks about every editor with unsaved changes.
 - The editor window remembers its size and position.
 
 ## File search

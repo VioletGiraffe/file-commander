@@ -34,7 +34,7 @@ CEditorWindow::CEditorWindow() :
 	QAction* closeAction = fileMenu->addAction(tr("&Close"), this, &QWidget::close);
 	QList<QKeySequence> closeKeys = QKeySequence::keyBindings(QKeySequence::Close);
 #ifndef __APPLE__
-	closeKeys.push_back(QKeySequence{ Qt::CTRL | Qt::Key_Q }); // Only the main window's Ctrl+Q quits; macOS keeps Cmd+Q for the system's Quit
+	closeKeys.push_back(QKeySequence{ Qt::CTRL | Qt::Key_Q }); // On Linux, only the main window's Ctrl+Q quits; macOS keeps Cmd+Q for the system's Quit
 #endif
 	closeAction->setShortcuts(closeKeys);
 

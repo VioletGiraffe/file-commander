@@ -399,8 +399,7 @@ void CMainWindow::initActions()
 			_currentFileList->copySelectedItemsPathsToClipboard();
 	});
 
-	const QList<QKeySequence> quitKeys = QKeySequence::keyBindings(QKeySequence::Quit);
-	ui->actionExit->setShortcuts(quitKeys.isEmpty() ? QList<QKeySequence>{ QKeySequence{ Qt::CTRL | Qt::Key_Q } } : quitKeys); // Windows binds no Quit key
+	ui->actionExit->setShortcuts(QKeySequence::Quit); // None on Windows
 	connect(ui->actionExit, &QAction::triggered, this, &QWidget::close); // closeEvent() closes the other windows once the exit is confirmed
 
 	connect(ui->actionGo_back, &QAction::triggered, this, [this]{ if (_currentFileList) _controller->navigateBack(_currentFileList->panelPosition()); });
