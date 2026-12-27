@@ -37,7 +37,7 @@ replace older pending entries with the same tag; work queued during a drain wait
 enumerator drains its own notification queue on its own timer. Which listener each queue feeds is in
 [notifications.md](notifications.md).
 
-The folder viewer lists folders and makes thumbnails on the application pool: at most 2-4 thumbnails at a time per viewer,
+The folder viewer lists folders, reads their README files and makes thumbnails on the application pool: at most 2-4 thumbnails at a time per viewer,
 by physical core count, which leaves workers to the pool's other users.
 Its folder sizes are scanned on a pool of the plugin's own, because a scan holds its pool's workers until it ends. The UI polls
 the scan's counters: the proxy is destroyed before the plugin, so a scan must not report through it. A cancelled scan ends

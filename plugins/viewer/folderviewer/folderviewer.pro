@@ -31,18 +31,22 @@ HEADERS += \
 	src/cfoldersizes.h \
 	src/cfolderviewer.h \
 	src/cfolderviewerplugin.h \
+	src/creadmeview.h \
 	src/cthumbnailgrid.h \
 	src/foldersizes.h \
-	src/foldersummary.h
+	src/foldersummary.h \
+	src/readmetext.h
 
 SOURCES += \
 	src/cfiletypebreakdown.cpp \
 	src/cfoldersizes.cpp \
 	src/cfolderviewer.cpp \
 	src/cfolderviewerplugin.cpp \
+	src/creadmeview.cpp \
 	src/cthumbnailgrid.cpp \
 	src/foldersizes.cpp \
-	src/foldersummary.cpp
+	src/foldersummary.cpp \
+	src/readmetext.cpp
 
 mac*|linux*|freebsd{
 	PRE_TARGETDEPS += $${DESTDIR}/libcpputils.a $${DESTDIR}/libqtutils.a

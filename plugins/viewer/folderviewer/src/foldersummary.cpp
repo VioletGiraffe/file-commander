@@ -17,7 +17,10 @@ DISABLE_COMPILER_WARNINGS
 RESTORE_COMPILER_WARNINGS
 
 #include <algorithm>
+#include <array>
 #include <functional>
+#include <optional>
+#include <stdint.h>
 #include <utility>
 
 namespace {
@@ -93,6 +96,28 @@ void addToLargestFiles(std::vector<SizedItem>& largestFiles, const CFileSystemOb
 	largestFiles.insert(it, { .name = file.fullName().toString(), .size = file.size() });
 }
 
+struct ReadmeExtension
+{
+	QLatin1StringView extension;
+	bool isMarkdown = false;
+};
+
+// The preferred ones first
+constexpr std::array readmeExtensions{ ReadmeExtension{ QLatin1StringView{ "md" }, true }, ReadmeExtension{ QLatin1StringView{ "markdown" }, true },
+	ReadmeExtension{ QLatin1StringView{ "rst" } }, ReadmeExtension{ QLatin1StringView{ "txt" } }, ReadmeExtension{ QLatin1StringView{ "" } } };
+
+// Index in readmeExtensions. Empty for a file that is not a README.
+[[nodiscard]] std::optional<size_t> readmeRank(const CFileSystemObject& file)
+{
+	if (!file.isFile() || file.name().compare(QLatin1StringView{ "readme" }, Qt::CaseInsensitive) != 0)
+		return {};
+
+	const auto it = std::ranges::find_if(readmeExtensions, [&file](const ReadmeExtension& candidate) {
+		return file.extension().compare(candidate.extension, Qt::CaseInsensitive) == 0;
+	});
+	return it != readmeExtensions.end() ? std::optional{ static_cast<size_t>(it - readmeExtensions.begin()) } : std::nullopt;
+}
+
 [[nodiscard]] bool isOnlineOnly(const thin_io::directory_entry& entry)
 {
 	const thin_io::entry_status& status = entry.link_target ? *entry.link_target : entry;
@@ -127,6 +152,7 @@ FolderSummary summarizeFolder(const QString& folder, const std::vector<thin_io::
 	gridSource.folder = folder;
 	summary.sizesSource.folder = folder;
 	CFileCategorizer categorizer;
+	size_t bestReadmeRank = SIZE_MAX;
 
 	for (const thin_io::directory_entry& entry : entries)
 	{
@@ -156,6 +182,12 @@ FolderSummary summarizeFolder(const QString& folder, const std::vector<thin_io::
 		++summary.files;
 		summary.filesSize += item.size();
 		addToLargestFiles(summary.sizesSource.largestFiles, item);
+
+		if (const std::optional<size_t> rank = readmeRank(item); rank && *rank < bestReadmeRank && !isOnlineOnly(entry))
+		{
+			bestReadmeRank = *rank;
+			summary.readme = { .file = { item.fullAbsolutePath(), time }, .size = item.size(), .isMarkdown = readmeExtensions[*rank].isMarkdown };
+		}
 
 		if (item.isHidden())
 			continue;

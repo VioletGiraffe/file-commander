@@ -39,9 +39,12 @@ SOURCES += \
 	main.cpp \
 	foldersizes_test.cpp \
 	foldersummary_test.cpp \
+	readmetext_test.cpp \
 	../src/foldersizes.cpp \
-	../src/foldersummary.cpp
+	../src/foldersummary.cpp \
+	../src/readmetext.cpp
 
 HEADERS += \
 	../src/foldersizes.h \
-	../src/foldersummary.h
+	../src/foldersummary.h \
+	../src/readmetext.h

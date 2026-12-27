@@ -2,6 +2,7 @@
 
 #include "cfiletypebreakdown.h"
 #include "cfoldersizes.h"
+#include "creadmeview.h"
 #include "cthumbnailgrid.h"
 #include "foldersummary.h"
 
@@ -34,6 +35,7 @@ RESTORE_COMPILER_WARNINGS
 #include <utility>
 
 #define KEY_THUMBNAILS_EXPANDED QStringLiteral("Plugins/folderviewer/ThumbnailsExpanded")
+#define KEY_README_EXPANDED QStringLiteral("Plugins/folderviewer/ReadmeExpanded")
 #define KEY_SIZES_EXPANDED QStringLiteral("Plugins/folderviewer/SizesExpanded")
 
 static constexpr std::chrono::milliseconds SlowListingDelay{ 200 };
@@ -53,6 +55,18 @@ static constexpr std::chrono::milliseconds SlowListingDelay{ 200 };
 	return QDir::cleanPath(QStorageInfo{ resolvedPath }.rootPath()) != resolvedPath;
 }
 
+// Keeps the content active only while its section is expanded, and the section's state in the settings
+template <typename Content>
+static void bindToSection(Content* const content, CCollapsibleSection& section, const QString& settingsKey)
+{
+	section.setExpanded(QSettings{}.value(settingsKey, true).toBool());
+	content->setActive(section.isExpanded());
+	QObject::connect(&section, &CCollapsibleSection::expandedChanged, content, [content, settingsKey](const bool expanded) {
+		QSettings{}.setValue(settingsKey, expanded);
+		content->setActive(expanded);
+	});
+}
+
 CFolderViewer::CFolderViewer(CPluginProxy& proxy, CThreadPool& sizeScanPool) :
 	_proxy{ proxy },
 	_scrollArea{ new QScrollArea(this) }
@@ -64,6 +78,8 @@ CFolderViewer::CFolderViewer(CPluginProxy& proxy, CThreadPool& sizeScanPool) :
 	_typeBreakdown = new CFileTypeBreakdown(content);
 	_thumbnailGrid = new CThumbnailGrid(proxy);
 	_thumbnailGridSection = new CCollapsibleSection(_thumbnailGrid, content);
+	_readmeView = new CReadmeView(proxy);
+	_readmeSection = new CCollapsibleSection(_readmeView, content);
 	_folderSizes = new CFolderSizes(sizeScanPool);
 	_folderSizesSection = new CCollapsibleSection(_folderSizes, content);
 
@@ -71,6 +87,7 @@ CFolderViewer::CFolderViewer(CPluginProxy& proxy, CThreadPool& sizeScanPool) :
 	contentLayout->addWidget(_summaryLabel);
 	contentLayout->addWidget(_typeBreakdown);
 	contentLayout->addWidget(_thumbnailGridSection);
+	contentLayout->addWidget(_readmeSection);
 	contentLayout->addWidget(_folderSizesSection);
 	contentLayout->addStretch();
 
@@ -84,19 +101,9 @@ CFolderViewer::CFolderViewer(CPluginProxy& proxy, CThreadPool& sizeScanPool) :
 	layout->setContentsMargins(0, 0, 0, 0);
 	layout->addWidget(_scrollArea);
 
-	_thumbnailGridSection->setExpanded(QSettings{}.value(KEY_THUMBNAILS_EXPANDED, true).toBool());
-	_thumbnailGrid->setActive(_thumbnailGridSection->isExpanded());
-	connect(_thumbnailGridSection, &CCollapsibleSection::expandedChanged, this, [this](const bool expanded) {
-		QSettings{}.setValue(KEY_THUMBNAILS_EXPANDED, expanded);
-		_thumbnailGrid->setActive(expanded);
-	});
-
-	_folderSizesSection->setExpanded(QSettings{}.value(KEY_SIZES_EXPANDED, true).toBool());
-	_folderSizes->setActive(_folderSizesSection->isExpanded());
-	connect(_folderSizesSection, &CCollapsibleSection::expandedChanged, this, [this](const bool expanded) {
-		QSettings{}.setValue(KEY_SIZES_EXPANDED, expanded);
-		_folderSizes->setActive(expanded);
-	});
+	bindToSection(_thumbnailGrid, *_thumbnailGridSection, KEY_THUMBNAILS_EXPANDED);
+	bindToSection(_readmeView, *_readmeSection, KEY_README_EXPANDED);
+	bindToSection(_folderSizes, *_folderSizesSection, KEY_SIZES_EXPANDED);
 	connect(_folderSizes, &CFolderSizes::titleChanged, _folderSizesSection, &CCollapsibleSection::setTitle);
 
 	_slowListingTimer.setSingleShot(true);
@@ -116,6 +123,7 @@ void CFolderViewer::closeFile()
 		showMessage(tr("The folder was closed"));
 	}
 	_thumbnailGrid->stop();
+	_readmeView->stop();
 }
 
 QString CFolderViewer::tryLoadFile(const QString& path)
@@ -180,6 +188,11 @@ void CFolderViewer::showSummary(FolderSummary summary, const bool scanSizesUnask
 	_thumbnailGridSection->setVisible(!summary.thumbnailGridSource.empty());
 	_thumbnailGrid->setSource(std::move(summary.thumbnailGridSource));
 
+	_readmeSection->setVisible(summary.readme.has_value());
+	if (summary.readme)
+		_readmeSection->setTitle(summary.readme->file.path.sliced(summary.readme->file.path.lastIndexOf('/') + 1));
+	_readmeView->setFile(std::move(summary.readme));
+
 	_folderSizesSection->show();
 	_folderSizes->setSource(std::move(summary.sizesSource), scanSizesUnasked);
 }
@@ -190,6 +203,8 @@ void CFolderViewer::showMessage(const QString& text)
 	_typeBreakdown->hide();
 	_thumbnailGridSection->hide();
 	_thumbnailGrid->stop();
+	_readmeSection->hide();
+	_readmeView->stop();
 	_folderSizesSection->hide();
 	_folderSizes->setSource({}, false);
 }

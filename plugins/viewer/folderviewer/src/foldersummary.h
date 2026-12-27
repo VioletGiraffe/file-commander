@@ -65,6 +65,15 @@ struct FolderSizesSource
 	std::vector<QString> subfolders; // Names
 };
 
+struct ReadmeFile
+{
+	DatedPath file;
+	uint64_t size = 0;
+	bool isMarkdown = false;
+
+	[[nodiscard]] bool operator==(const ReadmeFile&) const = default;
+};
+
 // The folder's direct contents
 struct FolderSummary
 {
@@ -90,6 +99,7 @@ struct FolderSummary
 	std::optional<DatedItem> oldest;
 	std::optional<DatedItem> newest;
 	ThumbnailGridSource thumbnailGridSource;
+	std::optional<ReadmeFile> readme; // Never an online-only file: reading it would download it
 	FolderSizesSource sizesSource;
 };
 

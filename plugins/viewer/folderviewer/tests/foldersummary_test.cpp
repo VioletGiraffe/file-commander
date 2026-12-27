@@ -17,6 +17,7 @@ DISABLE_COMPILER_WARNINGS
 RESTORE_COMPILER_WARNINGS
 
 #include <filesystem>
+#include <optional>
 #include <stddef.h>
 #include <stdint.h>
 #include <time.h>
@@ -243,6 +244,39 @@ TEST_CASE("Thumbnail grid: online-only files are never chosen", "[thumbnailgrid]
 
 	// Not the subfolder's picture either: this folder has its own
 	CHECK(choose({ "local.jpg", "online.jpg" }).empty());
+}
+
+TEST_CASE("Summary: the preferred README is chosen by its extension and never an online-only one", "[summary]")
+{
+	const TestFolder folder;
+	for (const char* const name : { "README", "Readme.TXT", "readme.md", "README.html", "README.ru.md", "notes.md" })
+		createFile(folder.path + name, 5);
+	REQUIRE(QDir{ folder.path }.mkpath("readme.markdown")); // A folder
+
+	const auto choose = [&folder](const QStringList& onlineOnlyFiles) {
+		std::vector<thin_io::directory_entry> entries = listed(folder.path);
+		for (thin_io::directory_entry& entry : entries)
+			entry.attributes.contents_not_local = onlineOnlyFiles.contains(nameOf(entry));
+		return summarizeFolder(folder.path, entries).readme;
+	};
+
+	const std::optional<ReadmeFile> markdown = choose({});
+	REQUIRE(markdown);
+	CHECK(markdown->file.path == folder.path + "readme.md");
+	CHECK(markdown->file.modificationTime != 0);
+	CHECK(markdown->size == 5);
+	CHECK(markdown->isMarkdown);
+
+	const std::optional<ReadmeFile> text = choose({ "readme.md" });
+	REQUIRE(text);
+	CHECK(text->file.path == folder.path + "Readme.TXT");
+	CHECK(!text->isMarkdown);
+
+	const std::optional<ReadmeFile> withoutExtension = choose({ "readme.md", "Readme.TXT" });
+	REQUIRE(withoutExtension);
+	CHECK(withoutExtension->file.path == folder.path + "README");
+
+	CHECK(!choose({ "readme.md", "Readme.TXT", "README" }));
 }
 
 TEST_CASE("Thumbnail grid: hidden items are counted but not shown", "[thumbnailgrid]")

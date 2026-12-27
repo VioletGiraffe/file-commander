@@ -187,6 +187,8 @@ Shortcuts are given for Windows and Linux; on macOS, use Cmd in place of Ctrl.
     in the subfolders are not included.
   - Thumbnails of up to 24 images and videos, picked evenly from the whole folder. A folder with neither shows one from
     each subfolder instead, and a music folder shows its cover art. Files that are only online are not downloaded for them.
+  - The README, with its Markdown formatted, up to its first 64 KB. Its images are not shown, and only links to websites and
+    mail addresses work.
   - The 20 largest files and subfolders, with bars that grow while the subfolders are being measured. On hard disks, external
     and network drives, and for a whole drive, this starts only when you click the "Calculate folder sizes" button.
   - Click a section's title to hide or show the section, for every folder. A hidden section takes no time to prepare.

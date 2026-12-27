@@ -14,6 +14,7 @@ class CFileTypeBreakdown;
 class CFolderSizes;
 class CLabelElided;
 class CPluginProxy;
+class CReadmeView;
 class CThreadPool;
 class CThumbnailGrid;
 struct FolderSummary;
@@ -48,6 +49,8 @@ private:
 	CFileTypeBreakdown* _typeBreakdown = nullptr;
 	CThumbnailGrid* _thumbnailGrid = nullptr;
 	CCollapsibleSection* _thumbnailGridSection = nullptr;
+	CReadmeView* _readmeView = nullptr;
+	CCollapsibleSection* _readmeSection = nullptr;
 	CFolderSizes* _folderSizes = nullptr;
 	CCollapsibleSection* _folderSizesSection = nullptr;
 	// The pool's task holds it weakly

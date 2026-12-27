@@ -145,6 +145,7 @@ invalidates the reason given.
   file without delete sharing for a few ms while reading it, too short a window to hit in testing.
 - The folder viewer keeps making its thumbnails while files inside the viewed folder are deleted, moved or renamed, so an
   operation can find one of these files open. Unmeasured. An operation on the viewed folder itself stops the thumbnails.
+  The folder's README is the same: it is open while it is being read, 64 KB at most.
 - While the folder viewer measures folder sizes, Windows can refuse to rename or move a folder inside the viewed one. An
   operation on the viewed folder itself waits for the listings in progress first: on a hung network share, as long as the share does.
 - The folder viewer's folder sizes include the drives mounted or linked inside the viewed folder, as the Statistics command
