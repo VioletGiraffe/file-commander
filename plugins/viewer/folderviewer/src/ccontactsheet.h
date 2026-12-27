@@ -8,7 +8,7 @@
 
 
 DISABLE_COMPILER_WARNINGS
-#include <QPixmap>
+#include <QImage>
 #include <QTimer>
 #include <QWidget>
 RESTORE_COMPILER_WARNINGS
@@ -20,7 +20,6 @@ RESTORE_COMPILER_WARNINGS
 #include <vector>
 
 class CPluginProxy;
-class QImage;
 
 // A grid of the system's thumbnails of some of a folder's files: see chooseContactSheetFiles().
 // The files are chosen and the thumbnails made on the application's thread pool, and only while the sheet is active.
@@ -51,7 +50,8 @@ private:
 	struct Tile
 	{
 		DatedPath file;
-		QPixmap thumbnail;
+		QImage thumbnail; // As the system returned it, can be larger than requested
+		QImage scaledThumbnail; // At the size it is painted at, in screen pixels. Made from thumbnail by paintEvent.
 		bool failed = false;
 	};
 

@@ -7,6 +7,7 @@
 // Submodule includes
 #include "assert/advanced_assert.h"
 #include "threading/thread_helpers.h"
+#include "utils/painterutils.h"
 #include "utils/systemthumbnail.h"
 
 
@@ -165,7 +166,7 @@ void CContactSheet::startThumbnails()
 			try
 			{
 				if (!*cancelled)
-					image = systemThumbnailWithin(path, pixelSize, source, cancelled.get());
+					image = systemThumbnail(path, pixelSize, source, cancelled.get()).value_or(QImage{});
 			}
 			catch (const std::exception& e)
 			{
@@ -187,7 +188,7 @@ void CContactSheet::onThumbnailMade(const size_t tileIndex, const QImage& image,
 	{
 		Tile& tile = _tiles[tileIndex];
 		if (!image.isNull())
-			tile.thumbnail = QPixmap::fromImage(image);
+			tile.thumbnail = image;
 		else
 			tile.failed = true;
 		update(tileRect(tileIndex, width()));
@@ -240,7 +241,6 @@ bool CContactSheet::event(QEvent* event)
 void CContactSheet::paintEvent(QPaintEvent* event)
 {
 	QPainter painter(this);
-	painter.setRenderHint(QPainter::SmoothPixmapTransform);
 
 	if (_tiles.empty())
 	{
@@ -249,13 +249,14 @@ void CContactSheet::paintEvent(QPaintEvent* event)
 		return;
 	}
 
+	const qreal dpr = devicePixelRatioF();
 	for (size_t i = 0; i < _tiles.size(); ++i)
 	{
 		const QRect rect = tileRect(i, width());
 		if (!rect.intersects(event->rect()))
 			continue;
 
-		const Tile& tile = _tiles[i];
+		Tile& tile = _tiles[i];
 		if (tile.thumbnail.isNull())
 		{
 			painter.fillRect(rect, palette().alternateBase());
@@ -269,12 +270,17 @@ void CContactSheet::paintEvent(QPaintEvent* event)
 		}
 
 		// Never enlarged
-		QSizeF size = QSizeF{ tile.thumbnail.size() } / devicePixelRatioF();
-		if (size.width() > rect.width() || size.height() > rect.height())
-			size.scale(rect.size(), Qt::KeepAspectRatio);
-		QRectF target{ QPointF{}, size };
-		target.moveCenter(QRectF{ rect }.center());
-		painter.drawPixmap(target, tile.thumbnail, QRectF{ tile.thumbnail.rect() });
+		const QSize tilePixels = (QSizeF{ rect.size() } * dpr).toSize();
+		QSize scaledSize = tile.thumbnail.size();
+		if (scaledSize.width() > tilePixels.width() || scaledSize.height() > tilePixels.height())
+			scaledSize = scaledSize.scaled(tilePixels, Qt::KeepAspectRatio).expandedTo({ 1, 1 });
+
+		if (tile.scaledThumbnail.size() != scaledSize)
+			tile.scaledThumbnail = tile.thumbnail.scaled(scaledSize, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+		tile.scaledThumbnail.setDevicePixelRatio(dpr);
+
+		const QPointF halfSize{ scaledSize.width() / (2 * dpr), scaledSize.height() / (2 * dpr) };
+		painter.drawImage(snappedToDevicePixel(painter, QRectF{ rect }.center() - halfSize), tile.scaledThumbnail);
 	}
 }
 
