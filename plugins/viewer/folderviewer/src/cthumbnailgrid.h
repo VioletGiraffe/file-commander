@@ -2,6 +2,8 @@
 
 #include "foldersummary.h"
 
+#include "cfilesystemobject.h"
+
 
 // Submodule includes
 #include "compiler/compiler_warnings_control.h"
@@ -20,10 +22,9 @@ RESTORE_COMPILER_WARNINGS
 #include <vector>
 
 class CPluginProxy;
-class QImage;
 
 // A grid of the system's thumbnails of some of a folder's files: see chooseThumbnailGridFiles().
-// The files are chosen and the thumbnails made on the application's thread pool, and only while the grid is active.
+// The files are chosen on the application's thread pool, and the thumbnails come from the application. Both only while the grid is active.
 class CThumbnailGrid final : public QWidget
 {
 public:
@@ -33,7 +34,7 @@ public:
 	// Keeps the tiles if the source is the same as before and none of them failed
 	void setSource(ThumbnailGridSource source);
 	void setActive(bool active);
-	// Returns at once. Windows and macOS cannot cancel a thumbnail being made: its file stays open until it is done.
+	// Returns at once. The thumbnails already requested are still made, and open their files.
 	void stop();
 
 	[[nodiscard]] bool hasHeightForWidth() const override;
@@ -50,16 +51,16 @@ private:
 
 	struct Tile
 	{
-		DatedPath file;
+		CFileSystemObject file;
 		QIcon thumbnail;
 		bool failed = false;
 	};
 
 	void startWork();
 	void chooseFiles();
-	void showChosenFiles(std::vector<DatedPath> files);
+	void showChosenFiles(const std::vector<CFileSystemObject>& files);
 	void startThumbnails();
-	void onThumbnailMade(size_t tileIndex, const QImage& image, const QImage& scaledImage, bool cancelled);
+	void onThumbnailReady(size_t tileIndex, const QIcon& thumbnail, bool cancelled);
 
 	[[nodiscard]] int columnCount(int gridWidth) const;
 	[[nodiscard]] QRect tileRect(size_t index, int gridWidth) const;
@@ -71,8 +72,8 @@ private:
 	FileChoice _fileChoice = FileChoice::NotMade;
 	std::vector<Tile> _tiles;
 	size_t _nextTileToRequest = 0;
-	uint32_t _thumbnailsBeingMade = 0; // Those for earlier sources included
-	// Shared with the tasks for the current source, and set when the grid drops them. Null when there is no source.
+	uint32_t _thumbnailsAwaited = 0; // Those for earlier sources included
+	// Shared with the task and the thumbnail requests for the current source, and set when the grid drops them. Null when there is no source.
 	std::shared_ptr<std::atomic_bool> _cancelled;
 	QTimer _startTimer;
 	bool _active = false;

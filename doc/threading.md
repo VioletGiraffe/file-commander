@@ -19,7 +19,7 @@ through execution queues, queued Qt invocations, listener callbacks, or typed op
 | volume enumerator and snapshot poller | periodic threads | Device polling; directory polling where notifications may miss changes |
 | `CIconProvider` | one COM apartment thread plus UI execution queue | Shell icon retrieval for the file list |
 | the folder viewer plugin | own pool of 2 workers, created with its first viewer | `calculateStatsFor`: folder size scans of all its viewers, and nothing else |
-| `CThumbnailProvider` | own pool of 1-4 workers plus UI execution queue | The OS's thumbnails for file lists that show them |
+| `CThumbnailProvider` | own pool of 1-4 workers plus UI execution queue | The OS's thumbnails for file lists that show them and for plugins |
 | `CFileSystemWatcher` | `thin_io::directory_watcher`, read on the UI tick; a tree watch is armed and read on the listing pool | Directory change notification; thin_io's own threads are in its README |
 | `CFileComparator` | `CBackgroundTask` per comparison | One two-file content comparison; the UI polls it from a modal progress dialog |
 | `CFolderComparison` | `CBackgroundTask` per comparison | Tree scan and compare; the UI polls it from a modal progress dialog |
@@ -37,8 +37,8 @@ replace older pending entries with the same tag; work queued during a drain wait
 enumerator drains its own notification queue on its own timer. Which listener each queue feeds is in
 [notifications.md](notifications.md).
 
-The folder viewer lists folders, reads their README files and makes thumbnails on the application pool: at most 2-4 thumbnails at a time per viewer,
-by physical core count, which leaves workers to the pool's other users.
+The folder viewer lists folders and reads their README files on the application pool. Its thumbnails come from
+`CThumbnailProvider`, which it asks for at most 4 at a time per viewer: a request can't be withdrawn.
 Its folder sizes are scanned on a pool of the plugin's own, because a scan holds its pool's workers until it ends. The UI polls
 the scan's counters: the proxy is destroyed before the plugin, so a scan must not report through it. A cancelled scan ends
 after the folders being listed. The plugin's destruction and the viewer's `closeFile()` wait for that, on the UI thread.
@@ -105,8 +105,8 @@ thread if that finds it stale first.
   `QPixmap` or `QIcon`, which the UI thread builds on delivery. Requests carry a generation, so dropping the caches
   also retires whatever was already in flight.
 - `CThumbnailProvider` keeps its own queue of requests: every pool task takes the newest one, so the rows on screen come
-  first, and a request dropped from a full queue leaves a task that finds nothing. Pool tasks never touch `QPixmap` or
-  `QIcon`; the UI thread builds them on delivery. Destruction empties the queue, sets the flag that kills the running
+  first, and a request dropped from a full queue leaves a task that finds nothing. A request with a callback is never
+  dropped: its caller waits for the answer. Pool tasks never touch `QPixmap` or `QIcon`; the UI thread builds them on delivery. Destruction empties the queue, sets the flag that kills the running
   thumbnailers (Linux, FreeBSD), and waits for the thumbnails being made.
 - `CFileSearchEngine` retains a raw listener; its owner must wait for the search to finish before destruction.
 - `CShellOperationRunner` is owned outside the main window and drains UI events while waiting at shutdown. This

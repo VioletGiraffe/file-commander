@@ -18,11 +18,12 @@ RESTORE_COMPILER_WARNINGS
 class QLibrary;
 class CController;
 class CPluginProxyImpl;
+class CThumbnailProvider;
 
 class CPluginEngine final
 {
 public:
-	explicit CPluginEngine(CController& controller) noexcept;
+	CPluginEngine(CController& controller, CThumbnailProvider& thumbnailProvider) noexcept;
 	~CPluginEngine();
 
 	CPluginEngine& operator=(const CPluginEngine& other) = delete;
@@ -58,6 +59,8 @@ private:
 		std::unique_ptr<CFileCommanderPlugin> instance;
 	};
 
-	CController& _controller; // Outlives the engine: main declares it first
+	// Both outlive the engine: main declares them first
+	CController& _controller;
+	CThumbnailProvider& _thumbnailProvider;
 	std::vector<LoadedPlugin> _plugins;
 };

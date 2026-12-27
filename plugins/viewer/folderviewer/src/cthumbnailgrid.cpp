@@ -1,15 +1,10 @@
 #include "cthumbnailgrid.h"
 
 #include "plugininterface/cpluginproxy.h"
-#include "settings.h"
 
 
 // Submodule includes
-#include "assert/advanced_assert.h"
-#include "threading/thread_helpers.h"
-#include "utils/cexactsizeiconengine.h"
-#include "utils/imagescaling.h"
-#include "utils/systemthumbnail.h"
+#include "compiler/compiler_warnings_control.h"
 
 
 DISABLE_COMPILER_WARNINGS
@@ -17,20 +12,15 @@ DISABLE_COMPILER_WARNINGS
 #include <QEvent>
 #include <QGuiApplication>
 #include <QHelpEvent>
-#include <QImage>
 #include <QPainter>
 #include <QPaintEvent>
 #include <QPointer>
-#include <QSettings>
-#include <QtMath>
 #include <QToolTip>
 RESTORE_COMPILER_WARNINGS
 
 #include <algorithm>
 #include <atomic>
 #include <chrono>
-#include <exception>
-#include <string>
 #include <utility>
 
 static constexpr size_t MaxTiles = 24;
@@ -39,19 +29,10 @@ static constexpr std::chrono::milliseconds StartDelay{ 150 };
 
 static constexpr int MinTileSize = 150;
 static constexpr int TileSpacing = 6;
-// Tiles are seldom wider than this, and the systems' thumbnail caches store this size
+// Tiles are seldom wider than this, the systems' thumbnail caches store this size, and it is one of the file list's sizes
 static constexpr int ThumbnailSize = 256;
-
-[[nodiscard]] static uint32_t maxThumbnailsAtOnce()
-{
-	return std::clamp(CpuCount::get().physicalCoreCount(), 2u, 4u);
-}
-
-[[nodiscard]] static ThumbnailSource thumbnailSource()
-{
-	return QSettings{}.value(KEY_INTERFACE_STORE_THUMBNAILS, INTERFACE_STORE_THUMBNAILS_DEFAULT).toBool()
-		? ThumbnailSource::CacheOrExtract : ThumbnailSource::CacheOrExtractWithoutStoring;
-}
+// The application makes no more than this at once. A request can't be withdrawn, so more would only pile up when the folder changes.
+static constexpr uint32_t MaxThumbnailsAwaited = 4;
 
 CThumbnailGrid::CThumbnailGrid(CPluginProxy& proxy, QWidget* parent) :
 	QWidget(parent),
@@ -132,7 +113,9 @@ void CThumbnailGrid::chooseFiles()
 		if (*cancelled)
 			return;
 
-		auto files = chooseThumbnailGridFiles(std::move(source), MaxTiles, [&cancelled] { return cancelled->load(); });
+		std::vector<CFileSystemObject> files; // Made here: it accesses the disk
+		for (const DatedPath& file : chooseThumbnailGridFiles(std::move(source), MaxTiles, [&cancelled] { return cancelled->load(); }))
+			files.emplace_back(file.path);
 		proxy->execOnUiThread([this, cancelled, files = std::move(files)] {
 			// Not cancelled: the grid is alive and still shows this source
 			if (!*cancelled)
@@ -141,11 +124,11 @@ void CThumbnailGrid::chooseFiles()
 	});
 }
 
-void CThumbnailGrid::showChosenFiles(std::vector<DatedPath> files)
+void CThumbnailGrid::showChosenFiles(const std::vector<CFileSystemObject>& files)
 {
 	_fileChoice = FileChoice::Made;
-	for (DatedPath& file : files)
-		_tiles.push_back({ .file = std::move(file) });
+	for (const CFileSystemObject& file : files)
+		_tiles.push_back({ .file = file });
 	updateGeometry();
 	update();
 	startThumbnails();
@@ -153,51 +136,27 @@ void CThumbnailGrid::showChosenFiles(std::vector<DatedPath> files)
 
 void CThumbnailGrid::startThumbnails()
 {
-	static const uint32_t maxAtOnce = maxThumbnailsAtOnce();
-	// At the highest screen scale: sharp after the window moves to another screen too
-	const int pixelSize = qCeil(ThumbnailSize * qGuiApp->devicePixelRatio());
-	const int tilePixelSize = qRound(tileRect(0, width()).width() * devicePixelRatioF());
-	const ThumbnailSource source = thumbnailSource();
-	while (_active && _nextTileToRequest < _tiles.size() && _thumbnailsBeingMade < maxAtOnce)
+	// At the highest screen scale: sharp after the window moves to another screen too. Rounded as the file list does, to share the thumbnails.
+	const int pixelSize = qRound(ThumbnailSize * qGuiApp->devicePixelRatio());
+	while (_active && _nextTileToRequest < _tiles.size() && _thumbnailsAwaited < MaxThumbnailsAwaited)
 	{
 		const size_t tileIndex = _nextTileToRequest++;
-		++_thumbnailsBeingMade;
-
-		// self is dereferenced only on the UI thread
-		_proxy.enqueue([self = QPointer{ this }, proxy = &_proxy, tileIndex, path = _tiles[tileIndex].file.path, pixelSize, tilePixelSize, source, cancelled = _cancelled] {
-			QImage image, scaledImage;
-			// Contained, so that the request is always counted as done: allocating an image can throw
-			try
-			{
-				if (!*cancelled)
-				{
-					image = systemThumbnail(path, pixelSize, source, cancelled.get()).value_or(QImage{});
-					scaledImage = scaledDownToFit(image, tilePixelSize);
-				}
-			}
-			catch (const std::exception& e)
-			{
-				assert_unconditional_r(std::string{ "Exception making a thumbnail: " } + e.what());
-			}
-
-			proxy->execOnUiThread([self, tileIndex, cancelled, image = std::move(image), scaledImage = std::move(scaledImage)] {
-				if (self)
-					self->onThumbnailMade(tileIndex, image, scaledImage, *cancelled);
-			});
+		++_thumbnailsAwaited;
+		_proxy.requestThumbnail(_tiles[tileIndex].file, pixelSize, [self = QPointer{ this }, tileIndex, cancelled = _cancelled](const QIcon& thumbnail) {
+			if (self)
+				self->onThumbnailReady(tileIndex, thumbnail, *cancelled);
 		});
 	}
 }
 
-void CThumbnailGrid::onThumbnailMade(const size_t tileIndex, const QImage& image, const QImage& scaledImage, const bool cancelled)
+void CThumbnailGrid::onThumbnailReady(const size_t tileIndex, const QIcon& thumbnail, const bool cancelled)
 {
-	--_thumbnailsBeingMade;
+	--_thumbnailsAwaited;
 	if (!cancelled)
 	{
 		Tile& tile = _tiles[tileIndex];
-		if (!image.isNull())
-			tile.thumbnail = QIcon{ new CExactSizeIconEngine{ image, CExactSizeIconEngine::SmallSource::KeepSize, {}, scaledImage } };
-		else
-			tile.failed = true;
+		tile.thumbnail = thumbnail;
+		tile.failed = thumbnail.isNull();
 		update(tileRect(tileIndex, width()));
 	}
 	startThumbnails();
@@ -237,7 +196,7 @@ bool CThumbnailGrid::event(QEvent* event)
 	{
 		if (const QRect rect = tileRect(i, width()); rect.contains(helpEvent->pos()))
 		{
-			const QString path = QDir::toNativeSeparators(_tiles[i].file.path.mid(_source.folder.size()));
+			const QString path = QDir::toNativeSeparators(_tiles[i].file.fullAbsolutePath().mid(_source.folder.size()));
 			QToolTip::showText(helpEvent->globalPos(), QString{ "<qt>" + path.toHtmlEscaped() + "</qt>" }, this, rect);
 			return true;
 		}
@@ -271,7 +230,7 @@ void CThumbnailGrid::paintEvent(QPaintEvent* event)
 			{
 				painter.setPen(palette().color(QPalette::PlaceholderText));
 				painter.drawText(rect.adjusted(TileSpacing, TileSpacing, -TileSpacing, -TileSpacing), Qt::AlignCenter | Qt::TextWrapAnywhere,
-					tile.file.path.sliced(tile.file.path.lastIndexOf('/') + 1));
+					tile.file.fullName().toString());
 			}
 			continue;
 		}

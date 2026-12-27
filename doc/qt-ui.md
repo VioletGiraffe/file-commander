@@ -23,7 +23,7 @@ owners. Filesystem and panel access goes through `CController`.
 | Favorites | `src/favoritelocationseditor/`: the popup the star button and Ctrl+D open, and the editor. The list is the core's `CFavoriteLocations` |
 | File-operation UI | `src/progressdialogs/` (launch, confirmation); the dialogs are in `file-operations/fileoperationsui/` |
 | Search, tools, and settings | `src/filessearchdialog/`, `src/tools/`, `src/settings/` |
-| File and volume icons, thumbnails | `src/iconprovider/`; the app's glyphs replace the OS's default folder icon and its unknown-type icon. `CThumbnailProvider` (the core's `src/pluginengine/`) serves the OS's thumbnails to file lists that show them; on Linux and FreeBSD, those in the freedesktop.org cache, and what the installed thumbnailers make for the rest. The OS's icons and thumbnails are painted through qtutils' `CExactSizeIconEngine`: scaled once, from the original, to the size on screen |
+| File and volume icons, thumbnails | `src/iconprovider/`; the app's glyphs replace the OS's default folder icon and its unknown-type icon. `CThumbnailProvider` (the core's `src/pluginengine/`) serves the OS's thumbnails to file lists that show them and to plugins; on Linux and FreeBSD, those in the freedesktop.org cache, and what the installed thumbnailers make for the rest. The OS's icons and thumbnails are painted through qtutils' `CExactSizeIconEngine`: scaled once, from the original, to the size on screen |
 | Themes | `src/themes/`; the app-independent parts are in `qtutils/theme/` |
 | Desktop entry of the Linux AppImage | qtutils `appimage/appimagedesktopentry.h`, on the AppImage's own `installer/linux/file_commander.desktop`; `main()` sets its file ID |
 
@@ -39,8 +39,8 @@ arrives in time replaces the old frame with no blank frame. The whole panel stop
 across its area.
 
 After the application event loop and native shell operations finish, `main()` explicitly shuts down the controller
-while the window and plugin modules remain alive. Stack declaration order then destroys the window, thumbnail provider,
-icon provider, plugin engine, controller, shell runner, and application in that order. The main window destroys the viewer windows
+while the window and plugin modules remain alive. Stack declaration order then destroys the window, icon provider,
+plugin engine, thumbnail provider, controller, shell runner, and application in that order. The main window destroys the viewer windows
 still open, so no plugin-made widget outlives the engine.
 During engine teardown, each plugin's proxy retires its tagged work before the plugin instance is destroyed; the
 controller remains alive throughout that sequence.

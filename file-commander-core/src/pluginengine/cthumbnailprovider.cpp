@@ -87,13 +87,39 @@ void CThumbnailProvider::requestThumbnail(const CFileSystemObject& object, const
 		_pendingRequests.push_back(Request{ object.fullAbsolutePath(), key, fileKey, object.hash(), pixelSize });
 		if (_pendingRequests.size() > maxPendingRequests)
 		{
-			// The oldest request is the one a scroll has most likely carried off screen already
-			_requestedKeys.erase(_pendingRequests.front().key);
-			_pendingRequests.pop_front();
+			// The oldest request is the one a scroll has most likely carried off screen already. Not one with a callback: its caller waits for it.
+			const auto dropped = std::ranges::find_if(_pendingRequests, [this](const Request& request) { return !_callbacksByRequestedKey.contains(request.key); });
+			if (dropped != _pendingRequests.end())
+			{
+				_requestedKeys.erase(dropped->key);
+				_pendingRequests.erase(dropped);
+			}
 		}
 	}
 
 	_pool.enqueue([this] { makeNewestRequestedThumbnail(); });
+}
+
+void CThumbnailProvider::requestThumbnail(const CFileSystemObject& object, const int pixelSize, std::function<void(const QIcon& thumbnail)> onReady)
+{
+	if (const QIcon cached = cachedThumbnail(object, pixelSize); !cached.isNull())
+	{
+		onReady(cached);
+		return;
+	}
+
+	const uint64_t fileKey = fileKeyOf(object);
+	const uint64_t key = wheathash64v(pixelSize, fileKey);
+	_filesWithoutThumbnail.erase(fileKey); // The last attempt can have failed for a passing reason, such as a locked file
+	_callbacksByRequestedKey[key].push_back(std::move(onReady)); // Before the request, which can fill the queue
+	requestThumbnail(object, pixelSize);
+	if (_requestedKeys.contains(key))
+		return;
+
+	// Not requested, so no other callback waits
+	const auto unanswered = std::move(_callbacksByRequestedKey[key].back());
+	_callbacksByRequestedKey.erase(key);
+	unanswered({});
 }
 
 void CThumbnailProvider::dropCache()
@@ -180,28 +206,47 @@ void CThumbnailProvider::deliverMadeThumbnails()
 	}
 
 	std::vector<qulonglong> changedObjects;
+	std::vector<std::pair<std::function<void(const QIcon&)>, QIcon>> callbacks;
 	for (MadeThumbnail& thumbnail : made)
 	{
 		// Cleared only here, so a thumbnail that failed is requested again the next time its row is painted
 		_requestedKeys.erase(thumbnail.key);
-		if (!thumbnail.image)
-			continue;
 
-		if (thumbnail.image->isNull())
+		const QIcon icon = cacheMadeThumbnail(thumbnail);
+		if (!icon.isNull())
+			changedObjects.push_back(thumbnail.objectHash);
+
+		if (const auto waiting = _callbacksByRequestedKey.find(thumbnail.key); waiting != _callbacksByRequestedKey.end())
 		{
-			if (_filesWithoutThumbnail.size() >= maxRememberedFilesWithoutThumbnail) [[unlikely]]
-				_filesWithoutThumbnail.clear();
-
-			_filesWithoutThumbnail.insert(thumbnail.fileKey);
-			continue;
+			for (auto& onReady : waiting->second)
+				callbacks.emplace_back(std::move(onReady), icon);
+			_callbacksByRequestedKey.erase(waiting);
 		}
-
-		const qsizetype cost = thumbnail.image->sizeInBytes() + qsizetype{ 4 } * thumbnail.pixelSize * thumbnail.pixelSize;
-		auto* const engine = new CExactSizeIconEngine{ std::move(*thumbnail.image), CExactSizeIconEngine::SmallSource::KeepSize, {}, std::move(thumbnail.scaledImage) };
-		_thumbnailByKey.insert(thumbnail.key, new QIcon{ engine }, cost);
-		changedObjects.push_back(thumbnail.objectHash);
 	}
 
 	if (!changedObjects.empty())
 		_thumbnailsChangedListeners.invokeCallback(&IconsChangedListener::onIconsChanged, changedObjects);
+	// Last: a callback can request more thumbnails
+	for (const auto& [onReady, icon] : callbacks)
+		onReady(icon);
+}
+
+QIcon CThumbnailProvider::cacheMadeThumbnail(MadeThumbnail& thumbnail)
+{
+	if (!thumbnail.image)
+		return {};
+
+	if (thumbnail.image->isNull())
+	{
+		if (_filesWithoutThumbnail.size() >= maxRememberedFilesWithoutThumbnail) [[unlikely]]
+			_filesWithoutThumbnail.clear();
+
+		_filesWithoutThumbnail.insert(thumbnail.fileKey);
+		return {};
+	}
+
+	const qsizetype cost = thumbnail.image->sizeInBytes() + qsizetype{ 4 } * thumbnail.pixelSize * thumbnail.pixelSize;
+	const QIcon icon{ new CExactSizeIconEngine{ std::move(*thumbnail.image), CExactSizeIconEngine::SmallSource::KeepSize, {}, std::move(thumbnail.scaledImage) } };
+	_thumbnailByKey.insert(thumbnail.key, new QIcon{ icon }, cost);
+	return icon;
 }

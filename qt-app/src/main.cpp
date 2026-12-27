@@ -208,10 +208,11 @@ int main(int argc, char *argv[])
 		if (CMainWindow* window = windowToWake.load())
 			window->drainUiQueuesSoon();
 	} };
-	CPluginEngine pluginEngine{controller};
-	// Must outlive the window: its panel widgets unsubscribe from them when destroyed
-	CIconProvider iconProvider;
+	// The app's only one. Must outlive the plugin engine, whose proxies refer to it.
 	CThumbnailProvider thumbnailProvider;
+	CPluginEngine pluginEngine{controller, thumbnailProvider};
+	// The window's panel widgets unsubscribe from this and from thumbnailProvider when destroyed: both must outlive the window
+	CIconProvider iconProvider;
 
 	CMainWindow w{controller, pluginEngine, shellOperations, iconProvider, thumbnailProvider};
 	windowToWake = &w;

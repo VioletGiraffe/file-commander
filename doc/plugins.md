@@ -31,8 +31,9 @@ application code. The interfaces' layouts and the core types passed through them
 
 `main()` owns the plugin engine between the main window and controller in the destruction order. The engine owns
 each plugin's instance, proxy, and library module. Teardown destroys the proxy first so its tagged background work
-is retired while the plugin instance and module are still alive, then destroys the instance. Modules stay mapped
-until the process exits. Plugin destructors must not use their proxy.
+is retired while the plugin instance and module are still alive, then destroys the instance. Callbacks of thumbnail
+requests are not retired with it: the thumbnail provider holds them until it is destroyed, after the engine. Modules stay
+mapped until the process exits. Plugin destructors must not use their proxy.
 
 ## Viewers
 
@@ -53,8 +54,8 @@ window (F3) or in a file panel (quick view). The widget never learns which, so:
 ## Proxy and tab visibility
 
 `CPluginProxy` exposes committed active-tab contents subscriptions, current/other-panel queries, UI-thread dispatch,
-tagged work on the shared application pool, and menu registration. Plugins do not receive `CController` or
-`CPluginEngine` directly.
+tagged work on the shared application pool, thumbnails from the cache that the file lists use too, and menu registration.
+Plugins do not receive `CController` or `CPluginEngine` directly.
 
 The controller publishes only a side's active tab and never publishes `onPanelContentsInvalidated`; subscribers
 therefore receive a matching folder/list pair only after contents commit. Selection, current-item, and focus state

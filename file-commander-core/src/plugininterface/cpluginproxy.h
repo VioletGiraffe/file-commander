@@ -61,6 +61,13 @@ public:
 	[[nodiscard]] virtual CFileSystemObject currentItem() const = 0;
 	[[nodiscard]] virtual QString currentItemPath() const = 0;
 
+// Thumbnails, from the cache that the file lists use too
+	// UI thread only. Calls onReady once, on the UI thread, unless the application exits first. It can be called before this returns.
+	// The icon is null if the file has no thumbnail or making it failed.
+	// A request can't be withdrawn: onReady must check whether its owner still exists and wants it.
+	// pixelSize: the side in device pixels of the square the thumbnail is for. Only requests of the same size share a cached thumbnail.
+	virtual void requestThumbnail(const CFileSystemObject& file, int pixelSize, std::function<void(const QIcon& thumbnail)> onReady) = 0;
+
 // Threading
 	virtual void execOnUiThread(const std::function<void()>& code) = 0;
 	// Background work on the application's shared pool. Every task carries this proxy's tag, and destroying the

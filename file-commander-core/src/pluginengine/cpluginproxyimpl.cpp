@@ -1,4 +1,5 @@
 #include "cpluginproxyimpl.h"
+#include "cthumbnailprovider.h"
 
 #include "ccontroller.h"
 
@@ -34,7 +35,8 @@ namespace {
 }
 }
 
-CPluginProxyImpl::CPluginProxyImpl(CController& controller) noexcept : _controller(controller)
+CPluginProxyImpl::CPluginProxyImpl(CController& controller, CThumbnailProvider& thumbnailProvider) noexcept :
+	_controller(controller), _thumbnailProvider(thumbnailProvider)
 {
 }
 
@@ -118,6 +120,11 @@ CFileSystemObject CPluginProxyImpl::currentItem() const
 QString CPluginProxyImpl::currentItemPath() const
 {
 	return currentItem().fullAbsolutePath();
+}
+
+void CPluginProxyImpl::requestThumbnail(const CFileSystemObject& file, const int pixelSize, std::function<void(const QIcon& thumbnail)> onReady)
+{
+	_thumbnailProvider.requestThumbnail(file, pixelSize, std::move(onReady));
 }
 
 void CPluginProxyImpl::execOnUiThread(const std::function<void()>& code)

@@ -16,7 +16,11 @@ DISABLE_COMPILER_WARNINGS
 #include <QMimeDatabase>
 RESTORE_COMPILER_WARNINGS
 
-CPluginEngine::CPluginEngine(CController& controller) noexcept : _controller(controller) {}
+CPluginEngine::CPluginEngine(CController& controller, CThumbnailProvider& thumbnailProvider) noexcept :
+	_controller(controller), _thumbnailProvider(thumbnailProvider)
+{
+}
+
 CPluginEngine::~CPluginEngine() = default;
 
 CPluginEngine::LoadedPlugin::LoadedPlugin(std::unique_ptr<QLibrary> module_, std::unique_ptr<CPluginProxyImpl> proxy_,
@@ -80,7 +84,7 @@ void CPluginEngine::loadPlugins()
 			continue;
 		}
 
-		auto proxy = std::make_unique<CPluginProxyImpl>(_controller);
+		auto proxy = std::make_unique<CPluginProxyImpl>(_controller, _thumbnailProvider);
 		plugin->setProxy(proxy.get()); // Runs the plugin's proxySet(), so the proxy must be complete by now
 		qInfo().noquote() << QStringLiteral("Loaded plugin \"%1\" (%2)").arg(plugin->name(), absolutePath);
 		_plugins.emplace_back(std::move(pluginModule), std::move(proxy), std::move(plugin));

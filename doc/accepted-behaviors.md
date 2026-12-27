@@ -143,9 +143,11 @@ invalidates the reason given.
 - A delete or rename right after a file is selected in the system preview can coincide with its thumbnail extraction.
   Measured: renames during extraction succeeded for MP4 and camera raw files; the photo provider appears to hold a raw
   file without delete sharing for a few ms while reading it, too short a window to hit in testing.
-- The folder viewer keeps making its thumbnails while files inside the viewed folder are deleted, moved or renamed, so an
-  operation can find one of these files open. Unmeasured. An operation on the viewed folder itself stops the thumbnails.
+- The folder viewer keeps requesting thumbnails while files inside the viewed folder are deleted, moved or renamed, so an
+  operation can find one of these files open. Unmeasured. An operation on the viewed folder itself stops the requests,
+  but up to 4 thumbnails already requested are still made: they can't be cancelled, on Linux for up to 10 s each.
   The folder's README is the same: it is open while it is being read, 64 KB at most.
+- The folder viewer's thumbnails share the file lists' thumbnail pool, so a folder of videos can delay those in a file list.
 - While the folder viewer measures folder sizes, Windows can refuse to rename or move a folder inside the viewed one. An
   operation on the viewed folder itself waits for the listings in progress first: on a hung network share, as long as the share does.
 - The folder viewer's folder sizes include the drives mounted or linked inside the viewed folder, as the Statistics command

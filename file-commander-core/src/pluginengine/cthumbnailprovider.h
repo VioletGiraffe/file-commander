@@ -31,7 +31,7 @@ RESTORE_COMPILER_WARNINGS
 
 class CFileSystemObject;
 
-// The OS's thumbnails of files for the file list, made on a pool of its own and cached. Every public method belongs to the UI thread.
+// The OS's thumbnails of files for the file lists and the plugins, made on a pool of its own and cached. Every public method belongs to the UI thread.
 // Linux and FreeBSD: the freedesktop.org cache, and the installed thumbnailers for the missing ones.
 class CThumbnailProvider
 {
@@ -49,6 +49,8 @@ public:
 	// Painted into a smaller square, it is scaled from the system's original. Nothing if it is cached or requested already,
 	// for a folder, for a file known to have no thumbnail, and on Windows for a type without a thumbnail provider.
 	void requestThumbnail(const CFileSystemObject& object, int pixelSize);
+	// For a caller that needs one answer: see CPluginProxy::requestThumbnail(). Also tries a file known to have no thumbnail again.
+	void requestThumbnail(const CFileSystemObject& object, int pixelSize, std::function<void(const QIcon& thumbnail)> onReady);
 
 	// Forgets every thumbnail and every file known to have none, and has the listeners repaint. The requests in flight stay.
 	void dropCache();
@@ -87,6 +89,8 @@ private:
 	// A pool task: takes the newest request, so the rows on screen come first. Nothing if no request is left.
 	void makeNewestRequestedThumbnail();
 	void deliverMadeThumbnails();
+	// Null if making it failed or if the file has none, which is remembered
+	[[nodiscard]] QIcon cacheMadeThumbnail(MadeThumbnail& thumbnail);
 
 private:
 	QCache<uint64_t, QIcon> _thumbnailByKey; // The cost is the size in bytes of the original and of the copy on screen
@@ -94,6 +98,7 @@ private:
 	// A key stays here from the moment it is queued until its result is delivered, so that a second request for a row still
 	// waiting doesn't queue it again.
 	ankerl::unordered_dense::set<uint64_t, identity_hash> _requestedKeys;
+	ankerl::unordered_dense::map<uint64_t, std::vector<std::function<void(const QIcon&)>>, identity_hash> _callbacksByRequestedKey;
 #ifdef _WIN32
 	ankerl::unordered_dense::map<QString, bool, QStringHash, std::equal_to<>> _typeHasProviderByExtension;
 #endif
