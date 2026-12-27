@@ -9,6 +9,7 @@
 #include "assert/advanced_assert.h"
 #include "hash/wheathash.hpp"
 #include "theme/ctintedsvgiconengine.h"
+#include "utils/cexactsizeiconengine.h"
 
 
 DISABLE_COMPILER_WARNINGS
@@ -26,6 +27,7 @@ RESTORE_COMPILER_WARNINGS
 
 // Flat caps with a wholesale flush: telling the entries worth keeping from the rest would cost more than
 // re-reading the few that get asked for again. 32k entries is well under a megabyte; a large Windows icon is 256 KB.
+// The bytes are those of the OS's images: each icon also keeps up to two copies at the sizes it is shown at.
 static constexpr size_t maxCachedObjects = 32768;
 static constexpr qsizetype maxCachedIconBytes = qsizetype{ 96 } * 1024 * 1024;
 
@@ -87,6 +89,13 @@ static constexpr qsizetype maxCachedIconBytes = qsizetype{ 96 } * 1024 * 1024;
 }
 #endif
 
+// The QIcon to hand out for the OS's icon: an image on Windows, a QIcon elsewhere
+template <typename Source>
+[[nodiscard]] static QIcon exactSizeIcon(Source osIcon)
+{
+	return osIcon.isNull() ? QIcon{} : QIcon{ new CExactSizeIconEngine{ std::move(osIcon), CExactSizeIconEngine::SmallSource::KeepSize } };
+}
+
 #ifdef _WIN32
 
 #include "system/win_utils.hpp"
@@ -99,11 +108,6 @@ enum { DeliverIconsTag };
 // Deep enough to hold several screens of backlog, shallow enough that a query stuck on an unreachable path isn't
 // holding up much. Anything dropped is asked for again the next time its row is painted.
 static constexpr size_t maxPendingRequests = 512;
-
-[[nodiscard]] static QIcon iconFromImage(const QImage& image)
-{
-	return image.isNull() ? QIcon{} : QIcon{ QPixmap::fromImage(image) };
-}
 
 #endif
 
@@ -340,13 +344,13 @@ std::optional<CIconProvider::FileIcon> CIconProvider::fetchTypeIcon(const QStrin
 	if (image.isNull())
 		return {};
 
-	return glyphInPlaceOfDefault(iconFromImage(image), imageContentHash(image), false, size);
+	return glyphInPlaceOfDefault(exactSizeIcon(image), imageContentHash(image), false, size);
 #else
 	QIcon icon = _provider->typeIcon(extension);
 	if (icon.isNull())
 		return FileGlyph::File;
 
-	return icon;
+	return exactSizeIcon(std::move(icon));
 #endif
 }
 #endif
@@ -359,7 +363,7 @@ CIconProvider::FetchedIcon CIconProvider::fetchPreciseIcon(const QString& fullAb
 		return {};
 
 	const uint64_t contentHash = iconContentHash(icon);
-	return { std::move(icon), contentHash };
+	return { exactSizeIcon(std::move(icon)), contentHash };
 }
 #endif
 
@@ -498,7 +502,7 @@ void CIconProvider::deliverRetrievedIcons()
 
 		// Stored against the modification time the request carried, not the object's current one: if the object
 		// changed in the meantime, the next lookup finds the mismatch and asks again.
-		cachePreciseIcon(retrievedIcon.cacheKey, retrievedIcon.objectHash, retrievedIcon.modificationTime, FetchedIcon{ iconFromImage(retrievedIcon.image), retrievedIcon.contentHash, retrievedIcon.image.sizeInBytes() });
+		cachePreciseIcon(retrievedIcon.cacheKey, retrievedIcon.objectHash, retrievedIcon.modificationTime, FetchedIcon{ exactSizeIcon(retrievedIcon.image), retrievedIcon.contentHash, retrievedIcon.image.sizeInBytes() });
 		updatedObjects.push_back(retrievedIcon.objectHash);
 	}
 

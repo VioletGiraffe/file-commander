@@ -43,9 +43,10 @@ public:
 	CThumbnailProvider(const CThumbnailProvider&) = delete;
 	CThumbnailProvider& operator=(const CThumbnailProvider&) = delete;
 
-	// The file's thumbnail, fitting in a square of pixelSize device pixels, if it is cached; otherwise null
+	// The thumbnail requestThumbnail() made with the same pixelSize, if it is cached; otherwise null
 	[[nodiscard]] QIcon cachedThumbnail(const CFileSystemObject& object, int pixelSize);
-	// Makes the thumbnail in the background, and listeners hear when it arrives. Nothing if it is cached or requested already,
+	// Makes the thumbnail in the background, for a square of pixelSize device pixels, and listeners hear when it arrives.
+	// Painted into a smaller square, it is scaled from the system's original. Nothing if it is cached or requested already,
 	// for a folder, for a file known to have no thumbnail, and on Windows for a type without a thumbnail provider.
 	void requestThumbnail(const CFileSystemObject& object, int pixelSize);
 
@@ -71,10 +72,12 @@ private:
 	};
 
 	struct MadeThumbnail {
-		std::optional<QImage> image; // Empty if making it failed; null if the file has no thumbnail
+		std::optional<QImage> image; // As the system returned it. Empty if making it failed; null if the file has no thumbnail
+		QImage scaledImage; // Fitting in a square of pixelSize
 		uint64_t key = 0;
 		uint64_t fileKey = 0;
 		qulonglong objectHash = 0;
+		int pixelSize = 0;
 	};
 
 #ifdef _WIN32
@@ -86,7 +89,7 @@ private:
 	void deliverMadeThumbnails();
 
 private:
-	QCache<uint64_t, QIcon> _thumbnailByKey; // The cost is the size in bytes
+	QCache<uint64_t, QIcon> _thumbnailByKey; // The cost is the size in bytes of the original and of the copy on screen
 	ankerl::unordered_dense::set<uint64_t, identity_hash> _filesWithoutThumbnail; // By file key
 	// A key stays here from the moment it is queued until its result is delivered, so that a second request for a row still
 	// waiting doesn't queue it again.

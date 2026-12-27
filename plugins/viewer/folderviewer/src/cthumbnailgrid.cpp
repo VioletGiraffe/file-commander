@@ -7,13 +7,15 @@
 // Submodule includes
 #include "assert/advanced_assert.h"
 #include "threading/thread_helpers.h"
-#include "utils/painterutils.h"
+#include "utils/cexactsizeiconengine.h"
+#include "utils/imagescaling.h"
 #include "utils/systemthumbnail.h"
 
 
 DISABLE_COMPILER_WARNINGS
 #include <QDir>
 #include <QEvent>
+#include <QGuiApplication>
 #include <QHelpEvent>
 #include <QImage>
 #include <QPainter>
@@ -152,7 +154,9 @@ void CThumbnailGrid::showChosenFiles(std::vector<DatedPath> files)
 void CThumbnailGrid::startThumbnails()
 {
 	static const uint32_t maxAtOnce = maxThumbnailsAtOnce();
-	const int pixelSize = qCeil(ThumbnailSize * devicePixelRatioF());
+	// At the highest screen scale: sharp after the window moves to another screen too
+	const int pixelSize = qCeil(ThumbnailSize * qGuiApp->devicePixelRatio());
+	const int tilePixelSize = qRound(tileRect(0, width()).width() * devicePixelRatioF());
 	const ThumbnailSource source = thumbnailSource();
 	while (_active && _nextTileToRequest < _tiles.size() && _thumbnailsBeingMade < maxAtOnce)
 	{
@@ -160,35 +164,38 @@ void CThumbnailGrid::startThumbnails()
 		++_thumbnailsBeingMade;
 
 		// self is dereferenced only on the UI thread
-		_proxy.enqueue([self = QPointer{ this }, proxy = &_proxy, tileIndex, path = _tiles[tileIndex].file.path, pixelSize, source, cancelled = _cancelled] {
-			QImage image;
+		_proxy.enqueue([self = QPointer{ this }, proxy = &_proxy, tileIndex, path = _tiles[tileIndex].file.path, pixelSize, tilePixelSize, source, cancelled = _cancelled] {
+			QImage image, scaledImage;
 			// Contained, so that the request is always counted as done: allocating an image can throw
 			try
 			{
 				if (!*cancelled)
+				{
 					image = systemThumbnail(path, pixelSize, source, cancelled.get()).value_or(QImage{});
+					scaledImage = scaledDownToFit(image, tilePixelSize);
+				}
 			}
 			catch (const std::exception& e)
 			{
 				assert_unconditional_r(std::string{ "Exception making a thumbnail: " } + e.what());
 			}
 
-			proxy->execOnUiThread([self, tileIndex, cancelled, image = std::move(image)] {
+			proxy->execOnUiThread([self, tileIndex, cancelled, image = std::move(image), scaledImage = std::move(scaledImage)] {
 				if (self)
-					self->onThumbnailMade(tileIndex, image, *cancelled);
+					self->onThumbnailMade(tileIndex, image, scaledImage, *cancelled);
 			});
 		});
 	}
 }
 
-void CThumbnailGrid::onThumbnailMade(const size_t tileIndex, const QImage& image, const bool cancelled)
+void CThumbnailGrid::onThumbnailMade(const size_t tileIndex, const QImage& image, const QImage& scaledImage, const bool cancelled)
 {
 	--_thumbnailsBeingMade;
 	if (!cancelled)
 	{
 		Tile& tile = _tiles[tileIndex];
 		if (!image.isNull())
-			tile.thumbnail = image;
+			tile.thumbnail = QIcon{ new CExactSizeIconEngine{ image, CExactSizeIconEngine::SmallSource::KeepSize, {}, scaledImage } };
 		else
 			tile.failed = true;
 		update(tileRect(tileIndex, width()));
@@ -249,14 +256,13 @@ void CThumbnailGrid::paintEvent(QPaintEvent* event)
 		return;
 	}
 
-	const qreal dpr = devicePixelRatioF();
 	for (size_t i = 0; i < _tiles.size(); ++i)
 	{
 		const QRect rect = tileRect(i, width());
 		if (!rect.intersects(event->rect()))
 			continue;
 
-		Tile& tile = _tiles[i];
+		const Tile& tile = _tiles[i];
 		if (tile.thumbnail.isNull())
 		{
 			painter.fillRect(rect, palette().alternateBase());
@@ -269,18 +275,7 @@ void CThumbnailGrid::paintEvent(QPaintEvent* event)
 			continue;
 		}
 
-		// Never enlarged
-		const QSize tilePixels = (QSizeF{ rect.size() } * dpr).toSize();
-		QSize scaledSize = tile.thumbnail.size();
-		if (scaledSize.width() > tilePixels.width() || scaledSize.height() > tilePixels.height())
-			scaledSize = scaledSize.scaled(tilePixels, Qt::KeepAspectRatio).expandedTo({ 1, 1 });
-
-		if (tile.scaledThumbnail.size() != scaledSize)
-			tile.scaledThumbnail = tile.thumbnail.scaled(scaledSize, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
-		tile.scaledThumbnail.setDevicePixelRatio(dpr);
-
-		const QPointF halfSize{ scaledSize.width() / (2 * dpr), scaledSize.height() / (2 * dpr) };
-		painter.drawImage(snappedToDevicePixel(painter, QRectF{ rect }.center() - halfSize), tile.scaledThumbnail);
+		tile.thumbnail.paint(&painter, rect);
 	}
 }
 

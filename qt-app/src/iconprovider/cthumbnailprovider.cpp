@@ -8,11 +8,12 @@
 #include "assert/advanced_assert.h"
 #include "hash/wheathash.hpp"
 #include "threading/thread_helpers.h"
+#include "utils/cexactsizeiconengine.h"
+#include "utils/imagescaling.h"
 #include "utils/systemthumbnail.h"
 
 
 DISABLE_COMPILER_WARNINGS
-#include <QPixmap>
 #include <QSettings>
 RESTORE_COMPILER_WARNINGS
 
@@ -26,7 +27,7 @@ enum { DeliverThumbnailsTag };
 
 // Several screens of rows. A request dropped here is made again the next time its row is painted.
 static constexpr size_t maxPendingRequests = 256;
-static constexpr qsizetype cacheBudgetBytes = qsizetype{ 256 } * 1024 * 1024;
+static constexpr qsizetype cacheBudgetBytes = qsizetype{ 512 } * 1024 * 1024;
 // A flat cap with a wholesale flush: an entry is 8 bytes
 static constexpr size_t maxRememberedFilesWithoutThumbnail = 32768;
 
@@ -147,12 +148,14 @@ void CThumbnailProvider::makeNewestRequestedThumbnail()
 		_pendingRequests.pop_back();
 	}
 
-	MadeThumbnail made{ .key = request.key, .fileKey = request.fileKey, .objectHash = request.objectHash };
+	MadeThumbnail made{ .key = request.key, .fileKey = request.fileKey, .objectHash = request.objectHash, .pixelSize = request.pixelSize };
 	// Contained, so that the request is cleared on the UI thread: allocating an image can throw
 	try
 	{
 		const ThumbnailSource source = _storeThumbnails ? ThumbnailSource::CacheOrExtract : ThumbnailSource::CacheOrExtractWithoutStoring;
-		made.image = systemThumbnailWithin(request.path, request.pixelSize, source, &_cancelThumbnails);
+		QImage image = systemThumbnail(request.path, request.pixelSize, source, &_cancelThumbnails).value_or(QImage{});
+		made.scaledImage = scaledDownToFit(image, request.pixelSize);
+		made.image = std::move(image);
 	}
 	catch (const std::exception& e)
 	{
@@ -193,8 +196,9 @@ void CThumbnailProvider::deliverMadeThumbnails()
 			continue;
 		}
 
-		const qsizetype cost = thumbnail.image->sizeInBytes();
-		_thumbnailByKey.insert(thumbnail.key, new QIcon{ QPixmap::fromImage(std::move(*thumbnail.image)) }, cost);
+		const qsizetype cost = thumbnail.image->sizeInBytes() + qsizetype{ 4 } * thumbnail.pixelSize * thumbnail.pixelSize;
+		auto* const engine = new CExactSizeIconEngine{ std::move(*thumbnail.image), CExactSizeIconEngine::SmallSource::KeepSize, {}, std::move(thumbnail.scaledImage) };
+		_thumbnailByKey.insert(thumbnail.key, new QIcon{ engine }, cost);
 		changedObjects.push_back(thumbnail.objectHash);
 	}
 

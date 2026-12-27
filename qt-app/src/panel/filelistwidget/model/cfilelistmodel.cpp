@@ -23,7 +23,6 @@ DISABLE_COMPILER_WARNINGS
 #include <QMimeData>
 #include <QStringBuilder>
 #include <QTreeView>
-#include <QtMath>
 RESTORE_COMPILER_WARNINGS
 
 #include <algorithm>
@@ -123,10 +122,10 @@ void CFileListModel::requestThumbnail(const QModelIndex& index) const
 		_thumbnailProvider->requestThumbnail(rowAt(index), thumbnailPixelSize());
 }
 
-// At the highest screen scale: sharp on every screen
+// At the highest screen scale: sharp on every screen. Rounded as CExactSizeIconEngine requires of a copy scaled beforehand.
 int CFileListModel::thumbnailPixelSize() const
 {
-	return qCeil(_thumbnailSize * qGuiApp->devicePixelRatio());
+	return qRound(_thumbnailSize * qGuiApp->devicePixelRatio());
 }
 
 void CFileListModel::setRows(std::vector<CFileSystemObject> rows, QString listedFolder)

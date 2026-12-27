@@ -122,7 +122,6 @@ void CFileDetailsDelegate::paint(QPainter* painter, const QStyleOptionViewItem& 
 	}
 
 	// The icon is painted where it always is, then the name without it, further right by the gap that holds the margin line.
-	// Before initStyleOption: that shrinks the decoration to the row's icon.
 	const int nameLeft = nameAreaLeft(opt, *view) + marginLineGap;
 	initStyleOption(&opt, index);
 	const QStyle& style = *view->style();
@@ -135,16 +134,6 @@ void CFileDetailsDelegate::paint(QPainter* painter, const QStyleOptionViewItem& 
 	opt.icon = {};
 	opt.rect.setLeft(nameLeft);
 	style.drawControl(QStyle::CE_ItemViewItem, &opt, painter, view);
-}
-
-void CFileDetailsDelegate::initStyleOption(QStyleOptionViewItem* option, const QModelIndex& index) const
-{
-	CFileListDelegateBase::initStyleOption(option, index);
-
-	// Rows sized for thumbnails give every icon the whole square, which the base class shrinks to the icon's own size:
-	// the names line up whatever the icon's size or shape
-	if (const QSize thumbnailSize = thumbnailIconSize(*option); thumbnailSize.isValid() && option->features.testFlag(QStyleOptionViewItem::HasDecoration))
-		option->decorationSize = thumbnailSize;
 }
 
 QSize CFileDetailsDelegate::sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const

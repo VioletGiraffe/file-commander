@@ -8,7 +8,7 @@
 
 
 DISABLE_COMPILER_WARNINGS
-#include <QImage>
+#include <QIcon>
 #include <QTimer>
 #include <QWidget>
 RESTORE_COMPILER_WARNINGS
@@ -20,6 +20,7 @@ RESTORE_COMPILER_WARNINGS
 #include <vector>
 
 class CPluginProxy;
+class QImage;
 
 // A grid of the system's thumbnails of some of a folder's files: see chooseThumbnailGridFiles().
 // The files are chosen and the thumbnails made on the application's thread pool, and only while the grid is active.
@@ -50,8 +51,7 @@ private:
 	struct Tile
 	{
 		DatedPath file;
-		QImage thumbnail; // As the system returned it, can be larger than requested
-		QImage scaledThumbnail; // At the size it is painted at, in screen pixels. Made from thumbnail by paintEvent.
+		QIcon thumbnail;
 		bool failed = false;
 	};
 
@@ -59,7 +59,7 @@ private:
 	void chooseFiles();
 	void showChosenFiles(std::vector<DatedPath> files);
 	void startThumbnails();
-	void onThumbnailMade(size_t tileIndex, const QImage& image, bool cancelled);
+	void onThumbnailMade(size_t tileIndex, const QImage& image, const QImage& scaledImage, bool cancelled);
 
 	[[nodiscard]] int columnCount(int gridWidth) const;
 	[[nodiscard]] QRect tileRect(size_t index, int gridWidth) const;
