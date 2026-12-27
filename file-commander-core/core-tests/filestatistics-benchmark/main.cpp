@@ -45,6 +45,7 @@ RESTORE_COMPILER_WARNINGS
 #include <numeric>
 #include <optional>
 #include <random>
+#include <span>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -246,6 +247,12 @@ static void scanFolder(const QString& dir, FileStatistics& stats, const size_t l
 	}
 }
 
+struct QueuedFolder
+{
+	QString path;
+	size_t rootIndex = 0; // The scan of one root needs none: it is here for its cost
+};
+
 // The thread count of ownThreads, as calculateStatsFor chose it
 [[nodiscard]] static size_t ownThreadCount()
 {
@@ -260,13 +267,13 @@ static void scanFolder(const QString& dir, FileStatistics& stats, const size_t l
 
 // One root folder, which must exist: the root's own handling is not under study
 static FileStatistics mirrorScan(const QString& root, CThreadPool& pool, const size_t largestFilesCount, const MirrorOptions& options,
-	std::atomic<uint64_t>& occupiedSpaceSoFar)
+	const std::span<std::atomic<uint64_t>> occupiedSpaceByRootPath)
 {
 	FileStatistics rootStats;
 	rootStats.folders = 1;
 
 	IdentitySet queuedLinkTargets;
-	std::vector<QString> dirsToScan{ CFileSystemObject{ root }.fullAbsolutePath() };
+	std::vector<QueuedFolder> dirsToScan{ { CFileSystemObject{ root }.fullAbsolutePath(), 0 } };
 
 	std::mutex queueMutex;
 	std::condition_variable queueCondition;
@@ -279,7 +286,7 @@ static FileStatistics mirrorScan(const QString& root, CThreadPool& pool, const s
 	const auto work = [&](const size_t index) {
 		FileStatistics& stats = threadResults[index];
 		stats.largestFiles.reserve(largestFilesCount + 1);
-		QString dir;
+		QueuedFolder dir;
 		bool holdsDir = false;
 		for (;;)
 		{
@@ -300,8 +307,8 @@ static FileStatistics mirrorScan(const QString& root, CThreadPool& pool, const s
 
 			std::vector<QString> newDirs;
 			const uint64_t occupiedSpaceBeforeDir = stats.occupiedSpace;
-			scanFolder(dir, stats, largestFilesCount, newDirs, options, queueMutex, queuedLinkTargets);
-			occupiedSpaceSoFar.fetch_add(stats.occupiedSpace - occupiedSpaceBeforeDir, std::memory_order_relaxed);
+			scanFolder(dir.path, stats, largestFilesCount, newDirs, options, queueMutex, queuedLinkTargets);
+			occupiedSpaceByRootPath[dir.rootIndex].fetch_add(stats.occupiedSpace - occupiedSpaceBeforeDir, std::memory_order_relaxed);
 
 			if (!options.leanQueue)
 			{
@@ -310,7 +317,7 @@ static FileStatistics mirrorScan(const QString& root, CThreadPool& pool, const s
 					outstandingItems += newDirs.size();
 					--outstandingItems;
 					for (auto& newDir : newDirs)
-						dirsToScan.push_back(std::move(newDir));
+						dirsToScan.push_back({ std::move(newDir), dir.rootIndex });
 				}
 				queueCondition.notify_all();
 				continue;
@@ -318,7 +325,7 @@ static FileStatistics mirrorScan(const QString& root, CThreadPool& pool, const s
 
 			if (!newDirs.empty())
 			{
-				dir = std::move(newDirs.back());
+				dir.path = std::move(newDirs.back());
 				newDirs.pop_back();
 				holdsDir = true;
 			}
@@ -329,7 +336,7 @@ static FileStatistics mirrorScan(const QString& root, CThreadPool& pool, const s
 				std::lock_guard locker(queueMutex);
 				outstandingItems = outstandingItems + newDirs.size() + (holdsDir ? 1 : 0) - 1;
 				for (auto& newDir : newDirs)
-					dirsToScan.push_back(std::move(newDir));
+					dirsToScan.push_back({ std::move(newDir), dir.rootIndex });
 
 				finished = outstandingItems == 0;
 				threadsToWake = std::min(newDirs.size(), waitingThreads);
@@ -433,10 +440,10 @@ static void measure(const QString& title, const std::vector<Case>& cases, const 
 static void checkMirrorAgainstReal(const QString& root, CThreadPool& pool, const size_t largestFilesCount)
 {
 	std::atomic<uint64_t> occupiedSpaceSoFar{ 0 };
-	const FileStatistics real = calculateStatsFor({ root }, pool, largestFilesCount, false, {}, &occupiedSpaceSoFar);
+	const FileStatistics real = calculateStatsFor({ root }, pool, largestFilesCount, false, {}, { &occupiedSpaceSoFar, 1 });
 	for (const auto& [name, options] : MirrorVariants)
 	{
-		const FileStatistics mirrored = mirrorScan(root, pool, largestFilesCount, options, occupiedSpaceSoFar);
+		const FileStatistics mirrored = mirrorScan(root, pool, largestFilesCount, options, { &occupiedSpaceSoFar, 1 });
 		const bool sameLargest = largestFileSizes(mirrored) == largestFileSizes(real);
 		if (mirrored.files != real.files || mirrored.folders != real.folders || mirrored.occupiedSpace != real.occupiedSpace || !sameLargest)
 		{
@@ -516,7 +523,7 @@ static Case realCase(const QString& root, CThreadPool& pool, const size_t larges
 	std::string name = "real:pool-" + std::to_string(pool.maxWorkersCount()) + (largestFilesCount == 0 ? "-no-largest" : "");
 	return { std::move(name), [root, &pool, largestFilesCount] {
 		std::atomic<uint64_t> occupiedSpaceSoFar{ 0 };
-		return calculateStatsFor({ root }, pool, largestFilesCount, false, {}, &occupiedSpaceSoFar).files;
+		return calculateStatsFor({ root }, pool, largestFilesCount, false, {}, { &occupiedSpaceSoFar, 1 }).files;
 	} };
 }
 
@@ -524,7 +531,7 @@ static Case mirrorCase(const QString& root, CThreadPool& pool, std::string name,
 {
 	return { std::move(name), [root, &pool, options] {
 		std::atomic<uint64_t> occupiedSpaceSoFar{ 0 };
-		return mirrorScan(root, pool, CFileStatisticsScan::LargestFilesCount, options, occupiedSpaceSoFar).files;
+		return mirrorScan(root, pool, CFileStatisticsScan::LargestFilesCount, options, { &occupiedSpaceSoFar, 1 }).files;
 	} };
 }
 
@@ -586,8 +593,8 @@ static void measureWorkloads(const QString& root, const std::vector<uint32_t>& p
 		const auto scanWith = [&statisticsPool](const std::optional<MirrorOptions> options) {
 			return [&statisticsPool, options](const QString& folder) {
 				std::atomic<uint64_t> occupiedSpaceSoFar{ 0 };
-				return options ? mirrorScan(folder, statisticsPool, 0, *options, occupiedSpaceSoFar).files
-					: calculateStatsFor({ folder }, statisticsPool, 0, false, {}, &occupiedSpaceSoFar).files;
+				return options ? mirrorScan(folder, statisticsPool, 0, *options, { &occupiedSpaceSoFar, 1 }).files
+					: calculateStatsFor({ folder }, statisticsPool, 0, false, {}, { &occupiedSpaceSoFar, 1 }).files;
 			};
 		};
 

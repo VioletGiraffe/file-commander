@@ -3,6 +3,7 @@
 
 // Submodule includes
 #include "compiler/compiler_warnings_control.h"
+#include "link_helpers.hpp" // test-utils
 #include "threading/cthreadpool.h"
 
 
@@ -58,17 +59,46 @@ void createTree(const QString& root)
 
 }
 
-TEST_CASE("calculateStatsFor's running occupied space ends at the total", "[filestatistics]")
+TEST_CASE("calculateStatsFor's running occupied space ends at each path's total", "[filestatistics]")
 {
 	const QTemporaryDir dir;
 	REQUIRE(dir.isValid());
 	createTree(dir.path());
+	REQUIRE(QDir{ dir.path() }.mkpath(QStringLiteral("other/deeper/deepest")));
+	createFile(dir.filePath(QStringLiteral("other/deeper/deepest/d.bin")), 7);
+	REQUIRE(QDir{ dir.path() }.mkpath(QStringLiteral("empty")));
+
+	std::vector<QString> paths;
+	for (const char* const name : { "sub", "a.bin", "missing", "other", "empty" })
+		paths.push_back(dir.filePath(name));
 
 	CThreadPool pool{ 2, "Statistics test pool" };
-	std::atomic<uint64_t> occupiedSpaceSoFar{ 0 };
-	const FileStatistics stats = calculateStatsFor({ dir.path() }, pool, 0, false, {}, &occupiedSpaceSoFar);
-	CHECK(stats.occupiedSpace == 410);
-	CHECK(occupiedSpaceSoFar == stats.occupiedSpace);
+	std::vector<std::atomic<uint64_t>> occupiedSpaceByPath(paths.size());
+	const FileStatistics stats = calculateStatsFor(paths, pool, 0, false, {}, occupiedSpaceByPath);
+	CHECK(stats.occupiedSpace == 417);
+	CHECK(std::vector<uint64_t>(occupiedSpaceByPath.begin(), occupiedSpaceByPath.end()) == std::vector<uint64_t>{ 310, 100, 0, 7, 0 });
+}
+
+TEST_CASE("calculateStatsFor counts a folder for the first of the paths that link to it", "[filestatistics]")
+{
+	const QTemporaryDir dir;
+	REQUIRE(dir.isValid());
+	if (filesystemHasNoLinks(dir.path()))
+	{
+		WARN("This filesystem has no links: test skipped");
+		return;
+	}
+	createTree(dir.path());
+
+	const std::vector<QString> paths{ dir.filePath(QStringLiteral("link 1")), dir.filePath(QStringLiteral("link 2")) };
+	for (const QString& link : paths)
+		REQUIRE(createDirectoryLink(dir.filePath(QStringLiteral("sub")), link));
+
+	CThreadPool pool{ 2, "Statistics test pool" };
+	std::vector<std::atomic<uint64_t>> occupiedSpaceByPath(paths.size());
+	CHECK(calculateStatsFor(paths, pool, 0, false, {}, occupiedSpaceByPath).occupiedSpace == 310);
+	CHECK(occupiedSpaceByPath[0] == 310);
+	CHECK(occupiedSpaceByPath[1] == 0);
 }
 
 TEST_CASE("calculateStatsFor reports up to the requested number of largest files", "[filestatistics]")

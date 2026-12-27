@@ -4,6 +4,7 @@
 
 
 // Submodule includes
+#include "assert/advanced_assert.h"
 #include "directoryscan/thinioqstring.h"
 #include "threading/cthreadpool.h"
 #include "timing/ctimeelapsed.h"
@@ -18,6 +19,7 @@ RESTORE_COMPILER_WARNINGS
 #include <exception>
 #include <functional>
 #include <mutex>
+#include <utility>
 
 namespace {
 
@@ -53,39 +55,50 @@ struct EntryIdentityHash
 	}
 };
 
-// Parallel breadth-first traversal: threads pull directories from a shared queue and push discovered
+struct QueuedFolder
+{
+	QString path;
+	size_t rootIndex = 0; // The root path it was found under
+};
+
+// Parallel traversal: threads pull directories from a shared queue and push discovered
 // subdirectories back onto it, so the fan-out isn't limited to the root's immediate children. Each thread
 // accumulates into its own FileStatistics with no locking on the hot path - the caller merges the per-thread
 // results once every thread has finished (see calculateStatsFor).
 std::vector<FileStatistics> scanParallel(const std::vector<QString>& rootPaths, CThreadPool& pool, const size_t largestFilesCount, const std::atomic_bool& abort,
-	const std::function<void(const QString& folder)>& onScanningFolder, std::atomic<uint64_t>* occupiedSpaceSoFar)
+	const std::function<void(const QString& folder)>& onScanningFolder, const std::span<std::atomic<uint64_t>> occupiedSpaceByRootPath)
 {
-	std::vector<QString> dirsToScan;
+	assert_r(occupiedSpaceByRootPath.empty() || occupiedSpaceByRootPath.size() == rootPaths.size());
+
+	std::vector<QueuedFolder> dirsToScan;
 	FileStatistics rootStats; // stats for the root entries themselves (passed directly in rootPaths, not discovered by scanning)
 
 	// Identities (see resolvedObjectId) of directory link targets already queued for scanning: each target is counted
 	// once, and link cycles can't keep the queue alive forever. Guarded by queueMutex once the worker threads are running.
 	ankerl::unordered_dense::set<thin_io::entry_identity, EntryIdentityHash> queuedLinkTargets;
 
-	for (const QString& path : rootPaths)
+	for (size_t rootIndex = 0; rootIndex < rootPaths.size(); ++rootIndex)
 	{
 		if (abort)
 			break;
 
+		const QString& path = rootPaths[rootIndex];
 		const CFileSystemObject rootItem(path);
 		if (rootItem.isDir())
 		{
 			++rootStats.folders; // The root itself counts
 			if (!rootItem.isLink())
-				dirsToScan.push_back(rootItem.fullAbsolutePath());
+				dirsToScan.push_back({ rootItem.fullAbsolutePath(), rootIndex });
 			else if (const auto targetId = resolvedObjectId(path); targetId && queuedLinkTargets.insert(*targetId).second)
-				dirsToScan.push_back(rootItem.fullAbsolutePath());
+				dirsToScan.push_back({ rootItem.fullAbsolutePath(), rootIndex });
 		}
 		else if (rootItem.isFile())
+		{
 			mergeFileIntoStats(rootStats, rootItem, largestFilesCount);
+			if (!occupiedSpaceByRootPath.empty())
+				occupiedSpaceByRootPath[rootIndex].fetch_add(rootItem.size(), std::memory_order_relaxed);
+		}
 	}
-	if (occupiedSpaceSoFar)
-		occupiedSpaceSoFar->fetch_add(rootStats.occupiedSpace, std::memory_order_relaxed);
 
 	std::mutex queueMutex;
 	std::condition_variable queueCondition; // This is just for threads to sleep/wake up when there is not enough work for all threads and when new work appears. Could be busy wait instead.
@@ -101,7 +114,7 @@ std::vector<FileStatistics> scanParallel(const std::vector<QString>& rootPaths, 
 		stats.largestFiles.reserve(largestFilesCount);
 		for (;;)
 		{
-			QString dir;
+			QueuedFolder folder;
 			{
 				std::unique_lock locker(queueMutex);
 				queueCondition.wait(locker, [&] { return abort || failure || outstandingItems == 0 || !dirsToScan.empty(); });
@@ -109,10 +122,11 @@ std::vector<FileStatistics> scanParallel(const std::vector<QString>& rootPaths, 
 				if (abort || failure || outstandingItems == 0)
 					return;
 
-				dir = std::move(dirsToScan.back());
+				folder = std::move(dirsToScan.back());
 				dirsToScan.pop_back();
 			}
 
+			const QString& dir = folder.path;
 			if (onScanningFolder)
 				onScanningFolder(dir);
 
@@ -141,15 +155,15 @@ std::vector<FileStatistics> scanParallel(const std::vector<QString>& rootPaths, 
 					}
 				}
 			}
-			if (occupiedSpaceSoFar)
-				occupiedSpaceSoFar->fetch_add(stats.occupiedSpace - occupiedSpaceBeforeDir, std::memory_order_relaxed);
+			if (!occupiedSpaceByRootPath.empty())
+				occupiedSpaceByRootPath[folder.rootIndex].fetch_add(stats.occupiedSpace - occupiedSpaceBeforeDir, std::memory_order_relaxed);
 
 			{
 				std::lock_guard locker(queueMutex);
 				outstandingItems += newDirs.size();
 				--outstandingItems; // this directory is now fully processed
 				for (auto& newDir : newDirs)
-					dirsToScan.push_back(std::move(newDir));
+					dirsToScan.push_back({ std::move(newDir), folder.rootIndex });
 			}
 			queueCondition.notify_all();
 		}
@@ -180,9 +194,9 @@ std::vector<FileStatistics> scanParallel(const std::vector<QString>& rootPaths, 
 }
 
 FileStatistics calculateStatsFor(const std::vector<QString>& paths, CThreadPool& pool, const size_t largestFilesCount, const std::atomic_bool& abort,
-	const std::function<void(const QString& folder)>& onScanningFolder, std::atomic<uint64_t>* occupiedSpaceSoFar)
+	const std::function<void(const QString& folder)>& onScanningFolder, const std::span<std::atomic<uint64_t>> occupiedSpaceByPath)
 {
-	const auto partials = scanParallel(paths, pool, largestFilesCount, abort, onScanningFolder, occupiedSpaceSoFar);
+	const auto partials = scanParallel(paths, pool, largestFilesCount, abort, onScanningFolder, occupiedSpaceByPath);
 
 	// Final aggregation happens here, on the calling thread, only after every scanning thread above has finished.
 	FileStatistics merged;

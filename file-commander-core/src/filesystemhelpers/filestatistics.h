@@ -11,6 +11,7 @@
 #include <functional>
 #include <mutex>
 #include <optional>
+#include <span>
 #include <stdint.h>
 #include <vector>
 
@@ -37,10 +38,13 @@ constexpr uint32_t StatisticsThreadPoolWorkers = 4;
 // May be called from one of pool's tasks: the calling thread can complete the scan alone.
 // largestFiles holds up to largestFilesCount of the files found, the paths included, largest first.
 // onScanningFolder is called with each folder as its scan starts, from the scanning threads concurrently.
-// occupiedSpaceSoFar, if set, grows by each folder's files once that folder is listed, for a UI to show while the scan runs.
+// occupiedSpaceByPath: empty, or a zeroed counter for each of paths, in the same order. Each grows by the files of every folder under its path
+// once that folder is listed, for a UI to show while the scan runs, and ends at the path's total unless the scan is aborted or throws.
+//   A folder that several links point to counts for one path only: the first to reach it, which can vary between scans.
+//   A folder under one path that a link under another path points to counts for both.
 // A throw on any scanning thread ends the scan and is rethrown on the calling thread.
 [[nodiscard]] FileStatistics calculateStatsFor(const std::vector<QString>& paths, CThreadPool& pool, size_t largestFilesCount, const std::atomic_bool& abort = false,
-	const std::function<void(const QString& folder)>& onScanningFolder = {}, std::atomic<uint64_t>* occupiedSpaceSoFar = nullptr);
+	const std::function<void(const QString& folder)>& onScanningFolder = {}, std::span<std::atomic<uint64_t>> occupiedSpaceByPath = {});
 
 // calculateStatsFor on a CBackgroundTask, which the constructor starts, for a UI that polls it
 class CFileStatisticsScan
