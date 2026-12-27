@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798381287362,
+  "lastUpdate": 1798390283996,
   "repoUrl": "https://github.com/VioletGiraffe/file-commander",
   "entries": {
     "File Commander metrics": [
@@ -47229,6 +47229,105 @@ window.BENCHMARK_DATA = {
           {
             "name": "Section .pdata",
             "value": 81.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rsrc",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .data",
+            "value": 53,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .reloc",
+            "value": 18,
+            "unit": "KB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "committer": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "distinct": true,
+          "id": "c58396d7b842cd1c3e9a259615b51a9bc0ff15a2",
+          "message": "Folder viewer: thumbnails come from the app's CThumbnailProvider and share its cache with the file lists, through the new CPluginProxy::requestThumbnail(); plugin interface version is now 7",
+          "timestamp": "2026-12-27T18:32:07+02:00",
+          "tree_id": "6f13abf0e2caa88ddff4418b5df06145ebc23aa8",
+          "url": "https://github.com/VioletGiraffe/file-commander/commit/c58396d7b842cd1c3e9a259615b51a9bc0ff15a2"
+        },
+        "date": 1798390279802,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Lines of code (app)",
+            "value": 33801,
+            "unit": "LOC"
+          },
+          {
+            "name": "Lines of code (libs)",
+            "value": 50946,
+            "unit": "LOC"
+          },
+          {
+            "name": "FileCommander.exe size",
+            "value": 3827,
+            "unit": "KB"
+          },
+          {
+            "name": "fcterm.exe size",
+            "value": 1397.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_csvviewer.dll size",
+            "value": 362,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_folderviewer.dll size",
+            "value": 292.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_imageviewer.dll size",
+            "value": 4581.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_systempreview.dll size",
+            "value": 4443.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_textviewer.dll size",
+            "value": 2008.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rdata",
+            "value": 1831.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .text",
+            "value": 1767.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .pdata",
+            "value": 82,
             "unit": "KB"
           },
           {
