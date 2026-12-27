@@ -237,7 +237,8 @@ bool CThumbnailGrid::event(QEvent* event)
 	{
 		if (const QRect rect = tileRect(i, width()); rect.contains(helpEvent->pos()))
 		{
-			QToolTip::showText(helpEvent->globalPos(), QDir::toNativeSeparators(_tiles[i].file.path.mid(_source.folder.size())), this, rect);
+			const QString path = QDir::toNativeSeparators(_tiles[i].file.path.mid(_source.folder.size()));
+			QToolTip::showText(helpEvent->globalPos(), QString{ "<qt>" + path.toHtmlEscaped() + "</qt>" }, this, rect);
 			return true;
 		}
 	}

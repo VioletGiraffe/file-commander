@@ -47,7 +47,8 @@ window (F3) or in a file panel (quick view). The widget never learns which, so:
   below that menu's items: `appendViewerMenus()`.
 - Dialogs are parented to the widget, and window decoration goes on it too: the F3 frame follows `windowIconChanged`.
 - `closeFile()` precedes deleting, moving or renaming the viewed file or a folder holding it; a viewer that keeps its
-  file open releases it there, keeping the content displayed if it can.
+  file open releases it there, keeping the content displayed if it can. Windows refuses to rename or move a folder while
+  any folder below it is being listed, so a viewer that scans a folder waits there for its listings to end.
 
 ## Proxy and tab visibility
 

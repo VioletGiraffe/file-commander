@@ -28,16 +28,20 @@ include(../../../file-commander-core/pluginapi.pri)
 
 HEADERS += \
 	src/cfiletypebreakdown.h \
+	src/cfoldersizes.h \
 	src/cfolderviewer.h \
 	src/cfolderviewerplugin.h \
 	src/cthumbnailgrid.h \
+	src/foldersizes.h \
 	src/foldersummary.h
 
 SOURCES += \
 	src/cfiletypebreakdown.cpp \
+	src/cfoldersizes.cpp \
 	src/cfolderviewer.cpp \
 	src/cfolderviewerplugin.cpp \
 	src/cthumbnailgrid.cpp \
+	src/foldersizes.cpp \
 	src/foldersummary.cpp
 
 mac*|linux*|freebsd{

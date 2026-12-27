@@ -81,6 +81,18 @@ private:
 	CategoryByExtension _categoryByOtherExtension;
 };
 
+void addToLargestFiles(std::vector<SizedItem>& largestFiles, const CFileSystemObject& file)
+{
+	if (largestFiles.size() == MaxSizedItems)
+	{
+		if (file.size() <= largestFiles.back().size)
+			return;
+		largestFiles.pop_back();
+	}
+	const auto it = std::ranges::upper_bound(largestFiles, file.size(), std::greater{}, &SizedItem::size);
+	largestFiles.insert(it, { .name = file.fullName().toString(), .size = file.size() });
+}
+
 [[nodiscard]] bool isOnlineOnly(const thin_io::directory_entry& entry)
 {
 	const thin_io::entry_status& status = entry.link_target ? *entry.link_target : entry;
@@ -113,6 +125,7 @@ FolderSummary summarizeFolder(const QString& folder, const std::vector<thin_io::
 	FolderSummary summary;
 	ThumbnailGridSource& gridSource = summary.thumbnailGridSource;
 	gridSource.folder = folder;
+	summary.sizesSource.folder = folder;
 	CFileCategorizer categorizer;
 
 	for (const thin_io::directory_entry& entry : entries)
@@ -130,6 +143,7 @@ FolderSummary summarizeFolder(const QString& folder, const std::vector<thin_io::
 		if (item.isDir())
 		{
 			++summary.folders;
+			summary.sizesSource.subfolders.push_back(item.fullName().toString());
 			if (!item.isHidden())
 				gridSource.subfolders.push_back({ item.fullAbsolutePath(), time });
 			continue;
@@ -141,6 +155,7 @@ FolderSummary summarizeFolder(const QString& folder, const std::vector<thin_io::
 		totals.size += item.size();
 		++summary.files;
 		summary.filesSize += item.size();
+		addToLargestFiles(summary.sizesSource.largestFiles, item);
 
 		if (item.isHidden())
 			continue;
@@ -154,6 +169,8 @@ FolderSummary summarizeFolder(const QString& folder, const std::vector<thin_io::
 			gridSource.audio.push_back({ item.fullAbsolutePath(), time });
 	}
 
+	summary.sizesSource.files = summary.files;
+	summary.sizesSource.filesSize = summary.filesSize;
 	return summary;
 }
 

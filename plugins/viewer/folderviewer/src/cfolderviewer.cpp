@@ -1,6 +1,7 @@
 #include "cfolderviewer.h"
 
 #include "cfiletypebreakdown.h"
+#include "cfoldersizes.h"
 #include "cthumbnailgrid.h"
 #include "foldersummary.h"
 
@@ -10,27 +11,49 @@
 
 // Submodule includes
 #include "directoryscan/thinioqstring.h"
+#include "qt_paths.hpp" // thin_io
 #include "qtcore_helpers/displayformatting.hpp"
+#include "system/storagespeed.hpp"
 #include "widgets/ccollapsiblesection.h"
 #include "widgets/clabelelided.h"
 
 
 DISABLE_COMPILER_WARNINGS
+#include <QDir>
 #include <QScrollArea>
 #include <QSettings>
+#include <QStorageInfo>
 #include <QStringList>
 #include <QVBoxLayout>
 RESTORE_COMPILER_WARNINGS
 
 #include <chrono>
 #include <expected>
+#include <filesystem>
+#include <system_error>
 #include <utility>
 
 #define KEY_THUMBNAILS_EXPANDED QStringLiteral("Plugins/folderviewer/ThumbnailsExpanded")
+#define KEY_SIZES_EXPANDED QStringLiteral("Plugins/folderviewer/SizesExpanded")
 
 static constexpr std::chrono::milliseconds SlowListingDelay{ 200 };
 
-CFolderViewer::CFolderViewer(CPluginProxy& proxy) :
+// Only on an internal SSD or a RAM disk, and not for a whole volume. A recursive scan is slow on a hard disk, an external or a network
+// drive, and disturbs other work there. Storage of an unknown kind, such as Btrfs, counts as slow too.
+// Accesses the disk.
+[[nodiscard]] static bool sizesMayBeScannedUnasked(const QString& folder)
+{
+	// The folder can be a link to another volume. Not QDir::canonicalPath(): it does not resolve junctions.
+	std::error_code error;
+	const std::filesystem::path resolvedFolder = std::filesystem::canonical(thin_io::native_path(folder).data(), error);
+	if (error || storageSpeedForPath(resolvedFolder) != StorageSpeed::FastRandomAccess)
+		return false;
+
+	const QString resolvedPath = QDir::fromNativeSeparators(thin_io::to_qstring(resolvedFolder.native()));
+	return QDir::cleanPath(QStorageInfo{ resolvedPath }.rootPath()) != resolvedPath;
+}
+
+CFolderViewer::CFolderViewer(CPluginProxy& proxy, CThreadPool& sizeScanPool) :
 	_proxy{ proxy },
 	_scrollArea{ new QScrollArea(this) }
 {
@@ -41,11 +64,14 @@ CFolderViewer::CFolderViewer(CPluginProxy& proxy) :
 	_typeBreakdown = new CFileTypeBreakdown(content);
 	_thumbnailGrid = new CThumbnailGrid(proxy);
 	_thumbnailGridSection = new CCollapsibleSection(_thumbnailGrid, content);
+	_folderSizes = new CFolderSizes(sizeScanPool);
+	_folderSizesSection = new CCollapsibleSection(_folderSizes, content);
 
 	auto* contentLayout = new QVBoxLayout(content);
 	contentLayout->addWidget(_summaryLabel);
 	contentLayout->addWidget(_typeBreakdown);
 	contentLayout->addWidget(_thumbnailGridSection);
+	contentLayout->addWidget(_folderSizesSection);
 	contentLayout->addStretch();
 
 	_scrollArea->setWidget(content);
@@ -65,6 +91,14 @@ CFolderViewer::CFolderViewer(CPluginProxy& proxy) :
 		_thumbnailGrid->setActive(expanded);
 	});
 
+	_folderSizesSection->setExpanded(QSettings{}.value(KEY_SIZES_EXPANDED, true).toBool());
+	_folderSizes->setActive(_folderSizesSection->isExpanded());
+	connect(_folderSizesSection, &CCollapsibleSection::expandedChanged, this, [this](const bool expanded) {
+		QSettings{}.setValue(KEY_SIZES_EXPANDED, expanded);
+		_folderSizes->setActive(expanded);
+	});
+	connect(_folderSizes, &CFolderSizes::titleChanged, _folderSizesSection, &CCollapsibleSection::setTitle);
+
 	_slowListingTimer.setSingleShot(true);
 	_slowListingTimer.setInterval(SlowListingDelay);
 	connect(&_slowListingTimer, &QTimer::timeout, this, [this] { showMessage(tr("Listing the folder...")); });
@@ -74,6 +108,7 @@ CFolderViewer::CFolderViewer(CPluginProxy& proxy) :
 
 void CFolderViewer::closeFile()
 {
+	_folderSizes->stopAndWait(); // Before showMessage(), which drops the scan without waiting for it
 	if (_listingToken)
 	{
 		_listingToken.reset();
@@ -100,7 +135,9 @@ QString CFolderViewer::tryLoadFile(const QString& path)
 		else
 			summary = std::unexpected{ QString::fromStdString(thin_io::format_filesystem_error(entries.error())) };
 
-		proxy->execOnUiThread([this, weakToken, summary = std::move(summary)] {
+		const bool scanSizesUnasked = summary && sizesMayBeScannedUnasked(folder);
+
+		proxy->execOnUiThread([this, weakToken, scanSizesUnasked, summary = std::move(summary)] {
 			// The viewer holds the only lasting reference: a live token means that the viewer is alive and still waits for this listing
 			if (weakToken.expired())
 				return;
@@ -108,7 +145,7 @@ QString CFolderViewer::tryLoadFile(const QString& path)
 			_listingToken.reset();
 			_slowListingTimer.stop();
 			if (summary)
-				showSummary(*summary);
+				showSummary(*summary, scanSizesUnasked);
 			else
 			{
 				showMessage({});
@@ -119,7 +156,7 @@ QString CFolderViewer::tryLoadFile(const QString& path)
 	return {};
 }
 
-void CFolderViewer::showSummary(FolderSummary summary)
+void CFolderViewer::showSummary(FolderSummary summary, const bool scanSizesUnasked)
 {
 	if (summary.files == 0 && summary.folders == 0)
 	{
@@ -142,6 +179,9 @@ void CFolderViewer::showSummary(FolderSummary summary)
 	_thumbnailGridSection->setTitle(images + videos > 0 ? tr("Thumbnails (images: %1, videos: %2)").arg(images).arg(videos) : tr("Thumbnails"));
 	_thumbnailGridSection->setVisible(!summary.thumbnailGridSource.empty());
 	_thumbnailGrid->setSource(std::move(summary.thumbnailGridSource));
+
+	_folderSizesSection->show();
+	_folderSizes->setSource(std::move(summary.sizesSource), scanSizesUnasked);
 }
 
 void CFolderViewer::showMessage(const QString& text)
@@ -150,4 +190,6 @@ void CFolderViewer::showMessage(const QString& text)
 	_typeBreakdown->hide();
 	_thumbnailGridSection->hide();
 	_thumbnailGrid->stop();
+	_folderSizesSection->hide();
+	_folderSizes->setSource({}, false);
 }

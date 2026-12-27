@@ -43,6 +43,28 @@ struct ThumbnailGridSource
 	[[nodiscard]] bool operator==(const ThumbnailGridSource&) const = default;
 };
 
+struct SizedItem
+{
+	QString name;
+	uint64_t size = 0;
+	bool isFolder = false;
+
+	[[nodiscard]] bool operator==(const SizedItem&) const = default;
+};
+
+// How many of a folder's largest items are shown
+inline constexpr size_t MaxSizedItems = 20;
+
+// What a folder's list of its largest items is made of; the subfolders' sizes are not known yet. Hidden items included.
+struct FolderSizesSource
+{
+	QString folder; // Ends with a separator
+	std::vector<SizedItem> largestFiles; // At most MaxSizedItems, largest first
+	uint64_t files = 0;
+	uint64_t filesSize = 0;
+	std::vector<QString> subfolders; // Names
+};
+
 // The folder's direct contents
 struct FolderSummary
 {
@@ -68,6 +90,7 @@ struct FolderSummary
 	std::optional<DatedItem> oldest;
 	std::optional<DatedItem> newest;
 	ThumbnailGridSource thumbnailGridSource;
+	FolderSizesSource sizesSource;
 };
 
 // folder ends with a separator

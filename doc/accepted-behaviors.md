@@ -113,6 +113,9 @@ invalidates the reason given.
   other listings only when 4 of them run at once.
 - A folder size calculation runs to completion after its panel leaves the folder: it runs in the statistics pool, so
   it cannot delay a listing.
+- A folder size, in the Statistics command, a panel or the folder viewer, counts a folder twice when the scanned tree also
+  holds a link to it. The scan remembers only the folders that links point to: remembering every folder would need each
+  one's identity, and slow every scan.
 - A size calculation that finishes after a newer one for the same folder, or after the panel left the folder and came
   back, publishes its older size: a calculated size is a snapshot anyway, and recalculating corrects it.
 
@@ -142,6 +145,10 @@ invalidates the reason given.
   file without delete sharing for a few ms while reading it, too short a window to hit in testing.
 - The folder viewer keeps making its thumbnails while files inside the viewed folder are deleted, moved or renamed, so an
   operation can find one of these files open. Unmeasured. An operation on the viewed folder itself stops the thumbnails.
+- While the folder viewer measures folder sizes, Windows can refuse to rename or move a folder inside the viewed one. An
+  operation on the viewed folder itself waits for the listings in progress first: on a hung network share, as long as the share does.
+- The folder viewer's folder sizes include the drives mounted or linked inside the viewed folder, as the Statistics command
+  does, also when the scan starts on its own. An unreachable share there holds up the scan, and the app's exit.
 
 ## Linux thumbnails
 

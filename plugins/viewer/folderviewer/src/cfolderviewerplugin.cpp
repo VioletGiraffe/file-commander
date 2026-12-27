@@ -8,6 +8,9 @@ DISABLE_COMPILER_WARNINGS
 #include <QMimeType>
 RESTORE_COMPILER_WARNINGS
 
+// Of folder size scans. Measured on 2 physical cores: 252 ms with 2 threads and 208 ms with 5, for a folder of 102k files.
+static constexpr uint32_t SizeScanThreads = 2;
+
 bool CFolderViewerPlugin::canViewFile(const QString& fileName, const QMimeType& /*type*/) const
 {
 	return QFileInfo(fileName).isDir();
@@ -15,7 +18,10 @@ bool CFolderViewerPlugin::canViewFile(const QString& fileName, const QMimeType& 
 
 std::unique_ptr<CFileViewer> CFolderViewerPlugin::createViewer()
 {
-	return std::make_unique<CFolderViewer>(*_proxy);
+	if (!_sizeScanPool)
+		_sizeScanPool.emplace(SizeScanThreads, "Folder size scan pool");
+
+	return std::make_unique<CFolderViewer>(*_proxy, *_sizeScanPool);
 }
 
 QString CFolderViewerPlugin::name() const

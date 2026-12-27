@@ -37,8 +37,11 @@ mac*|linux*|freebsd{
 
 SOURCES += \
 	main.cpp \
+	foldersizes_test.cpp \
 	foldersummary_test.cpp \
+	../src/foldersizes.cpp \
 	../src/foldersummary.cpp
 
 HEADERS += \
+	../src/foldersizes.h \
 	../src/foldersummary.h

@@ -18,6 +18,7 @@ through execution queues, queued Qt invocations, listener callbacks, or typed op
 | `CFileSearchEngine` | interruptible thread plus bounded pool | Traversal and content matching |
 | volume enumerator and snapshot poller | periodic threads | Device polling; directory polling where notifications may miss changes |
 | `CIconProvider` | one COM apartment thread plus UI execution queue | Shell icon retrieval for the file list |
+| the folder viewer plugin | own pool of 2 workers, created with its first viewer | `calculateStatsFor`: folder size scans of all its viewers, and nothing else |
 | `CThumbnailProvider` | own pool of 1-4 workers plus UI execution queue | The OS's thumbnails for file lists that show them |
 | `CFileSystemWatcher` | `thin_io::directory_watcher`, read on the UI tick; a tree watch is armed and read on the listing pool | Directory change notification; thin_io's own threads are in its README |
 | `CFileComparator` | `CBackgroundTask` per comparison | One two-file content comparison; the UI polls it from a modal progress dialog |
@@ -38,6 +39,9 @@ enumerator drains its own notification queue on its own timer. Which listener ea
 
 The folder viewer lists folders and makes thumbnails on the application pool: at most 2-4 thumbnails at a time per viewer,
 by physical core count, which leaves workers to the pool's other users.
+Its folder sizes are scanned on a pool of the plugin's own, because a scan holds its pool's workers until it ends. The UI polls
+the scan's counters: the proxy is destroyed before the plugin, so a scan must not report through it. A cancelled scan ends
+after the folders being listed. The plugin's destruction and the viewer's `closeFile()` wait for that, on the UI thread.
 
 Both search front ends take their results from a `CFileSearchResultsBuffer` on the UI thread, on a timer: the search
 threads only lock it to add theirs. Each front end aborts and joins its search before the buffer dies.

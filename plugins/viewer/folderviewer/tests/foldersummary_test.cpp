@@ -116,6 +116,26 @@ TEST_CASE("Summary: files are counted and sized by category", "[summary]")
 	check(FileCategory::Other, 2, 13);
 }
 
+TEST_CASE("Summary: the sizes list gets the largest files and every subfolder", "[summary]")
+{
+	const QTemporaryDir dir;
+	REQUIRE(dir.isValid());
+	const QString folder = dir.path() + '/';
+	// Created smallest first, so every one of them enters the largest files
+	for (int size = 1; size <= static_cast<int>(MaxSizedItems) + 5; ++size)
+		createFile(folder + QString::number(1000 + size), size);
+	REQUIRE(QDir{ folder }.mkpath("sub/deeper"));
+
+	const FolderSizesSource source = summaryOf(folder).sizesSource;
+	CHECK(source.folder == folder);
+	CHECK(source.files == MaxSizedItems + 5);
+	CHECK(source.filesSize == (MaxSizedItems + 5) * (MaxSizedItems + 6) / 2);
+	CHECK(source.subfolders == std::vector<QString>{ "sub" });
+	REQUIRE(source.largestFiles.size() == MaxSizedItems);
+	CHECK(source.largestFiles.front() == SizedItem{ .name = "1025", .size = 25 });
+	CHECK(source.largestFiles.back() == SizedItem{ .name = "1006", .size = 6 });
+}
+
 TEST_CASE("Summary: the oldest and the newest item", "[summary]")
 {
 	const TestFolder folder;

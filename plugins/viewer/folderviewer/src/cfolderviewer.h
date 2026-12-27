@@ -11,8 +11,10 @@ RESTORE_COMPILER_WARNINGS
 
 class CCollapsibleSection;
 class CFileTypeBreakdown;
+class CFolderSizes;
 class CLabelElided;
 class CPluginProxy;
+class CThreadPool;
 class CThumbnailGrid;
 struct FolderSummary;
 
@@ -22,7 +24,8 @@ class QScrollArea;
 class CFolderViewer final : public CFileViewer
 {
 public:
-	explicit CFolderViewer(CPluginProxy& proxy);
+	// sizeScanPool: see CFolderSizes
+	CFolderViewer(CPluginProxy& proxy, CThreadPool& sizeScanPool);
 
 	void closeFile() override;
 
@@ -33,7 +36,8 @@ private:
 	// Its identity stands for the listing being waited for
 	struct ListingToken {};
 
-	void showSummary(FolderSummary summary);
+	// scanSizesUnasked: see CFolderSizes::setSource()
+	void showSummary(FolderSummary summary, bool scanSizesUnasked);
 	// Hides everything but the text
 	void showMessage(const QString& text);
 
@@ -44,6 +48,8 @@ private:
 	CFileTypeBreakdown* _typeBreakdown = nullptr;
 	CThumbnailGrid* _thumbnailGrid = nullptr;
 	CCollapsibleSection* _thumbnailGridSection = nullptr;
+	CFolderSizes* _folderSizes = nullptr;
+	CCollapsibleSection* _folderSizesSection = nullptr;
 	// The pool's task holds it weakly
 	std::shared_ptr<ListingToken> _listingToken;
 	QTimer _slowListingTimer; // Until it fires, the previous folder stays on display: clearing it for every quick listing would flicker
