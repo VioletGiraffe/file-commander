@@ -18,18 +18,15 @@ INCLUDEPATH += \
 	../../../qtutils \
 	../../../cpputils \
 	../../../cpp-template-utils \
-	../../../image-processing \
 	../../../image-metadata/src \
-	$$PWD/src/ \
-	$$PWD/..
+	$$PWD/src/
 
 DEFINES += PLUGIN_MODULE
 
-LIBS += -L$${DESTDIR} -limage-processing -limage-metadata -lqtutils -lcpputils
+LIBS += -L$${DESTDIR} -limage-metadata -lqtutils -lcpputils
 include(../../../file-commander-core/pluginapi.pri)
 
 HEADERS += \
-	../viewerimagescaler.h \
 	src/cimageinfodialog.h \
 	src/cimageviewerplugin.h \
 	src/cimageviewer.h
@@ -39,5 +36,5 @@ SOURCES += \
 	src/cimageviewer.cpp
 
 mac*|linux*|freebsd{
-	PRE_TARGETDEPS += $${DESTDIR}/libimage-processing.a $${DESTDIR}/libimage-metadata.a $${DESTDIR}/libcpputils.a $${DESTDIR}/libqtutils.a
+	PRE_TARGETDEPS += $${DESTDIR}/libimage-metadata.a $${DESTDIR}/libcpputils.a $${DESTDIR}/libqtutils.a
 }

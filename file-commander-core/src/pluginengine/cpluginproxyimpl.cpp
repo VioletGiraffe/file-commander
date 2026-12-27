@@ -4,6 +4,11 @@
 #include "ccontroller.h"
 
 
+// Submodule includes
+#include "assert/advanced_assert.h"
+#include "resize/qimage_resize.h"
+
+
 #include <utility>
 
 // The proxy is the boundary between the plugin and core panel vocabularies, so the translation lives here.
@@ -32,6 +37,22 @@ namespace {
 	default:
 		return PluginUnknownPanel;
 	}
+}
+
+[[nodiscard]] ImageProcessing::ResizeKernel resizeKernel(ScaleFilter filter)
+{
+	using ImageProcessing::ResizeKernel;
+	switch (filter)
+	{
+	case ScaleFilter::Auto: return ResizeKernel::Auto;
+	case ScaleFilter::NearestNeighbor: return ResizeKernel::NearestNeighbor;
+	case ScaleFilter::Area: return ResizeKernel::Area;
+	case ScaleFilter::Bicubic: return ResizeKernel::CatmullRom;
+	case ScaleFilter::Lanczos3: return ResizeKernel::Lanczos3;
+	}
+
+	assert_unconditional_r("Unknown ScaleFilter");
+	return ResizeKernel::Auto;
 }
 }
 
@@ -125,6 +146,12 @@ QString CPluginProxyImpl::currentItemPath() const
 void CPluginProxyImpl::requestThumbnail(const CFileSystemObject& file, const int pixelSize, std::function<void(const QIcon& thumbnail)> onReady)
 {
 	_thumbnailProvider.requestThumbnail(file, pixelSize, std::move(onReady));
+}
+
+void CPluginProxyImpl::scaleImage(QImage& dest, const QImage& source, const QRect& srcRect, const ScaleFilter filter)
+{
+	const auto runOnPool = [this](size_t count, const std::function<void(size_t)>& fn) { parallelFor(count, fn); };
+	ImageProcessing::resizeWithQtFallback(dest, source, srcRect, runOnPool, resizeKernel(filter));
 }
 
 void CPluginProxyImpl::execOnUiThread(const std::function<void()>& code)

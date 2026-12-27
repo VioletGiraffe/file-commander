@@ -18,19 +18,16 @@ INCLUDEPATH += \
 	../../../qtutils \
 	../../../cpputils \
 	../../../cpp-template-utils \
-	../../../image-processing \
-	$$PWD/src/ \
-	$$PWD/..
+	$$PWD/src/
 
 DEFINES += PLUGIN_MODULE
 
-LIBS += -L$${DESTDIR} -limage-processing -lqtutils -lcpputils
+LIBS += -L$${DESTDIR} -lqtutils -lcpputils
 win*: LIBS += -lole32 -lshlwapi -luser32
 include(../../../cpputils/dependencies.pri)
 include(../../../file-commander-core/pluginapi.pri)
 
 HEADERS += \
-	../viewerimagescaler.h \
 	src/csystempreviewer.h \
 	src/csystempreviewplugin.h \
 	src/csystempreviewviewer.h
@@ -48,5 +45,5 @@ mac*{
 }
 
 mac*|linux*|freebsd{
-	PRE_TARGETDEPS += $${DESTDIR}/libimage-processing.a $${DESTDIR}/libcpputils.a $${DESTDIR}/libqtutils.a
+	PRE_TARGETDEPS += $${DESTDIR}/libcpputils.a $${DESTDIR}/libqtutils.a
 }

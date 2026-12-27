@@ -4,6 +4,10 @@
 #include "detail/file_list_hashmap.h"
 
 
+// Submodule includes
+#include "utils/imagescaling.h"
+
+
 DISABLE_COMPILER_WARNINGS
 #include <QIcon>
 RESTORE_COMPILER_WARNINGS
@@ -67,6 +71,10 @@ public:
 	// A request can't be withdrawn: onReady must check whether its owner still exists and wants it.
 	// pixelSize: the side in device pixels of the square the thumbnail is for. Only requests of the same size share a cached thumbnail.
 	virtual void requestThumbnail(const CFileSystemObject& file, int pixelSize, std::function<void(const QIcon& thumbnail)> onReady) = 0;
+
+// Image scaling
+	// Runs the application's image resizer on the shared pool, with the contract of ImageScaleFunction. Can be called from any thread.
+	virtual void scaleImage(QImage& dest, const QImage& source, const QRect& srcRect, ScaleFilter filter) = 0;
 
 // Threading
 	virtual void execOnUiThread(const std::function<void()>& code) = 0;

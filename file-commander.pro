@@ -11,7 +11,7 @@ fileoperationsui.subdir = file-operations/libraries/fileoperationsui
 
 # Everything linking core also links fileoperations and thin_io: core calls into both.
 imageviewerplugin.subdir = plugins/viewer/imageviewer
-imageviewerplugin.depends = pluginapi file_commander_core fileoperations image-processing image-metadata qtutils thin_io cpputils
+imageviewerplugin.depends = pluginapi file_commander_core fileoperations image-metadata qtutils thin_io cpputils
 
 ksyntaxhighlighting.subdir = code-editor/ksyntaxhighlighting
 code_editor.subdir = code-editor
@@ -43,6 +43,6 @@ qt_app.depends = pluginapi file_commander_core fileoperations fileoperationsui q
 win*|mac*{
 	SUBDIRS += systempreviewplugin
 	systempreviewplugin.subdir = plugins/viewer/systempreview
-	systempreviewplugin.depends = pluginapi file_commander_core fileoperations image-processing qtutils thin_io cpputils
+	systempreviewplugin.depends = pluginapi file_commander_core fileoperations qtutils thin_io cpputils
 	qt_app.depends += systempreviewplugin
 }

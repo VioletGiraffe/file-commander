@@ -57,7 +57,7 @@ See [testing.md](testing.md): suite layout, kinds of tests, coverage by componen
 | **file-operations** | Copy, move and permanent-delete engine, directory scanning, folder comparison and shell operations (`fileoperations` library), plus their progress and decision dialogs (`fileoperationsui`). Core and everything linking it link `fileoperations`. |
 | **text-encoding-detector** | Detects text encoding of bytes -> QString. Backs the text-viewer plugin. |
 | **code-editor** | `CodeEditorWidget`: a plain-text editor with line numbers and syntax highlighting, built on a vendored copy of KDE's syntax-highlighting library, and `TextFileEditor`, a complete editor of one file around it. The app's built-in editor and the text-viewer plugin's source view. |
-| **image-processing** | Image processing library used by the image-viewer plugin. Qt-free itself; Qt consumers include its header-only `resize/qimage_resize.h` bridge. |
+| **image-processing** | SIMD image resizer. Linked only by the application; plugins scale images through `CPluginProxy`. Qt-free itself; Qt consumers include its header-only `resize/qimage_resize.h` bridge. |
 | **image-metadata** | JPEG header traits, EXIF and embedded metadata parsing, without an image library. The image-viewer plugin's info dialog reads JPEG traits, EXIF and the embedded ICC profile with it, and shows its metadata rows. |
 | **github-releases-autoupdater** | Update check + download for GitHub-release-distributed builds (Windows-installer focused). |
 | **terminal-ui-support** | The terminal UI's code that holds no file-manager logic, and the pseudo-terminal harness of its tests. Nests the **tvision** submodule, Turbo Vision, and builds it with `tvision-lib/tvision-lib.pro`, not with its own CMake. |

@@ -26,8 +26,8 @@ authoritative for the ABI.
 
 Each plugin links its own copy of the core and plugin API libraries, so a non-virtual call runs the caller's copy of
 the code on the other module's object. `CPluginProxy` is therefore purely virtual: a plugin reaches application state only through
-application code. The interfaces' layouts and the core types passed through them, such as `CFileSystemObject` and
-`FileListHashMap`, remain part of the ABI.
+application code. The interfaces' layouts and the types passed through them, such as `CFileSystemObject`,
+`FileListHashMap` and `ScaleFilter`, remain part of the ABI.
 
 `main()` owns the plugin engine between the main window and controller in the destruction order. The engine owns
 each plugin's instance, proxy, and library module. Teardown destroys the proxy first so its tagged background work
@@ -54,8 +54,8 @@ window (F3) or in a file panel (quick view). The widget never learns which, so:
 ## Proxy and tab visibility
 
 `CPluginProxy` exposes committed active-tab contents subscriptions, current/other-panel queries, UI-thread dispatch,
-tagged work on the shared application pool, thumbnails from the cache that the file lists use too, and menu registration.
-Plugins do not receive `CController` or `CPluginEngine` directly.
+tagged work on the shared application pool, thumbnails from the cache that the file lists use too, scaling
+with the application's image resizer, and menu registration. Plugins do not receive `CController` or `CPluginEngine` directly.
 
 The controller publishes only a side's active tab and never publishes `onPanelContentsInvalidated`; subscribers
 therefore receive a matching folder/list pair only after contents commit. Selection, current-item, and focus state

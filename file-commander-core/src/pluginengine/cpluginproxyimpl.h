@@ -35,6 +35,8 @@ public:
 
 	void requestThumbnail(const CFileSystemObject& file, int pixelSize, std::function<void(const QIcon& thumbnail)> onReady) override;
 
+	void scaleImage(QImage& dest, const QImage& source, const QRect& srcRect, ScaleFilter filter) override;
+
 	void execOnUiThread(const std::function<void()>& code) override;
 	void enqueue(std::function<void()> task) override;
 	void parallelFor(size_t count, const std::function<void(size_t)>& fn) override;

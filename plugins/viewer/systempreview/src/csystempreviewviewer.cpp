@@ -5,8 +5,6 @@
 #include "plugininterface/cpluginproxy.h"
 #include "settings.h"
 
-#include "viewerimagescaler.h"
-
 
 // Submodule includes
 #include "assert/advanced_assert.h"
@@ -26,6 +24,7 @@ RESTORE_COMPILER_WARNINGS
 #include <algorithm>
 #include <chrono>
 #include <expected>
+#include <functional>
 #include <utility>
 
 // Quick view loads a file per cursor move, and a Windows preview handler loads on the GUI thread: only the file the cursor stops on is loaded
@@ -48,7 +47,7 @@ CSystemPreviewViewer::CSystemPreviewViewer(CPluginProxy& proxy) :
 
 	_thumbnailView->hide();
 	_thumbnailView->setInfoStripCaption(tr("System thumbnail"));
-	_thumbnailView->setImageScaler(viewerImageScaler(proxy));
+	_thumbnailView->setImageScaler(std::bind_front(&CPluginProxy::scaleImage, &proxy));
 
 	_placeholder->setAlignment(Qt::AlignCenter);
 	_placeholder->setForegroundRole(QPalette::PlaceholderText);
