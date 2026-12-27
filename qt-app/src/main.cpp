@@ -5,6 +5,7 @@
 #include "ccontroller.h"
 #include "pluginengine/cpluginengine.h"
 #include "pluginengine/cthumbnailprovider.h"
+#include "pluginengine/imageresizing.h"
 #include "settings.h"
 
 
@@ -16,13 +17,16 @@
 #include "system/win_utils.hpp"
 #include "theme/cthemecontroller.h"
 #include "ui/widget-gallery/cwidgetgallery.h"
+#include "utils/imagescaling.h"
 
 
 DISABLE_COMPILER_WARNINGS
 #include <QApplication>
 #include <QDebug>
 #include <QFileInfo>
+#include <QImage>
 #include <QImageReader>
+#include <QRect>
 #include <QSettings>
 #include <QStringList>
 #include <QTimer>
@@ -208,6 +212,10 @@ int main(int argc, char *argv[])
 		if (CMainWindow* window = windowToWake.load())
 			window->drainUiQueuesSoon();
 	} };
+	// Resizes on the calling thread, without the thread pool: icons and thumbnails are small, and thumbnails are made on several threads already
+	setApplicationImageScaler([](QImage& dest, const QImage& source, const QRect& srcRect, const ScaleFilter filter) {
+		resizeImage(dest, source, srcRect, filter);
+	});
 	// The app's only one. Must outlive the plugin engine, whose proxies refer to it.
 	CThumbnailProvider thumbnailProvider;
 	CPluginEngine pluginEngine{controller, thumbnailProvider};

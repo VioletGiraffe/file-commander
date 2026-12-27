@@ -6,6 +6,7 @@
 
 // Submodule includes
 #include "assert/advanced_assert.h"
+#include "utils/imagescaling.h"
 
 
 DISABLE_COMPILER_WARNINGS
@@ -207,9 +208,9 @@ QPixmap CFileFlowView::dragPixmap(const QModelIndex& index, const qsizetype item
 	}
 
 	// A brief item is small: scaling it down would only shrink its name
-	if (_arrangement == Arrangement::Tiles && (pixmap.width() > maxSize * pixelRatio || pixmap.height() > maxSize * pixelRatio))
+	if (_arrangement == Arrangement::Tiles)
 	{
-		pixmap = pixmap.scaled(QSize{ maxSize, maxSize } * pixelRatio, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+		pixmap = QPixmap::fromImage(scaledDownToFit(pixmap.toImage(), qRound(maxSize * pixelRatio)));
 		pixmap.setDevicePixelRatio(pixelRatio);
 	}
 
