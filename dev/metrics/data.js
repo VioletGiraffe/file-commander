@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798375080234,
+  "lastUpdate": 1798381287362,
   "repoUrl": "https://github.com/VioletGiraffe/file-commander",
   "entries": {
     "File Commander metrics": [
@@ -47140,6 +47140,105 @@ window.BENCHMARK_DATA = {
           {
             "name": "Section .data",
             "value": 52.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .reloc",
+            "value": 18,
+            "unit": "KB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "committer": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "distinct": true,
+          "id": "b24c8fa89cf8bec77b16155bedb8494da91e50c0",
+          "message": "File list and folder viewer: icons and thumbnails are scaled once, from the original to the exact size in screen pixels (sharper above 100% display scaling, small icons are no longer blocky there); thumbnail cache limit raised to 512 MB",
+          "timestamp": "2026-12-27T16:01:14+02:00",
+          "tree_id": "8eb013c6dd4f9002a7c8080caa815f3f14036ddb",
+          "url": "https://github.com/VioletGiraffe/file-commander/commit/b24c8fa89cf8bec77b16155bedb8494da91e50c0"
+        },
+        "date": 1798381282432,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Lines of code (app)",
+            "value": 32887,
+            "unit": "LOC"
+          },
+          {
+            "name": "Lines of code (libs)",
+            "value": 50847,
+            "unit": "LOC"
+          },
+          {
+            "name": "FileCommander.exe size",
+            "value": 3816.5,
+            "unit": "KB"
+          },
+          {
+            "name": "fcterm.exe size",
+            "value": 1395.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_csvviewer.dll size",
+            "value": 362,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_folderviewer.dll size",
+            "value": 191.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_imageviewer.dll size",
+            "value": 4581.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_systempreview.dll size",
+            "value": 4443.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_textviewer.dll size",
+            "value": 2004,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rdata",
+            "value": 1830.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .text",
+            "value": 1758.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .pdata",
+            "value": 81.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rsrc",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .data",
+            "value": 53,
             "unit": "KB"
           },
           {
