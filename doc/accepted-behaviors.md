@@ -152,6 +152,8 @@ invalidates the reason given.
   operation on the viewed folder itself waits for the listings in progress first: on a hung network share, as long as the share does.
 - The folder viewer's folder sizes include the drives mounted or linked inside the viewed folder, as the Statistics command
   does, also when the scan starts on its own. An unreachable share there holds up the scan, and the app's exit.
+- The folder viewer calculates folder sizes only at the press of a button on every USB drive, on ZFS and on FreeBSD, SSDs included:
+  USB adapters can report a hard disk as an SSD, and the kind of disk is not detected on the other two.
 
 ## Text viewer
 

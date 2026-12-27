@@ -41,7 +41,7 @@ RESTORE_COMPILER_WARNINGS
 static constexpr std::chrono::milliseconds SlowListingDelay{ 200 };
 
 // Only on an internal SSD or a RAM disk, and not for a whole volume. A recursive scan is slow on a hard disk, an external or a network
-// drive, and disturbs other work there. Storage of an unknown kind, such as Btrfs, counts as slow too.
+// drive, and disturbs other work there. Storage of an unknown kind, such as ZFS, counts as slow too.
 // Accesses the disk.
 [[nodiscard]] static bool sizesMayBeScannedUnasked(const QString& folder)
 {
