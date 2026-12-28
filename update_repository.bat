@@ -15,11 +15,11 @@ if not "%CURRENT%"=="%DEFAULT%" (
 	exit /b 1
 )
 
-git pull --ff-only %REMOTE% %DEFAULT%
+git pull --ff-only %REMOTE% %DEFAULT% || exit /b 1
 
 :: Init the subrepos
-git submodule update --init --recursive
-git submodule foreach "git remote set-head origin --auto >/dev/null 2>&1; b=$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null); case $b in origin/*) git checkout ${b#origin/} ;; *) echo no default branch in $displaypath ;; esac"
+git submodule update --init --recursive || exit /b 1
+git submodule foreach "git remote set-head origin --auto >/dev/null 2>&1; b=$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null); case $b in origin/*) git checkout ${b#origin/} ;; *) echo no default branch in $displaypath ;; esac" || exit /b 1
 
 :: Update the subrepos. Each one's own subrepos stay at the revisions it pins.
 git submodule foreach "git pull && git submodule update --init --recursive"
