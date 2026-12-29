@@ -16,7 +16,7 @@ owners. Filesystem and panel access goes through `CController`.
 | Clipboard: files cut, copied and pasted; an image or text pasted as a new file | `src/panel/fileclipboard.{h,cpp}` |
 | Quick view | `src/panel/cpaneldisplaycontroller.{h,cpp}` |
 | Viewer windows (F3) | `src/viewerwindow/` |
-| Editor windows (F4) | `src/editorwindow/` |
+| Editor windows (F4) | `TextEditorWindow` in the code-editor submodule |
 | Blocking shell operations: native delete, clipboard paste, Eject | `file-operations/shelloperations/` |
 | Command-line output panes | `src/commandoutput/`; see [process-launching.md](process-launching.md) |
 | Programs menu editor | `src/programseditor/`; see [process-launching.md](process-launching.md) |
@@ -143,7 +143,7 @@ both kinds of frame so `releaseFilesWithin()` reaches every open viewer. See [pl
 
 ## Editor
 
-The built-in editor is app code, not a plugin: `CEditorWindow` is the frame around code-editor's `TextFileEditor`.
+The built-in editor is not a plugin: `CMainWindow` opens code-editor's `TextEditorWindow` and tracks it with the other tool windows.
 - F4 opens it unless the Edit settings choose an external program; Shift+F4 always opens it. A file has one editor window.
 - Closing the main window, which File → Exit does, first closes the editor windows and the visible file operation dialogs.
   Each asks first, about its unsaved changes or about cancelling its operation, and a refusal cancels the exit.

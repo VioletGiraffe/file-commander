@@ -40,7 +40,6 @@ SOURCES += \
 	src/iconprovider/ciconproviderimpl.cpp \
 	src/commandoutput/ccommandoutputarea.cpp \
 	src/commandoutput/ccommandoutputpane.cpp \
-	src/editorwindow/ceditorwindow.cpp \
 	src/functionkeybar/cfunctionkeybutton.cpp \
 	src/panel/cbreadcrumbbar.cpp \
 	src/panel/cdrivebar.cpp \
@@ -88,7 +87,6 @@ HEADERS += \
 	src/iconprovider/iconsize.h \
 	src/commandoutput/ccommandoutputarea.h \
 	src/commandoutput/ccommandoutputpane.h \
-	src/editorwindow/ceditorwindow.h \
 	src/functionkeybar/cfunctionkeybutton.h \
 	src/functionkeybar/functionkeyform.h \
 	src/panel/cbreadcrumbbar.h \

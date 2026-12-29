@@ -10,7 +10,6 @@
 #include "progressdialogs/waitwithprogressdialog.h"
 
 #include "commandoutput/ccommandoutputarea.h"
-#include "editorwindow/ceditorwindow.h"
 #include "functionkeybar/cfunctionkeybutton.h"
 #include "themes/theme.h"
 
@@ -62,6 +61,7 @@
 #include "qtcore_helpers/qdatetime_helpers.hpp"
 #include "qtcore_helpers/qstring_helpers.hpp"
 #include "shelloperations/cshelloperationrunner.h"
+#include "texteditorwindow.h"
 #include "textfileeditor.h"
 #include "theme/cthemecontroller.h"
 #include "updaterUI/cupdaterdialog.h"
@@ -616,7 +616,7 @@ void CMainWindow::releaseFilesWithin(const QStringList& paths)
 	{
 		if (auto* viewerWindow = dynamic_cast<CViewerWindow*>(window); viewerWindow && affected(viewerWindow->filePath()))
 			viewerWindow->viewer().closeFile();
-		else if (auto* editorWindow = dynamic_cast<CEditorWindow*>(window); editorWindow && affected(editorWindow->filePath()))
+		else if (auto* editorWindow = dynamic_cast<TextEditorWindow*>(window); editorWindow && affected(editorWindow->editor().filePath()))
 			editorWindow->editor().stopWatchingFile();
 	}
 }
@@ -659,7 +659,7 @@ void CMainWindow::closeEvent(QCloseEvent *e)
 	// Iterates copies: close() deletes a window, and with it its entry in these lists, at a time Qt does not document.
 	for (QMainWindow* window : std::vector{ _toolWindows })
 	{
-		if (auto* editorWindow = dynamic_cast<CEditorWindow*>(window); editorWindow && !editorWindow->close())
+		if (auto* editorWindow = dynamic_cast<TextEditorWindow*>(window); editorWindow && !editorWindow->close())
 		{
 			e->ignore();
 			return;
@@ -1170,21 +1170,13 @@ void CMainWindow::editFileInBuiltInEditor()
 	if (!CFileSystemObject{ path }.isFile())
 		return;
 
-	for (QMainWindow* window : _toolWindows)
-	{
-		if (auto* editorWindow = dynamic_cast<CEditorWindow*>(window); editorWindow && editorWindow->filePath() == path)
-		{
-			WidgetUtils::bringWindowToFront(editorWindow);
-			return;
+	TextEditorWindow::openFile(path, this, {
+		.settingsRootKey = KEY_EDITOR_SETTINGS_ROOT,
+		.initialize = [this](TextEditorWindow& window) {
+			trackToolWindow(&window);
+			window.setWindowIcon(window.editor().windowIcon());
 		}
-	}
-
-	auto window = std::make_unique<CEditorWindow>();
-	if (!window->open(path, this))
-		return;
-
-	trackToolWindow(window.get());
-	WidgetUtils::bringWindowToFront(window.release());
+	});
 }
 
 void CMainWindow::editFileInExternalEditor()

@@ -113,7 +113,7 @@
 // Editing
 #define KEY_EDITOR_USE_EXTERNAL QSL("Edit/UseExternalEditor") // F4 runs KEY_EDITOR_PATH instead of the built-in editor
 #define KEY_EDITOR_PATH QSL("Edit/EditorProgramPath")
-#define KEY_EDITOR_SETTINGS_ROOT QSL("Edit") // The built-in editor's TextFileEditor (code-editor) keeps its find bar and view toggles in groups under it
+#define KEY_EDITOR_SETTINGS_ROOT QSL("Edit") // The built-in editor (code-editor) keeps its find bar, view toggles and window geometry in groups under it
 
 // Other
 #define KEY_OTHER_TERMINAL_COMMAND QSL("Other/Shell/TerminalCommand") // Empty: OsShell::defaultTerminalCommand
