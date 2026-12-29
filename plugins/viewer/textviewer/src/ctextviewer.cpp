@@ -514,6 +514,10 @@ void CTextViewer::setMode(Mode mode)
 {
 	_currentMode = mode;
 
+	// The window's focus widget, not hasFocus(): the window may be inactive, e.g. right after a file dialog
+	const QWidget* const focusedWidget = window()->focusWidget();
+	const bool viewerHadFocus = focusedWidget && (focusedWidget == this || focusedWidget == liveView());
+
 	// Every content change passes through here
 	// Must precede the view resets below: see setSearchInterface()
 	_findBar->setSearchInterface(nullptr);
@@ -573,6 +577,13 @@ void CTextViewer::setMode(Mode mode)
 	view->viewport()->installEventFilter(this);
 
 	setLineWrap(_viewOptions->lineWrapAction()->isChecked());
+
+	setFocusProxy(view);
+	if (viewerHadFocus)
+	{
+		view->show(); // The layout shows a new view only later, and a hidden widget cannot take the focus
+		view->setFocus();
+	}
 }
 
 void CTextViewer::setTextAndApplyHighlighter(const QString& text)

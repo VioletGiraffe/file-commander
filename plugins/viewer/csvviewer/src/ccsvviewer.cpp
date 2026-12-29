@@ -92,6 +92,7 @@ CCsvViewer::CCsvViewer() noexcept :
 	splitter->setStretchFactor(0, 3);
 	splitter->setStretchFactor(1, 1);
 	_statusBar->setSizeGripEnabled(false);
+	setFocusProxy(_tableView);
 
 	auto* layout = new QVBoxLayout(this);
 	layout->setContentsMargins(0, 0, 0, 0);
