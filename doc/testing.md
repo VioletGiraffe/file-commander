@@ -94,7 +94,7 @@ the shell script also falls back to a `qmake` already on PATH.
 | `fso_test_high_level` | `CFileSystemObject` on the real filesystem: path semantics, name split, hidden and executable entries, links; the panel listing and its `[..]` |
 | `panel_test` | `CPanel`: navigation, history, current item, content access, selection, refresh notifications, lifetime, a flattened view's watched changes. The file list rules: sort order, display name, name filter language. `CDirectorySnapshotPoller` |
 | `controller_test` | `CController`'s tabs: saving and restoring them, tab ids, which tab is active after a move or a close. `CFavoriteLocations`: its rules, saving and loading, and the format of earlier versions |
-| `filesearchengine_test` | Search engine: name filters, content search, engine behavior |
+| `filesearchengine_test` | Search engine: name filters, content search, engine behavior. `CDuplicateFinder`: which files form a set, links, unreadable files, cancellation |
 | `batchrename_test` | `CBatchRenameSession`, the batch rename dialog's model: the preview's states, applying and undoing, the saved options |
 | `filecomparator_test` | `CFileComparator` and `CFolderComparison`, the comparisons the front ends run in the background |
 | `filesystemhelpers_test` | Path quoting, shell word splitting, device lookup for a path, the background folder statistics scan and folder availability check |

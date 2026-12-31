@@ -48,6 +48,7 @@ per-platform packaging and `extras/win/natvis` the debugger visualizers.
 | Directory change watchers | `file-commander-core/src/filesystemwatcher/` |
 | Copy, move, permanent delete | `file-operations/fileoperations/`, dialogs in `file-operations/fileoperationsui/` |
 | File and content search | `file-commander-core/src/filesearchengine/`, `qt-app/src/filessearchdialog/` |
+| Duplicate files search | `file-commander-core/src/duplicatefinder/` |
 | Main window and command routing | `qt-app/src/cmainwindow.{h,cpp,ui}` |
 | Panel UI and file-list MVC | `qt-app/src/panel/` |
 | Context menus of files, folders and volumes | `qt-app/src/panel/filecontextmenu.{h,cpp}`; Open With's lookup and launch, and the trash listing, in `file-commander-core/src/shell/` |

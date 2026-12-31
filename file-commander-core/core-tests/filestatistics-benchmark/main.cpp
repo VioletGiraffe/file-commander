@@ -13,6 +13,7 @@
 //              mirror:object-per-entry is the scan as it was before FileSystemEntryView: a CFileSystemObject for every entry.
 
 #include "cfilesystemobject.h"
+#include "filesystemhelpers/entryidentityhash.h"
 #include "filesystemhelpers/filestatistics.h"
 
 // Submodule includes
@@ -23,8 +24,6 @@
 #include "utility/power_throttling.hpp"
 
 DISABLE_COMPILER_WARNINGS
-#include <3rdparty/ankerl/unordered_dense.h>
-
 #include <QCommandLineParser>
 #include <QCoreApplication>
 #include <QDir>
@@ -151,18 +150,6 @@ static void insertIntoLargestFilesPerEntry(std::vector<CFileSystemObject>& large
 		largestFiles.pop_back();
 }
 
-struct EntryIdentityHash
-{
-	using is_avalanching = void;
-
-	[[nodiscard]] uint64_t operator()(const thin_io::entry_identity& id) const noexcept
-	{
-		return ankerl::unordered_dense::detail::wyhash::hash(&id, sizeof(id));
-	}
-};
-
-using IdentitySet = ankerl::unordered_dense::set<thin_io::entry_identity, EntryIdentityHash>;
-
 // ---------------------------------------------------------------- The mirror of scanParallel
 
 struct MirrorOptions
@@ -190,7 +177,7 @@ static const std::vector<std::pair<const char*, MirrorOptions>> MirrorVariants{
 };
 
 static void scanFolder(const QString& dir, FileStatistics& stats, const size_t largestFilesCount, std::vector<QString>& newDirs, const MirrorOptions& options,
-	std::mutex& queueMutex, IdentitySet& queuedLinkTargets)
+	std::mutex& queueMutex, EntryIdentitySet& queuedLinkTargets)
 {
 	const auto queueFolderLink = [&](const QString& path) {
 		// An unresolvable id means a broken link - not traversable
@@ -272,7 +259,7 @@ static FileStatistics mirrorScan(const QString& root, CThreadPool& pool, const s
 	FileStatistics rootStats;
 	rootStats.folders = 1;
 
-	IdentitySet queuedLinkTargets;
+	EntryIdentitySet queuedLinkTargets;
 	std::vector<QueuedFolder> dirsToScan{ { CFileSystemObject{ root }.fullAbsolutePath(), 0 } };
 
 	std::mutex queueMutex;

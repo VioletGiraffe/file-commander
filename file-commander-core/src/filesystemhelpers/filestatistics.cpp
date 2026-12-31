@@ -1,6 +1,7 @@
 #include "filestatistics.h"
 
 #include "cfilesystemobject.h"
+#include "entryidentityhash.h"
 
 
 // Submodule includes
@@ -9,10 +10,6 @@
 #include "threading/cthreadpool.h"
 #include "timing/ctimeelapsed.h"
 
-
-DISABLE_COMPILER_WARNINGS
-#include <3rdparty/ankerl/unordered_dense.h>
-RESTORE_COMPILER_WARNINGS
 
 #include <algorithm>
 #include <condition_variable>
@@ -43,18 +40,6 @@ void mergeFileIntoStats(FileStatistics& stats, const File& file, const size_t la
 	largestFiles.emplace(it, file);
 }
 
-// thin_io::entry_identity is a plain aggregate, so unordered_dense has no hash for it.
-struct EntryIdentityHash
-{
-	using is_avalanching = void;
-
-	[[nodiscard]] uint64_t operator()(const thin_io::entry_identity& id) const noexcept
-	{
-		static_assert(sizeof(id) == sizeof(id.filesystem) + sizeof(id.entry), "Padding would put indeterminate bytes into the hash");
-		return ankerl::unordered_dense::detail::wyhash::hash(&id, sizeof(id));
-	}
-};
-
 struct QueuedFolder
 {
 	QString path;
@@ -75,7 +60,7 @@ std::vector<FileStatistics> scanParallel(const std::vector<QString>& rootPaths, 
 
 	// Identities (see resolvedObjectId) of directory link targets already queued for scanning: each target is counted
 	// once, and link cycles can't keep the queue alive forever. Guarded by queueMutex once the worker threads are running.
-	ankerl::unordered_dense::set<thin_io::entry_identity, EntryIdentityHash> queuedLinkTargets;
+	EntryIdentitySet queuedLinkTargets;
 
 	for (size_t rootIndex = 0; rootIndex < rootPaths.size(); ++rootIndex)
 	{

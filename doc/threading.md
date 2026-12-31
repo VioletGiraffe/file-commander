@@ -16,6 +16,7 @@ through execution queues, queued Qt invocations, listener callbacks, or typed op
 | each `CFileOperationJob` | interruptible thread | One copy, move, or delete request |
 | `CShellOperationRunner` | interruptible thread per operation | Blocking native shell calls |
 | `CFileSearchEngine` | interruptible thread plus bounded pool | Traversal and content matching |
+| `CDuplicateFinder` | its own `CFileSearchEngine`, then one interruptible thread | Listing the files, then comparing them; the UI polls it |
 | volume enumerator and snapshot poller | periodic threads | Device polling; directory polling where notifications may miss changes |
 | `CIconProvider` | one COM apartment thread plus UI execution queue | Shell icon retrieval for the file list |
 | the folder viewer plugin | own pool of 2 workers, created with its first viewer | `calculateStatsFor`: folder size scans of all its viewers, and nothing else |
@@ -109,6 +110,10 @@ thread if that finds it stale first.
   dropped: its caller waits for the answer. Pool tasks never touch `QPixmap` or `QIcon`; the UI thread builds them on delivery. Destruction empties the queue, sets the flag that kills the running
   thumbnailers (Linux, FreeBSD), and waits for the thumbnails being made.
 - `CFileSearchEngine` retains a raw listener; its owner must wait for the search to finish before destruction.
+- A `CDuplicateFinder`'s thread starts with the search and waits for it to end: the file list passes from one thread to the
+  other at that join, without a lock. Cancelling sets the thread's flag before it stops the search, so the thread never
+  takes a listing cut short for a complete one. Destruction joins on the UI thread, after the folder
+  being listed, or the file being opened or read.
 - `CShellOperationRunner` is owned outside the main window and drains UI events while waiting at shutdown. This
   preserves the native owner window and avoids deadlocking shell work that still marshals through the UI thread.
 - Destroying a `CFileStatisticsScan`, `CFolderComparison` or `CFileComparator`, or cancelling a `CBatchRenameRun`, joins

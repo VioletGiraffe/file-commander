@@ -176,6 +176,7 @@ Panels watch their folder with `thin_io::directory_watcher` (`src/filesystemwatc
 | Volumes | `diskenumerator/`; polled every second with UI-queued delivery. A poll lists the volumes without reading them, reads the free space of those holding the active tabs' folders, and reads only new volumes in full; every 10th poll reads them all in full |
 | File list rules | `filelist/`; the display name, sort order, name filter and totals of a panel's rows; `SortedFileList` keeps the rows in display order for a UI's list |
 | Search | `filesearchengine/`; cancellable traversal with a bounded content-search pool |
+| Duplicate files | `duplicatefinder/`; lists files with a `CFileSearchEngine`, then narrows same-size files down by samples and compares the rest byte by byte |
 | Comparison | `filecomparator/`; threaded wrappers over `file-operations/foldercomparison/`, for one file and for two folders |
 | Shell integration | `shell/`; platform clipboard, Explorer's context menus, launching, native deletion and the freedesktop.org trash. `xdgapplications` finds and starts the freedesktop.org applications registered for file types, for Linux and FreeBSD |
 | Favorites | `favoritelocationslist/`; locations, nested groups and separators, persisted under a supplied settings key. The format of earlier versions is read from a second key while the first is absent |
