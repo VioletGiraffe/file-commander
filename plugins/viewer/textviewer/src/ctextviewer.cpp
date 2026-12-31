@@ -379,6 +379,7 @@ void CTextViewer::redecodeCurrentFile(bool (CTextViewer::*decoder)(const QByteAr
 
 	// Null when the initial load failed: _sourceFilePath is set before the file is read, so an action can arrive with no viewer built
 	QAbstractScrollArea* const scrollArea = liveView();
+	const auto topPosition = _currentMode == Mode::Source && _sourceView ? _sourceView->topPosition() : CodeEditorWidget::TextPosition{};
 	const int scrollPosition = scrollArea ? scrollArea->verticalScrollBar()->value() : 0;
 
 	const Mode modeBefore = _currentMode;
@@ -392,7 +393,12 @@ void CTextViewer::redecodeCurrentFile(bool (CTextViewer::*decoder)(const QByteAr
 	_detectionSkippedLabel->hide(); // The user chose how to read the content
 	// A decoder can move Rich to Source, which destroys scrollArea; and each viewer scrolls in units of its own
 	if (scrollArea && _currentMode == modeBefore)
-		scrollArea->verticalScrollBar()->setValue(scrollPosition);
+	{
+		if (_currentMode == Mode::Source)
+			_sourceView->scrollTo(topPosition);
+		else
+			scrollArea->verticalScrollBar()->setValue(scrollPosition);
+	}
 }
 
 void CTextViewer::renderCurrentFile(bool (CTextViewer::*renderer)(const QByteArray&))
