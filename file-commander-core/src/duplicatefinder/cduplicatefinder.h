@@ -7,6 +7,7 @@
 
 // Submodule includes
 #include "compiler/compiler_warnings_control.h"
+#include "file.hpp" // thin_io
 #include "threading/cinterruptablethread.h"
 
 
@@ -15,6 +16,7 @@ DISABLE_COMPILER_WARNINGS
 RESTORE_COMPILER_WARNINGS
 
 #include <atomic>
+#include <cstddef>
 #include <mutex>
 #include <optional>
 #include <span>
@@ -78,6 +80,8 @@ public:
 	[[nodiscard]] Batch take();
 
 private:
+	using CacheMode = thin_io::file::sys_cache_mode;
+
 	struct Candidate
 	{
 		CFileSystemObject file;
@@ -88,17 +92,22 @@ private:
 	void matchFound(const CFileSystemObject& item, bool reachedThroughLink) override;
 	void searchFinished(CFileSearchEngine::SearchStatus status, uint64_t itemsScanned, uint64_t inconclusiveItems, uint64_t msElapsed) override;
 
-	// Below: called on _thread. The ones that return bool return false if cancelled.
+	// Below: called on _thread. The ones that return bool return false if cancelled; the others then return early, with incomplete results.
 
 	void run(const std::atomic<bool>& cancelled);
 	[[nodiscard]] bool compareCandidates(const std::atomic<bool>& cancelled);
-	[[nodiscard]] bool compareFilesOfSameSize(std::span<Candidate> candidates, CFileContentComparer& comparer, const std::atomic<bool>& cancelled);
+	[[nodiscard]] bool compareFilesOfSameSize(std::vector<Candidate> candidates, CFileContentComparer& comparer, const std::atomic<bool>& cancelled);
 	// Without the files that can't be compared and the repeated paths to one file
-	[[nodiscard]] std::vector<CFileSystemObject> separateReadableFiles(std::span<Candidate> candidates, const std::atomic<bool>& cancelled);
-	// The files that have the same bytes at the offset, in groups of two or more
-	[[nodiscard]] std::vector<std::vector<CFileSystemObject>> splitBySample(std::vector<CFileSystemObject> files, uint64_t offset, const std::atomic<bool>& cancelled);
-	// Moves the sets it finds to _pending
-	[[nodiscard]] bool findIdenticalFiles(std::vector<CFileSystemObject> files, CFileContentComparer& comparer, const std::atomic<bool>& cancelled);
+	[[nodiscard]] std::vector<CFileSystemObject> separateReadableFiles(std::vector<Candidate> candidates, const std::atomic<bool>& cancelled);
+	// Hashes buffer.size() bytes of each file at the offset. Returns the files with equal hashes, in groups of two or more.
+	// NoOsCaching requires an aligned offset and buffer: see uncached_io.hpp
+	[[nodiscard]] std::vector<std::vector<CFileSystemObject>> splitByContent(std::vector<CFileSystemObject> files, uint64_t offset, std::span<std::byte> buffer,
+		CacheMode cacheMode, const std::atomic<bool>& cancelled);
+	// For files that can all differ from each other. Comparing each with each would read every file many times.
+	// Hashes them block by block instead, a file only until its hashes differ from those of all others. Then compares the ones with equal hashes.
+	void findIdenticalFilesByBlocks(std::vector<CFileSystemObject> files, uint64_t fileSize, CFileContentComparer& comparer, const std::atomic<bool>& cancelled);
+	// Compares the first readable file with all the others. Moves the ones identical to it to _pending as a set, and returns the different ones.
+	[[nodiscard]] std::vector<CFileSystemObject> extractFilesIdenticalToFirst(std::vector<CFileSystemObject> files, CFileContentComparer& comparer, const std::atomic<bool>& cancelled);
 
 	void setCurrentPath(const QString& path);
 	void setWorkDone(uint64_t workDone); // No further than _groupWorkEnd

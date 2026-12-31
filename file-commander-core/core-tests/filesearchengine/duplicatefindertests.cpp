@@ -92,6 +92,18 @@ constexpr qsizetype unsampledOffset = 100 * 1024;
 	return data;
 }
 
+// Nullopt where it isn't implemented
+[[nodiscard]] std::optional<uint64_t> bytesReadByThisProcess()
+{
+#ifdef _WIN32
+	IO_COUNTERS counters{};
+	REQUIRE(::GetProcessIoCounters(::GetCurrentProcess(), &counters));
+	return counters.ReadTransferCount;
+#else
+	return std::nullopt;
+#endif
+}
+
 // Makes the file unreadable while it lives
 class UnreadableFile
 {
@@ -220,6 +232,53 @@ TEST_CASE("Duplicates - several sets among files alike in size and samples and m
 	REQUIRE(found.sets.size() == 2);
 	CHECK(found.sets[0] == sorted(filesA));
 	CHECK(found.sets[1] == sorted(filesB));
+}
+
+TEST_CASE("Duplicates - many different files alike in size and samples are not compared each with each", "[duplicates]")
+{
+	static constexpr int fileCount = 100;
+	TempTree tree;
+	QByteArray data(sampledFileSize, 'x');
+	QStringList files;
+	for (int i = 0; i < fileCount; ++i)
+	{
+		data[unsampledOffset] = static_cast<char>(i);
+		files.push_back(tree.makeFile(QString::number(i), data));
+	}
+	const QString copy = tree.makeFile(QSL("copy"), data); // Of the last file
+
+	const auto bytesReadBefore = bytesReadByThisProcess();
+	const FoundDuplicates found = findDuplicates({ .roots = { tree.path() } });
+	const auto bytesReadAfter = bytesReadByThisProcess();
+
+	REQUIRE(found.sets.size() == 1);
+	CHECK(found.sets[0] == sorted({ files.back(), copy }));
+	// Comparing each with each would read a file about 50 times on average
+	if (bytesReadBefore && bytesReadAfter)
+		CHECK((*bytesReadAfter - *bytesReadBefore) / static_cast<uint64_t>(sampledFileSize * fileCount) < 4);
+}
+
+TEST_CASE("Duplicates - files that differ in different blocks", "[duplicates]")
+{
+	static constexpr qsizetype blockSize = 8 * 1024 * 1024; // The finder's
+	static constexpr qsizetype size = 2 * blockSize + 200 * 1024 + 1; // Uncached reads need an aligned size: the last block does not have one
+	static constexpr qsizetype offsetInLastBlock = 2 * blockSize + 50 * 1024; // Before the last sample
+	TempTree tree;
+	// The files listed first have no duplicates: the finder compares one file with all the others before it splits them
+	tree.makeFile(QSL("0"), dataWithByteAt(size, unsampledOffset, '0'));
+	tree.makeFile(QSL("1"), dataWithByteAt(size, unsampledOffset, '1'));
+	const QString a = tree.makeFile(QSL("2"), dataWithByteAt(size, blockSize, '2'));
+	tree.makeFile(QSL("3"), dataWithByteAt(size, blockSize - 1, '3'));
+	const QString b = tree.makeFile(QSL("4"), dataWithByteAt(size, offsetInLastBlock, '4'));
+	const QString aCopy = tree.makeFile(QSL("5"), dataWithByteAt(size, blockSize, '2'));
+	const QString bCopy = tree.makeFile(QSL("6"), dataWithByteAt(size, offsetInLastBlock, '4'));
+
+	FoundDuplicates found = findDuplicates({ .roots = { tree.path() } });
+
+	std::ranges::sort(found.sets, {}, [](const QStringList& paths) { return paths.front(); });
+	REQUIRE(found.sets.size() == 2);
+	CHECK(found.sets[0] == sorted({ a, aCopy }));
+	CHECK(found.sets[1] == sorted({ b, bCopy }));
 }
 
 TEST_CASE("Duplicates - hard links to one file count as one file", "[duplicates]")
