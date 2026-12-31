@@ -9,10 +9,16 @@
 #include "fs.hpp" // thin_io
 #include "hash/rapidhash.hpp"
 #include "qt_paths.hpp" // thin_io
+#include "qtcore_helpers/displayformatting.hpp"
 #include "timing/ctimeelapsed.h"
 #include "uncached_io.hpp" // thin_io
 #include "utility/on_scope_exit.hpp"
 
+
+DISABLE_COMPILER_WARNINGS
+#include <QObject>
+#include <QStringList>
+RESTORE_COMPILER_WARNINGS
 
 #include <algorithm>
 #include <cstddef>
@@ -346,4 +352,30 @@ void CDuplicateFinder::setWorkDone(const uint64_t workDone)
 	const int percent = _totalWork > 0 ? static_cast<int>(_workDone * 100 / _totalWork) : 100;
 	std::lock_guard lock{ _mutex };
 	_pending.percentCompared = percent;
+}
+
+QString duplicateSearchCompletionText(const CDuplicateFinder::Completion& completion, const DuplicateTotals& found)
+{
+	QStringList sentences;
+	if (completion.status == CDuplicateFinder::Status::Cancelled)
+		sentences.push_back(QObject::tr("Stopped before the end."));
+	else if (completion.status == CDuplicateFinder::Status::Failed)
+		sentences.push_back(QObject::tr("The search failed before the end."));
+
+	if (found.sets == 0)
+		sentences.push_back(QObject::tr("No duplicates found."));
+	else
+	{
+		const QString setsText = found.sets == 1 ? QObject::tr("1 set of duplicates") : QObject::tr("%1 sets of duplicates").arg(found.sets);
+		sentences.push_back(QObject::tr("%1, %2 files: up to %3 can be freed.").arg(setsText, QString::number(found.files), fileSizeToString(found.bytesToFree)));
+	}
+
+	// Without these, the results would look complete
+	if (completion.onlineOnlyFiles > 0)
+		sentences.push_back(QObject::tr("Online-only files skipped: %1.").arg(completion.onlineOnlyFiles));
+	if (completion.unreadableFiles > 0)
+		sentences.push_back(QObject::tr("Files that could not be read: %1.").arg(completion.unreadableFiles));
+
+	sentences.push_back(QObject::tr("Files searched: %1 in %2 s.").arg(QString::number(completion.filesFound), QString::number(static_cast<double>(completion.msElapsed) * 1e-3, 'f', 1)));
+	return sentences.join(' ');
 }

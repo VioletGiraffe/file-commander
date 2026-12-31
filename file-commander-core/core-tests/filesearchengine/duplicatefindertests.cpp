@@ -7,6 +7,7 @@
 // Submodule includes
 #include "file.hpp" // thin_io
 #include "qt_paths.hpp" // thin_io
+#include "qtcore_helpers/displayformatting.hpp"
 
 
 #include <chrono>
@@ -429,4 +430,17 @@ TEST_CASE("Duplicates - a finder can be destroyed at any moment", "[duplicates]"
 		const CDuplicateFinder finder{ FileSearchQuery{ .roots = { tree.path() } } };
 		std::this_thread::sleep_for(std::chrono::microseconds{ i * 100 });
 	}
+}
+
+TEST_CASE("Duplicates - the completion text mentions whatever makes the results incomplete", "[duplicates]")
+{
+	using Status = CDuplicateFinder::Status;
+	const DuplicateTotals found{ .sets = 2, .files = 5, .bytesToFree = 100 };
+
+	CHECK(duplicateSearchCompletionText({ .status = Status::Finished, .filesFound = 10, .msElapsed = 1500 }, found)
+		== QSL("2 sets of duplicates, 5 files: up to %1 can be freed. Files searched: 10 in 1.5 s.").arg(fileSizeToString(100)));
+	CHECK(duplicateSearchCompletionText({ .status = Status::Finished, .onlineOnlyFiles = 3, .unreadableFiles = 4 }, {})
+		== QSL("No duplicates found. Online-only files skipped: 3. Files that could not be read: 4. Files searched: 0 in 0.0 s."));
+	CHECK(duplicateSearchCompletionText({ .status = Status::Cancelled }, found).startsWith(QSL("Stopped before the end. 2 sets")));
+	CHECK(duplicateSearchCompletionText({ .status = Status::Failed }, { .sets = 1, .files = 2 }).startsWith(QSL("The search failed before the end. 1 set of")));
 }

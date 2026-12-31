@@ -225,6 +225,7 @@
     <addaction name="separator"/>
     <addaction name="actionCompare_files"/>
     <addaction name="actionCompare_folders"/>
+    <addaction name="actionFind_duplicate_files"/>
     <addaction name="separator"/>
     <addaction name="actionBatch_rename"/>
    </widget>
@@ -385,6 +386,11 @@
   <action name="actionCompare_folders">
    <property name="text">
     <string>Compare Folders by Contents</string>
+   </property>
+  </action>
+  <action name="actionFind_duplicate_files">
+   <property name="text">
+    <string>Find Duplicate Files...</string>
    </property>
   </action>
   <action name="actionBatch_rename">

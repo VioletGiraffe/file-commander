@@ -17,6 +17,7 @@
 #include "programseditor/cuserprogramsdialog.h"
 #include "programseditor/userprogramsui.h"
 #include "tools/cbatchrenamedialog.h"
+#include "tools/cduplicatefileswindow.h"
 #include "tools/cfilestatswindow.h"
 #include "tools/cfoldercomparisonwindow.h"
 #include "viewerwindow/cviewerpage.h"
@@ -482,6 +483,7 @@ void CMainWindow::initActions()
 	connect(ui->actionCalculate_each_folder_s_size, &QAction::triggered, this, &CMainWindow::calculateEachFolderSize);
 	connect(ui->actionCompare_files, &QAction::triggered, this, &CMainWindow::compareFiles);
 	connect(ui->actionCompare_folders, &QAction::triggered, this, &CMainWindow::compareFolders);
+	connect(ui->actionFind_duplicate_files, &QAction::triggered, this, &CMainWindow::findDuplicateFiles);
 	connect(ui->actionBatch_rename, &QAction::triggered, this, &CMainWindow::batchRename);
 	connect(ui->actionJump_to_first_file, &QAction::triggered, this, [this]{ if (_currentFileList) _currentFileList->moveCursorToFirstFile(); });
 	connect(ui->actionQuick_view, &QAction::triggered, this, &CMainWindow::toggleQuickView);
@@ -606,12 +608,14 @@ void CMainWindow::releaseFilesWithin(const QStringList& paths)
 		});
 	};
 
+	const auto releaseViewedFile = [&affected](const CViewerPage& page) {
+		if (page.isOpen() && affected(page.filePath()))
+			page.viewer()->closeFile();
+	};
+
 	// Quick view stays on its side when the active panel switches, so either side may host it
-	for (const CViewerPage* quickView : { &_leftPanelDisplayController.quickView(), &_rightPanelDisplayController.quickView() })
-	{
-		if (quickView->isOpen() && affected(quickView->filePath()))
-			quickView->viewer()->closeFile();
-	}
+	releaseViewedFile(_leftPanelDisplayController.quickView());
+	releaseViewedFile(_rightPanelDisplayController.quickView());
 
 	for (QMainWindow* window : _toolWindows)
 	{
@@ -619,6 +623,8 @@ void CMainWindow::releaseFilesWithin(const QStringList& paths)
 			viewerWindow->viewer().closeFile();
 		else if (auto* editorWindow = dynamic_cast<TextEditorWindow*>(window); editorWindow && affected(editorWindow->editor().filePath()))
 			editorWindow->editor().stopWatchingFile();
+		else if (auto* duplicatesWindow = dynamic_cast<CDuplicateFilesWindow*>(window))
+			releaseViewedFile(duplicatesWindow->preview());
 	}
 }
 
@@ -1577,6 +1583,16 @@ void CMainWindow::compareFolders()
 	trackToolWindow(comparisonWindow);
 	WidgetUtils::centerWidgetOnScreen(comparisonWindow, 0.7);
 	comparisonWindow->show();
+}
+
+void CMainWindow::findDuplicateFiles()
+{
+	if (!_currentFileList)
+		return;
+
+	auto* window = new CDuplicateFilesWindow(*this, searchInFieldTextFor(_controller->panel(_currentFileList->panelPosition())), *_controller, _pluginEngine);
+	trackToolWindow(window);
+	window->show();
 }
 
 void CMainWindow::batchRename()

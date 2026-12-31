@@ -82,6 +82,13 @@ invalidates the reason given.
   (`fileContentsMatches`): a regex match has no bounded length, and a query that long is not a real use. One subject per
   file and PCRE2 partial matching were considered and declined.
 
+## Search windows
+
+- With several windows open, the last one to close wins:
+  - A file search window saves its excluded folders on closing, edited or not, over a newer list that another window saved.
+  - A field's history is saved as loaded when its window opened, plus the window's own entries. Entries that another window
+    added since then are lost.
+
 ## Folder comparison
 
 - On Windows, a volume that reports named streams (`FILE_NAMED_STREAMS`) but rejects the stream listing as unsupported

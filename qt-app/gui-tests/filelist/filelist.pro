@@ -44,6 +44,7 @@ SOURCES += \
 	main.cpp \
 	filelistmodeltests.cpp \
 	filelistupdatetests.cpp \
+	duplicatesetsmodeltests.cpp \
 	thumbnailcachetests.cpp \
 	thumbnailprovidertests.cpp \
 	flowviewtests.cpp \
@@ -60,6 +61,7 @@ SOURCES += \
 	../../src/panel/filelistwidget/delegate/cfiledetailsdelegate.cpp \
 	../../src/panel/filelistwidget/delegate/cfilethumbnaildelegate.cpp \
 	../../src/panel/filelistwidget/model/cfilelistmodel.cpp \
+	../../src/tools/cduplicatesetsmodel.cpp \
 	../../../file-operations/test-utils/src/crandomdatagenerator.cpp
 
 HEADERS += \
@@ -80,4 +82,5 @@ HEADERS += \
 	../../src/panel/filelistwidget/delegate/cfilebriefdelegate.h \
 	../../src/panel/filelistwidget/delegate/cfiledetailsdelegate.h \
 	../../src/panel/filelistwidget/delegate/cfilethumbnaildelegate.h \
-	../../src/panel/filelistwidget/model/cfilelistmodel.h
+	../../src/panel/filelistwidget/model/cfilelistmodel.h \
+	../../src/tools/cduplicatesetsmodel.h

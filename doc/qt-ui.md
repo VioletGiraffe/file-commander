@@ -125,6 +125,9 @@ while scrolled to the bottom, unless the current row is on screen. A third click
 order. A sorted list merges each batch in one pass. The end of a search moves the focus to the results unless the user
 acted during it.
 
+The duplicate files window polls a `CDuplicateFinder` and lists its sets in a `CDuplicateSetsModel`, which inserts each new set
+where it sorts. As in a search window, a sorting lasts only as long as the window.
+
 The selection belongs to the tab's `CPanel`, and the selection model shows a copy. Gestures push their changes into
 the core from `selectionChanged`. After every refill and every change made through the core, the widget copies the
 core's selection back: Qt changes a selection silently on a layout change or a reset, so the copy never relies on it.
@@ -138,8 +141,9 @@ The dialogs it opens are described in `file-operations/doc/architecture.md`.
 
 A viewer plugin supplies a `CFileViewer` widget; the app supplies the frame around it. `CViewerWindow` is the F3 frame.
 `CViewerPage` shows a viewer as a page of a stacked widget and, while the files are of the same viewer plugin, loads
-each one into the viewer already there. For quick view, each side's `CPanelDisplayController` has one over its panel.
-`CMainWindow` tracks both kinds of frame so `releaseFilesWithin()` reaches every open viewer. See [plugins.md](plugins.md).
+each one into the viewer already there. For quick view, each side's `CPanelDisplayController` has one over its panel; the
+duplicate files window has one for its preview. `CMainWindow` tracks all these frames so `releaseFilesWithin()` reaches
+every open viewer. See [plugins.md](plugins.md).
 
 ## Editor
 

@@ -154,6 +154,7 @@ private:
 	void calculateEachFolderSize();
 	void compareFiles();
 	void compareFolders();
+	void findDuplicateFiles();
 	void batchRename();
 	void checkForUpdates();
 	void reportBug();

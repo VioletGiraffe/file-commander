@@ -36,6 +36,14 @@ struct DuplicateSet
 	[[nodiscard]] uint64_t bytesToFree() const { return fileSize() * (files.size() - 1); }
 };
 
+// Of the sets that a search has found so far
+struct DuplicateTotals
+{
+	uint64_t sets = 0;
+	uint64_t files = 0;
+	uint64_t bytesToFree = 0; // See DuplicateSet::bytesToFree()
+};
+
 // Finds the files that match a query and have identical contents, for a UI that polls it.
 // A search lists the files, then those of the same size are compared, the largest first.
 // - Empty files are ignored.
@@ -128,3 +136,5 @@ private:
 	// Last: destroyed first, joining the thread before the members it uses are gone
 	CInterruptableThread _thread{ "Duplicate finder" };
 };
+
+[[nodiscard]] QString duplicateSearchCompletionText(const CDuplicateFinder::Completion& completion, const DuplicateTotals& found);

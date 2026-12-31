@@ -50,7 +50,7 @@ online-only file, an iCloud Drive dataless file), which downloads them.
 ## File search and tools
 
 - Search criteria for size and modification date; search within the found results.
-- Duplicate finder.
+- Duplicate files: mark all copies but one in each set, and delete the marked ones. The terminal UI has no duplicate files search yet.
 - Occupied space: the largest folders, not only the largest files.
 - Batch rename: edit the new names as text, one line per item.
 

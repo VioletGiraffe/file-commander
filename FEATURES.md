@@ -245,6 +245,12 @@ Shortcuts are given for Windows and Linux; on macOS, use Cmd in place of Ctrl.
 - **Compare Folders by Contents** (Commands menu) compares the folders of the left and right panels recursively, byte
   by byte. The list shows what exists on one side only, what differs, and what could not be read. Enter shows the item
   in the panel that has it.
+- **Find Duplicate Files** (Commands menu) finds files with identical contents, whatever their names and folders:
+  - Limit the search by file name (for example `*.jpg;*.png`), to several folders, and by excluded folders, as in the file search.
+  - Sets of identical files appear as they are found, those that free the most space first. The copies of the current set and
+    a preview of the file (up to 100 MB for most file types) are shown next to them. Enter on a file shows it in the panel.
+  - "Send to panel" puts the files found so far into the panel as one list.
+  - Empty files, links and online-only cloud files are skipped.
 - **Compare Files by Contents** (Commands menu) compares the file under the cursor with the file under the cursor in
   the other panel, or with the file of the same name in the other panel's folder. On Windows it also compares
   alternate data streams.

@@ -71,6 +71,9 @@
 // The field's text as last left, empty included: a list cleared on purpose must not come back
 #define KEY_FILE_SEARCH_EXCLUDED_FOLDERS QSL("FileSearchDialog/Ui/ExcludedFolders")
 
+// The duplicate files window. It shares the "Search in" history and the excluded folders with the file search.
+#define KEY_DUPLICATE_FILES_NAME_HISTORY QSL("DuplicateFilesWindow/Ui/NameToFind")
+
 // The batch rename dialogs of both front ends. A *_HISTORY key holds its field's earlier texts, most recent first.
 #define KEY_BATCH_RENAME_NAME_MASK_HISTORY QSL("BatchRenameDialog/Ui/NameMask")
 #define KEY_BATCH_RENAME_EXTENSION_MASK_HISTORY QSL("BatchRenameDialog/Ui/ExtensionMask")

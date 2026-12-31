@@ -75,6 +75,8 @@ SOURCES += \
 	src/viewerwindow/cviewerpage.cpp \
 	src/viewerwindow/cviewerwindow.cpp \
 	src/tools/cbatchrenamedialog.cpp \
+	src/tools/cduplicatefileswindow.cpp \
+	src/tools/cduplicatesetsmodel.cpp \
 	src/tools/cfilestatswindow.cpp \
 	src/tools/cfoldercomparisonwindow.cpp \
 	src/themes/stylesheet.cpp \
@@ -122,6 +124,8 @@ HEADERS += \
 	src/panel/filelistwidget/cfilelistfilterdialog.h \
 	src/filessearchdialog/cfilessearchwindow.h \
 	src/tools/cbatchrenamedialog.h \
+	src/tools/cduplicatefileswindow.h \
+	src/tools/cduplicatesetsmodel.h \
 	src/tools/cfilestatswindow.h \
 	src/tools/cfoldercomparisonwindow.h \
 	src/tools/csortbydatatreeitem.h \
@@ -142,7 +146,8 @@ FORMS += \
 	src/progressdialogs/cfileoperationconfirmationprompt.ui \
 	src/settings/csettingspageoperations.ui \
 	src/favoritelocationseditor/cfavoritelocationseditor.ui \
-	src/filessearchdialog/cfilessearchwindow.ui
+	src/filessearchdialog/cfilessearchwindow.ui \
+	src/tools/cduplicatefileswindow.ui
 
 LIBS += -L$${DESTDIR} -lautoupdater -lcode_editor -lksyntaxhighlighting -lqtutils -lcpputils
 include(../cpputils/dependencies.pri)
