@@ -161,7 +161,7 @@ Shortcuts are given for Windows and Linux; on macOS, use Cmd in place of Ctrl.
   - Options: Match case (Alt+C), Whole words (Alt+W), Regex (Alt+G), Highlight all (Alt+H).
   - Enter searches forward, Shift+Enter backward. A counter shows "match n of total", counting every match in the
     file; a long count shows its progress over the text, and Esc stops it.
-  - The current match is orange, on a tinted line; the other matches are green. Marks on the scroll bar show where they all are in the file.
+  - Matches are highlighted in the text, the current one more strongly, and marked on the scroll bar.
   - "Show list" (Alt+L) lists every match with its context, once the count is done. Type a number to jump to that match.
   - The options and the search history are remembered.
 - **Image viewer**:
