@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798591825068,
+  "lastUpdate": 1798742398004,
   "repoUrl": "https://github.com/VioletGiraffe/file-commander",
   "entries": {
     "File Commander metrics": [
@@ -47541,6 +47541,105 @@ window.BENCHMARK_DATA = {
           {
             "name": "Section .reloc",
             "value": 19,
+            "unit": "KB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "committer": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "distinct": true,
+          "id": "260252510568d9a9a9f3cc42446d02a40d8d16f2",
+          "message": "Find in the text viewer and the editor: scroll bar marks are faded until they reach their final places; qtutils updated",
+          "timestamp": "2026-12-31T20:23:51+02:00",
+          "tree_id": "9ecaf79dff897195dd0e5a88acb4d74f1b215956",
+          "url": "https://github.com/VioletGiraffe/file-commander/commit/260252510568d9a9a9f3cc42446d02a40d8d16f2"
+        },
+        "date": 1798742393534,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Lines of code (app)",
+            "value": 33748,
+            "unit": "LOC"
+          },
+          {
+            "name": "Lines of code (libs)",
+            "value": 53107,
+            "unit": "LOC"
+          },
+          {
+            "name": "FileCommander.exe size",
+            "value": 8185.5,
+            "unit": "KB"
+          },
+          {
+            "name": "fcterm.exe size",
+            "value": 1398,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_csvviewer.dll size",
+            "value": 362,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_folderviewer.dll size",
+            "value": 293,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_imageviewer.dll size",
+            "value": 277.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_systempreview.dll size",
+            "value": 129.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_textviewer.dll size",
+            "value": 2056,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .text",
+            "value": 6028.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rdata",
+            "value": 1897.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .pdata",
+            "value": 96.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rsrc",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .data",
+            "value": 68.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .reloc",
+            "value": 19.5,
             "unit": "KB"
           }
         ]
