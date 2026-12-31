@@ -42,6 +42,12 @@ SUBDIRS += qtutils-tests
 qtutils-tests.subdir = ../../qtutils/tests/qtutils_test
 qtutils-tests.depends = qtutils cpputils catch2-runner
 
+SUBDIRS += code-editor ksyntaxhighlighting code-editor-tests
+code-editor.subdir = ../../code-editor
+ksyntaxhighlighting.subdir = ../../code-editor/ksyntaxhighlighting
+code-editor-tests.subdir = ../../code-editor/tests/code_editor_test
+code-editor-tests.depends = code-editor ksyntaxhighlighting qtutils cpputils catch2-runner
+
 # The terminal UI suite drives fcterm in a pseudo-terminal, so fcterm builds with the suites
 SUBDIRS += tvision terminal_ui_support fcterm tui
 tvision.subdir = ../../terminal-ui-support/tvision-lib
