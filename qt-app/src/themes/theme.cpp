@@ -275,7 +275,8 @@ constexpr char kMeadowStyleSheet[] = R"(
 	QTabBar::tab, CTabStrip > QPushButton { border-bottom: none; border-radius: @controlRadius@px; padding: 4px 12px; }
 	QTabBar::tab:selected, CTabStrip > QPushButton:checked { background: @surfaceAlt@; }
 
-	QHeaderView::section { border-bottom: none; font-weight: bold; }
+	QHeaderView { font-weight: bold; }
+	QHeaderView::section { border-bottom: none; }
 
 	CPanelWidget > QToolButton { background: @windowBg@; border: none; border-radius: 14px; padding: 0; min-height: 28px; max-height: 28px; }
 	CPanelWidget > QToolButton:hover { background: @surfaceAlt@; }
@@ -373,7 +374,8 @@ constexpr char kLedgerStyleSheet[] = R"(
 	QSplitter::handle { background: @border@; }
 
 	QTabBar::tab:selected, CTabStrip > QPushButton:checked { border-bottom-color: @text@; }
-	QHeaderView::section { font-weight: bold; border-bottom: 2px solid @text@; }
+	QHeaderView { font-weight: bold; }
+	QHeaderView::section { border-bottom: 2px solid @text@; }
 
 	CPanelWidget > QToolButton { border-color: transparent; }
 
@@ -477,10 +479,10 @@ const std::vector<Theme>& allThemes()
 void installTheme(QApplication& app)
 {
 	// The themes are drawn for Fusion: the platform styles ignore the palette in places.
-	// The proxy hides the native cursor of a line edit that draws a block cursor.
+	// The proxies keep a sorted column's title clear of the sort mark, and hide the native cursor of a line edit that draws a block cursor.
 	QStyle* const fusion = QStyleFactory::create(QStringLiteral("Fusion"));
 	assert_r(fusion);
-	QApplication::setStyle(new CTextCursorHidingStyle{ fusion });
+	QApplication::setStyle(new CHeaderSortMarkStyle{ new CTextCursorHidingStyle{ fusion } });
 
 	// Serves the stylesheet's tinted glyphs. Must exist before a sheet refers to one, and for the application's lifetime.
 	static const CThemeIconHandler iconHandler{ QStringLiteral(":/theme") };

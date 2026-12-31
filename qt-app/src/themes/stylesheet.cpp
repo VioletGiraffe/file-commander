@@ -178,6 +178,12 @@ constexpr char kHeaders[] = R"(
 	}
 )";
 
+// For FileListLook::uppercaseHeader
+// No font in a QHeaderView::section rule, here or in a theme: see CHeaderSortMarkStyle.
+constexpr char kUppercaseFileListHeader[] = R"(
+	CFileDetailsView QHeaderView { text-transform: uppercase; letter-spacing: 0.08em; }
+)";
+
 constexpr char kToolTips[] = R"(
 	QToolTip { background-color: @surface@; color: @text@; border: 1px solid @border@; padding: 4px 8px; }
 )";
@@ -385,6 +391,8 @@ QString buildStyleSheet(const Theme& theme)
 		sheet += QLatin1String(kTabsOnFramePanels);
 	if (theme.pathBar == PathBarStyle::Strip)
 		sheet += QLatin1String(kStripPathBar);
+	if (theme.fileList.uppercaseHeader)
+		sheet += QLatin1String(kUppercaseFileListHeader);
 	if (theme.styleSheet)
 		sheet += QLatin1String(theme.styleSheet);
 

@@ -60,7 +60,7 @@ struct FileListLook
 	// A vertical line between the icons and the names, which move apart for it. Invalid: none.
 	QColor marginLineColor;
 
-	bool uppercaseHeader = false; // with the letters spaced out
+	bool uppercaseHeader = false; // with the letters spaced out. The theme's stylesheet applies it, not the view.
 	// The Ext column in the names' colour. Otherwise it is dimmer, as the other columns are.
 	bool extensionInNameColor = false;
 };

@@ -11,7 +11,6 @@
 
 DISABLE_COMPILER_WARNINGS
 #include <QColor>
-#include <QFont>
 #include <QHeaderView>
 #include <QPainter>
 #include <QPalette>
@@ -81,20 +80,6 @@ void CFileDetailsView::setColumnSeparatorsShown(const bool shown)
 {
 	_columnSeparatorsShown = shown;
 	viewport()->update();
-}
-
-void CFileDetailsView::setLook(const FileListLook& look)
-{
-	CFileListViewBase::setLook(look);
-
-	// Only the capitalization and the spacing are set: the rest of the font follows the list's
-	QFont headerFont;
-	if (look.uppercaseHeader)
-	{
-		headerFont.setCapitalization(QFont::AllUppercase);
-		headerFont.setLetterSpacing(QFont::PercentageSpacing, 108.0);
-	}
-	header()->setFont(headerFont);
 }
 
 std::optional<QModelIndex> CFileDetailsView::cursorTarget(const int key) const

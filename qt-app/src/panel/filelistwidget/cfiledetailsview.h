@@ -40,7 +40,6 @@ public:
 	// Faint vertical lines between the columns
 	void setColumnSeparatorsShown(bool shown);
 
-	void setLook(const FileListLook& look) override;
 	[[nodiscard]] std::optional<QModelIndex> cursorTarget(int key) const override;
 
 protected:

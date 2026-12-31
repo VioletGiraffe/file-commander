@@ -52,7 +52,8 @@ one theme name per polarity and announces changes; `installTheme()` applies the 
 stylesheet. A theme's structure, rounded or flat, selects the stylesheet's sections. Its panel layout sets the panels'
 row order and where a flat panel's frame runs: through the path row, or under the tabs, which stand on it. A flat panel
 draws its own frame.
-The application style is Fusion behind qtutils' `CTextCursorHidingStyle`, so that a `CLineEdit` can draw a block cursor.
+The application style is Fusion behind two qtutils proxies: `CTextCursorHidingStyle`, so that a `CLineEdit` can draw a block cursor, and
+`CHeaderSortMarkStyle`, which keeps a sorted column's title clear of the sort mark.
 The menu bar is a `CMenuBar`, which can colour the mnemonic letters.
 `--widget-gallery` on the command line also opens qtutils' widget gallery, a window of every stock control, for
 checking a theme's coverage.
