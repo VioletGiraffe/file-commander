@@ -19,6 +19,7 @@
 #include "tools/cbatchrenamedialog.h"
 #include "tools/cfilestatswindow.h"
 #include "tools/cfoldercomparisonwindow.h"
+#include "viewerwindow/cviewerpage.h"
 #include "viewerwindow/cviewerwindow.h"
 #include "settings/csettingspageedit.h"
 #include "settings/csettingspageinterface.h"
@@ -534,7 +535,7 @@ void CMainWindow::initActions()
 bool CMainWindow::fileListTabNavigation()
 {
 	assert_and_return_r(_otherFileList, false);
-	if (otherPanelDisplayController().quickViewActive())
+	if (otherPanelDisplayController().quickView().isOpen())
 		return false;
 
 	_otherFileList->setFocusToFileList();
@@ -606,10 +607,10 @@ void CMainWindow::releaseFilesWithin(const QStringList& paths)
 	};
 
 	// Quick view stays on its side when the active panel switches, so either side may host it
-	for (const CPanelDisplayController* controller : { &_leftPanelDisplayController, &_rightPanelDisplayController })
+	for (const CViewerPage* quickView : { &_leftPanelDisplayController.quickView(), &_rightPanelDisplayController.quickView() })
 	{
-		if (controller->quickViewActive() && affected(controller->quickViewFilePath()))
-			controller->quickViewer()->closeFile();
+		if (quickView->isOpen() && affected(quickView->filePath()))
+			quickView->viewer()->closeFile();
 	}
 
 	for (QMainWindow* window : _toolWindows)
@@ -1257,16 +1258,16 @@ void CMainWindow::showTrashContextMenu()
 
 void CMainWindow::toggleQuickView()
 {
-	if (!otherPanelDisplayController().quickViewActive())
+	if (!otherPanelDisplayController().quickView().isOpen())
 		quickViewCurrentFile();
 	else
-		otherPanelDisplayController().endQuickView();
+		otherPanelDisplayController().quickView().close();
 }
 
 void CMainWindow::duplicateTabOnOtherSide(const CPanelWidget& source, const int tabIndex)
 {
 	CPanelDisplayController& destination = source.panelPosition() == Panel::LeftPanel ? _rightPanelDisplayController : _leftPanelDisplayController;
-	destination.endQuickView();
+	destination.quickView().close();
 	destination.panelWidget()->openCopyOfTab(source, tabIndex, /*activate=*/true);
 	destination.panelWidget()->setFocusToFileList();
 }
@@ -1280,7 +1281,7 @@ void CMainWindow::filterItemsByName()
 void CMainWindow::currentItemChanged(Panel p, qulonglong /*itemHash*/)
 {
 	// The quick view shows the current panel's item
-	if (_currentFileList && p == _currentFileList->panelPosition() && otherPanelDisplayController().quickViewActive())
+	if (_currentFileList && p == _currentFileList->panelPosition() && otherPanelDisplayController().quickView().isOpen())
 		quickViewCurrentFile();
 }
 
@@ -1819,7 +1820,7 @@ void CMainWindow::quickViewCurrentFile()
 	// No viewer for the item: the previous one stays on display
 	const QString path = currentItemPathForViewer();
 	if (CFileCommanderViewerPlugin* plugin = _pluginEngine.viewerForFile(path))
-		otherPanelDisplayController().showQuickView(*plugin, path);
+		otherPanelDisplayController().quickView().showFile(*plugin, path);
 }
 
 void CMainWindow::registerFileOperationDialog(CFileOperationDialog* dialog)

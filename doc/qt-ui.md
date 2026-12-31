@@ -14,7 +14,7 @@ owners. Filesystem and panel access goes through `CController`.
 | File-list view/model/delegate | `src/panel/filelistwidget/` |
 | Context menu of files, folders and volumes | `src/panel/filecontextmenu.{h,cpp}`: Explorer's on Windows; elsewhere the system's actions the app has no command for. Linux and FreeBSD reach the file manager and UDisks2 over D-Bus: `src/panel/freedesktopshell.{h,cpp}`. macOS: Finder, Share, Quick Look and Eject in `src/panel/macshell.{h,mm}` |
 | Clipboard: files cut, copied and pasted; an image or text pasted as a new file | `src/panel/fileclipboard.{h,cpp}` |
-| Quick view | `src/panel/cpaneldisplaycontroller.{h,cpp}` |
+| Quick view | `src/viewerwindow/cviewerpage.{h,cpp}`, `src/panel/cpaneldisplaycontroller.{h,cpp}` |
 | Viewer windows (F3) | `src/viewerwindow/` |
 | Editor windows (F4) | `TextEditorWindow` in the code-editor submodule |
 | Blocking shell operations: native delete, clipboard paste, Eject | `file-operations/shelloperations/` |
@@ -137,9 +137,9 @@ The dialogs it opens are described in `file-operations/doc/architecture.md`.
 ## Viewers
 
 A viewer plugin supplies a `CFileViewer` widget; the app supplies the frame around it. `CViewerWindow` is the F3 frame.
-`CPanelDisplayController` is the quick-view frame: it swaps the viewer into the other panel's stack and, while the
-cursor stays on files of the same viewer plugin, loads each file into the viewer already there. `CMainWindow` tracks
-both kinds of frame so `releaseFilesWithin()` reaches every open viewer. See [plugins.md](plugins.md).
+`CViewerPage` shows a viewer as a page of a stacked widget and, while the files are of the same viewer plugin, loads
+each one into the viewer already there. For quick view, each side's `CPanelDisplayController` has one over its panel.
+`CMainWindow` tracks both kinds of frame so `releaseFilesWithin()` reaches every open viewer. See [plugins.md](plugins.md).
 
 ## Editor
 

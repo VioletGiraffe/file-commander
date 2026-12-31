@@ -14,7 +14,7 @@ There are two unrelated mechanisms:
 | Plugin-to-application facade | `file-commander-core/src/plugininterface/cpluginproxy.h`, implemented by `file-commander-core/src/pluginengine/cpluginproxyimpl.*` |
 | Viewer widget contract | `file-commander-core/src/plugininterface/cfileviewer.*` |
 | Discovery and viewer selection | `file-commander-core/src/pluginengine/cpluginengine.*` |
-| Viewer frames: quick view, F3 window | `qt-app/src/panel/cpaneldisplaycontroller.*`, `qt-app/src/viewerwindow/` |
+| Viewer frames: quick view, F3 window | `qt-app/src/viewerwindow/` |
 | Commands-menu materialization | `qt-app/src/cmainwindow.*` |
 
 Each native library exports `pluginInterfaceVersion()` and `createPlugin()`. The engine resolves and checks the
