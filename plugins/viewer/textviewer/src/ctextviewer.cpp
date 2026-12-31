@@ -132,8 +132,8 @@ CTextViewer::CTextViewer() noexcept
 
 CTextViewer::~CTextViewer() = default;
 
-// Past the highlighter's limit the Lightning viewer shows plain text instead
-constexpr qsizetype maxSizeForSyntaxHighlighting = CodeEditorWidget::maxHighlightedTextLength;
+// Larger HTML and Markdown files open as text
+constexpr qsizetype maxSizeForRendering = 3'000'000;
 // detect() samples 256 KB whatever the input size, but the winning codec still decodes the whole file
 constexpr qsizetype maxSizeForEncodingDetection = 25'000'000;
 
@@ -141,6 +141,7 @@ QString CTextViewer::tryLoadFile(const QString& path)
 {
 	_sourceFilePath = path;
 	_mimeType = QMimeDatabase().mimeTypeForFile(_sourceFilePath, QMimeDatabase::MatchContent).name();
+	_fastViewerOnly = false;
 	_detectionSkippedLabel->hide();
 
 	try
@@ -154,22 +155,23 @@ QString CTextViewer::tryLoadFile(const QString& path)
 
 			// Binary content, and anything too large to decode, go to the fast viewer as Latin-1: every byte maps to a
 			// character. Size first: isBinaryContent() decodes, so it must not see a file this branch already rejects.
-			if (dataSize > maxSizeForEncodingDetection || isBinaryContent(textData))
+			_fastViewerOnly = dataSize > maxSizeForEncodingDetection || isBinaryContent(textData);
+			if (_fastViewerOnly)
 			{
 				_detectionSkippedLabel->show();
-				return asAscii(textData, true);
+				return asAscii(textData);
 			}
 
-			const bool useFastMode = dataSize > maxSizeForSyntaxHighlighting;
+			const bool canRender = dataSize <= maxSizeForRendering;
 
-			if (!useFastMode && (_sourceFilePath.endsWith(QStringLiteral(".htm"), Qt::CaseInsensitive) || _sourceFilePath.endsWith(QStringLiteral(".html"), Qt::CaseInsensitive)))
+			if (canRender && (_sourceFilePath.endsWith(QStringLiteral(".htm"), Qt::CaseInsensitive) || _sourceFilePath.endsWith(QStringLiteral(".html"), Qt::CaseInsensitive)))
 				return asHtml(textData);
-			else if (_sourceFilePath.endsWith(".md", Qt::CaseInsensitive) && !useFastMode)
+			else if (canRender && _sourceFilePath.endsWith(".md", Qt::CaseInsensitive))
 				return asMarkdown(textData);
 			else if (_mimeType.contains("text") || _mimeType.isEmpty() || _mimeType.contains("octet-stream"))
-				return asDetectedAutomatically(textData, useFastMode);
+				return asDetectedAutomatically(textData);
 			else
-				return asUtf8(textData, useFastMode) || asAscii(textData, useFastMode);
+				return asUtf8(textData) || asAscii(textData);
 		};
 
 		return decode() ? QString{} : tr("Failed to decode the file\n\n%1").arg(path);
@@ -180,22 +182,12 @@ QString CTextViewer::tryLoadFile(const QString& path)
 	}
 }
 
-bool CTextViewer::asDetectedAutomatically(const QByteArray& fileData, bool useFastMode)
+bool CTextViewer::asDetectedAutomatically(const QByteArray& fileData)
 {
 	const auto result = CTextEncodingDetector::decodeWithLocaleFallback(fileData);
 	if (!result.text.isEmpty())
 	{
-		if (useFastMode)
-		{
-			// Use the fast plain text mode
-			setMode(Mode::Lightning);
-			_lightningViewer->setText(result.text);
-		}
-		else
-		{
-			setMode(Mode::Source);
-			setTextAndApplyHighlighter(result.text);
-		}
+		showText(result.text);
 
 		encodingChanged(result.encoding, result.language);
 		// Guess which matching encoding could be marked as selected in the menu
@@ -212,29 +204,20 @@ bool CTextViewer::asDetectedAutomatically(const QByteArray& fileData, bool useFa
 		return true;
 	}
 
-	if (asSystemDefault(fileData, useFastMode))
+	if (asSystemDefault(fileData))
 		return true;
 	else
-		return asAscii(fileData, useFastMode);
+		return asAscii(fileData);
 }
 
-bool CTextViewer::asSystemDefault(const QByteArray& fileData, bool useFastMode)
+bool CTextViewer::asSystemDefault(const QByteArray& fileData)
 {
 	QTextCodec * codec = QTextCodec::codecForLocale();
 	if (!codec)
 		return false;
 
 	const QString text = codec->toUnicode(fileData);
-	if (useFastMode)
-	{
-		setMode(Mode::Lightning);
-		_lightningViewer->setText(text);
-	}
-	else
-	{
-		setMode(Mode::Source);
-		setTextAndApplyHighlighter(text);
-	}
+	showText(text);
 
 	encodingChanged(codec->name());
 	setViewAsAction(_systemLocaleAction);
@@ -242,19 +225,10 @@ bool CTextViewer::asSystemDefault(const QByteArray& fileData, bool useFastMode)
 	return true;
 }
 
-bool CTextViewer::asAscii(const QByteArray& fileData, bool useFastMode)
+bool CTextViewer::asAscii(const QByteArray& fileData)
 {
 	const QString text = QString::fromLatin1(fileData);
-	if (useFastMode)
-	{
-		setMode(Mode::Lightning);
-		_lightningViewer->setText(text);
-	}
-	else
-	{
-		setMode(Mode::Source);
-		setTextAndApplyHighlighter(text);
-	}
+	showText(text);
 
 	encodingChanged("ASCII");
 	setViewAsAction(_asciiAction);
@@ -262,7 +236,7 @@ bool CTextViewer::asAscii(const QByteArray& fileData, bool useFastMode)
 	return true;
 }
 
-bool CTextViewer::asUtf8(const QByteArray& fileData, bool useFastMode)
+bool CTextViewer::asUtf8(const QByteArray& fileData)
 {
 	// A NUL byte is valid UTF-8, so the decoder accepts binary: decode() guards this the same way before probing
 	if (isBinary(fileData))
@@ -285,16 +259,7 @@ bool CTextViewer::asUtf8(const QByteArray& fileData, bool useFastMode)
 		text = std::move(*utf8Text);
 	}
 
-	if (useFastMode)
-	{
-		setMode(Mode::Lightning);
-		_lightningViewer->setText(text);
-	}
-	else
-	{
-		setMode(Mode::Source);
-		setTextAndApplyHighlighter(text);
-	}
+	showText(text);
 
 	encodingChanged("UTF-8");
 	setViewAsAction(_utf8Action);
@@ -302,7 +267,7 @@ bool CTextViewer::asUtf8(const QByteArray& fileData, bool useFastMode)
 	return true;
 }
 
-bool CTextViewer::asUtf16(const QByteArray& fileData, bool useFastMode)
+bool CTextViewer::asUtf16(const QByteArray& fileData)
 {
 	encodingChanged("UTF-16");
 
@@ -313,16 +278,7 @@ bool CTextViewer::asUtf16(const QByteArray& fileData, bool useFastMode)
 		byteOrder = std::string_view{ wideEncoding }.ends_with("BE") ? QStringDecoder::Utf16BE : QStringDecoder::Utf16LE;
 
 	const QString text = QStringDecoder{ byteOrder }(fileData);
-	if (useFastMode)
-	{
-		setMode(Mode::Lightning);
-		_lightningViewer->setText(text);
-	}
-	else
-	{
-		setMode(Mode::Source);
-		setTextAndApplyHighlighter(text);
-	}
+	showText(text);
 
 	setViewAsAction(_utf16Action);
 
@@ -368,7 +324,7 @@ bool CTextViewer::asHexFast(const QByteArray& fileData)
 	return true;
 }
 
-void CTextViewer::redecodeCurrentFile(bool (CTextViewer::*decoder)(const QByteArray&, bool))
+void CTextViewer::redecodeCurrentFile(bool (CTextViewer::*decoder)(const QByteArray&))
 {
 	const std::optional<QByteArray> textData = readSourceOrShowError();
 	if (!textData)
@@ -383,7 +339,7 @@ void CTextViewer::redecodeCurrentFile(bool (CTextViewer::*decoder)(const QByteAr
 	const int scrollPosition = scrollArea ? scrollArea->verticalScrollBar()->value() : 0;
 
 	const Mode modeBefore = _currentMode;
-	if (!(this->*decoder)(*textData, _currentMode == Mode::Lightning))
+	if (!(this->*decoder)(*textData))
 	{
 		updateViewAsCheck();
 		return;
@@ -391,7 +347,7 @@ void CTextViewer::redecodeCurrentFile(bool (CTextViewer::*decoder)(const QByteAr
 
 	hideLoadError();
 	_detectionSkippedLabel->hide(); // The user chose how to read the content
-	// A decoder can move Rich to Source, which destroys scrollArea; and each viewer scrolls in units of its own
+	// A decoder can switch to another view, which destroys scrollArea; and each viewer scrolls in units of its own
 	if (scrollArea && _currentMode == modeBefore)
 	{
 		if (_currentMode == Mode::Source)
@@ -592,8 +548,16 @@ void CTextViewer::setMode(Mode mode)
 	}
 }
 
-void CTextViewer::setTextAndApplyHighlighter(const QString& text)
+void CTextViewer::showText(const QString& text)
 {
+	if (_fastViewerOnly || CodeEditorWidget::isSlowToShow(text))
+	{
+		setMode(Mode::Lightning);
+		_lightningViewer->setText(text);
+		return;
+	}
+
+	setMode(Mode::Source);
 	_sourceView->setSourceText(text, _mimeType, _sourceFilePath);
 	updateContentTypeLabel();
 }

@@ -34,18 +34,18 @@ protected:
 	bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
-	bool asDetectedAutomatically(const QByteArray& fileData, bool useFastMode);
-	bool asSystemDefault(const QByteArray& fileData, bool useFastMode);
-	bool asAscii(const QByteArray& fileData, bool useFastMode);
-	bool asUtf8(const QByteArray& fileData, bool useFastMode);
-	bool asUtf16(const QByteArray& fileData, bool useFastMode);
+	bool asDetectedAutomatically(const QByteArray& fileData);
+	bool asSystemDefault(const QByteArray& fileData);
+	bool asAscii(const QByteArray& fileData);
+	bool asUtf8(const QByteArray& fileData);
+	bool asUtf16(const QByteArray& fileData);
 	bool asHtml(const QByteArray& fileData);
 	bool asMarkdown(const QByteArray& fileData);
 
 	bool asHexFast(const QByteArray& fileData);
 
 	// Re-runs one of the text decoders above over the file already open, keeping the scroll position: the same content, read differently
-	void redecodeCurrentFile(bool (CTextViewer::*decoder)(const QByteArray&, bool));
+	void redecodeCurrentFile(bool (CTextViewer::*decoder)(const QByteArray&));
 	void renderCurrentFile(bool (CTextViewer::*renderer)(const QByteArray&));
 
 	[[nodiscard]] std::optional<QByteArray> readSourceOrShowError();
@@ -66,7 +66,8 @@ private:
 	// Null until the first load
 	[[nodiscard]] QAbstractScrollArea* liveView() const;
 
-	void setTextAndApplyHighlighter(const QString& text);
+	// In the source view, or in the fast viewer for a _fastViewerOnly file and for a text the source view would be slow to show
+	void showText(const QString& text);
 
 	void updateContentTypeLabel();
 
@@ -77,6 +78,7 @@ private:
 private:
 	QString _sourceFilePath;
 	QString _mimeType;
+	bool _fastViewerOnly = false; // The file is binary or very large
 
 	std::unique_ptr<CodeEditorWidget> _sourceView;
 	std::unique_ptr<QTextEdit> _richView;
