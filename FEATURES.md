@@ -250,6 +250,10 @@ Shortcuts are given for Windows and Linux; on macOS, use Cmd in place of Ctrl.
   - Sets of identical files appear as they are found, those that free the most space first. The copies of the current set and
     a preview of the file (up to 100 MB for most file types) are shown next to them. Enter on a file shows it in the panel.
   - "Send to panel" puts the files found so far into the panel as one list.
+  - Mark copies one by one, or in all sets at once: all but the newest, all but the oldest, or the copies in a folder. One copy of
+    each file always stays unmarked.
+  - "Delete marked" moves the marked copies to the trash. Files that have changed since the search are skipped, and files that the
+    trash cannot take, as on a network drive, stay.
   - Empty files, links and online-only cloud files are skipped.
 - **Compare Files by Contents** (Commands menu) compares the file under the cursor with the file under the cursor in
   the other panel, or with the file of the same name in the other panel's folder. On Windows it also compares

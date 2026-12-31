@@ -129,7 +129,7 @@
      </widget>
     </item>
     <item>
-     <layout class="QHBoxLayout" name="bottomLayout" stretch="1,0">
+     <layout class="QHBoxLayout" name="bottomLayout" stretch="1,0,0,0,0">
       <item>
        <widget class="CLabelElided" name="statusLabel">
         <property name="sizePolicy">
@@ -143,6 +143,23 @@
         </property>
         <property name="textFormat">
          <enum>Qt::TextFormat::PlainText</enum>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QLabel" name="markedLabel"/>
+      </item>
+      <item>
+       <widget class="QPushButton" name="btnMark">
+        <property name="text">
+         <string>Mark</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QPushButton" name="btnDeleteMarked">
+        <property name="text">
+         <string>Delete marked...</string>
         </property>
        </widget>
       </item>
@@ -176,6 +193,8 @@
   <tabstop>excludedFolders</tabstop>
   <tabstop>setsList</tabstop>
   <tabstop>copiesList</tabstop>
+  <tabstop>btnMark</tabstop>
+  <tabstop>btnDeleteMarked</tabstop>
   <tabstop>btnSendToPanel</tabstop>
  </tabstops>
  <resources/>

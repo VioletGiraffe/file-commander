@@ -28,6 +28,7 @@ RESTORE_COMPILER_WARNINGS
 #include <filesystem>
 #include <functional>
 #include <iterator>
+#include <map>
 #include <optional>
 #include <string.h> // memset
 #include <string_view>
@@ -51,6 +52,7 @@ RESTORE_COMPILER_WARNINGS
 #include <shellapi.h>
 #include <winnetwk.h>
 #include <wrl/client.h>
+#include <wrl/implements.h>
 #endif
 
 QString OsShell::defaultTerminalCommand()
@@ -707,7 +709,53 @@ std::wstring OsShell::toolTip(std::wstring itemPath)
 	return tipString;
 }
 
-bool OsShell::deleteItems(const std::vector<std::wstring>& items, bool moveToTrash, void * parentWindow)
+namespace {
+
+// Refuses the items that would be deleted permanently
+class CTrashOnlySink final : public Microsoft::WRL::RuntimeClass<Microsoft::WRL::RuntimeClassFlags<Microsoft::WRL::ClassicCom>, IFileOperationProgressSink>
+{
+public:
+	[[nodiscard]] bool hasRefusedItem() const noexcept { return _hasRefusedItem; }
+
+	STDMETHODIMP PreDeleteItem(const DWORD flags, IShellItem*) override
+	{
+		if (flags & TSF_DELETE_RECYCLE_IF_POSSIBLE)
+			return S_OK;
+
+		_hasRefusedItem = true;
+		// Ends the whole operation. No success code skips the item: the shell deletes it then.
+		return E_FAIL;
+	}
+
+	STDMETHODIMP StartOperations() override { return S_OK; }
+	STDMETHODIMP FinishOperations(HRESULT) override { return S_OK; }
+	STDMETHODIMP PreRenameItem(DWORD, IShellItem*, LPCWSTR) override { return S_OK; }
+	STDMETHODIMP PostRenameItem(DWORD, IShellItem*, LPCWSTR, HRESULT, IShellItem*) override { return S_OK; }
+	STDMETHODIMP PreMoveItem(DWORD, IShellItem*, IShellItem*, LPCWSTR) override { return S_OK; }
+	STDMETHODIMP PostMoveItem(DWORD, IShellItem*, IShellItem*, LPCWSTR, HRESULT, IShellItem*) override { return S_OK; }
+	STDMETHODIMP PreCopyItem(DWORD, IShellItem*, IShellItem*, LPCWSTR) override { return S_OK; }
+	STDMETHODIMP PostCopyItem(DWORD, IShellItem*, IShellItem*, LPCWSTR, HRESULT, IShellItem*) override { return S_OK; }
+	STDMETHODIMP PostDeleteItem(DWORD, IShellItem*, HRESULT, IShellItem*) override { return S_OK; }
+	STDMETHODIMP PreNewItem(DWORD, IShellItem*, LPCWSTR) override { return S_OK; }
+	STDMETHODIMP PostNewItem(DWORD, IShellItem*, LPCWSTR, LPCWSTR, DWORD, HRESULT, IShellItem*) override { return S_OK; }
+	STDMETHODIMP UpdateProgress(UINT, UINT) override { return S_OK; }
+	STDMETHODIMP ResetTimer() override { return S_OK; }
+	STDMETHODIMP PauseTimer() override { return S_OK; }
+	STDMETHODIMP ResumeTimer() override { return S_OK; }
+
+private:
+	bool _hasRefusedItem = false;
+};
+
+[[nodiscard]] bool isUserCancellation(const HRESULT result) noexcept
+{
+	// When you close the system dialog with the title bar X rather than the cancel button inside the dialog
+	static constexpr HRESULT UserCancelledAltError = 0x800704c7L;
+	return result == COPYENGINE_E_USER_CANCELLED || result == UserCancelledAltError;
+}
+
+// sink: optional
+HRESULT deleteThroughShell(const std::vector<std::wstring>& items, const DWORD flags, void* parentWindow, IFileOperationProgressSink* sink = nullptr)
 {
 	CO_INIT_HELPER(COINIT_APARTMENTTHREADED);
 
@@ -715,52 +763,86 @@ bool OsShell::deleteItems(const std::vector<std::wstring>& items, bool moveToTra
 
 	const ComPtr<IShellItemArray> iArray = createShellItemArray(items, UnresolvedPaths::Fail);
 	if (!iArray)
-		return false;
+		return E_FAIL;
 
 	ComPtr<IFileOperation> iOperation;
 	HRESULT result = CoCreateInstance(CLSID_FileOperation, nullptr, CLSCTX_ALL, IID_IFileOperation, reinterpret_cast<void**>(iOperation.GetAddressOf()));
 	if (!SUCCEEDED(result) || !iOperation)
 	{
 		qInfo() << "CoCreateInstance(CLSID_FileOperation, 0, CLSCTX_ALL, IID_IFileOperation, (void**)&iOperation) failed";
-		return false;
+		return E_FAIL;
+	}
+
+	if (sink)
+	{
+		// Without the sink, nothing would keep the items it refuses
+		DWORD cookie = 0;
+		if (const HRESULT adviseResult = iOperation->Advise(sink, &cookie); FAILED(adviseResult))
+		{
+			qInfo() << "Advise failed";
+			return adviseResult;
+		}
 	}
 
 	result = iOperation->DeleteItems(iArray.Get());
 	if (!SUCCEEDED(result))
 	{
 		qInfo() << "DeleteItems failed";
+		return result;
 	}
-	else
+
+	result = iOperation->SetOperationFlags(flags);
+	if (!SUCCEEDED(result))
+		qInfo() << "SetOperationFlags failed";
+
+	result = iOperation->SetOwnerWindow(reinterpret_cast<HWND>(parentWindow));
+	if (!SUCCEEDED(result))
+		qInfo() << "SetOwnerWindow failed";
+
+	result = iOperation->PerformOperations();
+	if (!SUCCEEDED(result) && !isUserCancellation(result))
 	{
-		if (moveToTrash)
-		{
-			result = iOperation->SetOperationFlags(FOF_ALLOWUNDO);
-		}
-		else
-			result = iOperation->SetOperationFlags(FOF_WANTNUKEWARNING);
-
-		if (!SUCCEEDED(result))
-			qInfo() << "SetOperationFlags failed";
-
-		result = iOperation->SetOwnerWindow(reinterpret_cast<HWND>(parentWindow));
-		if (!SUCCEEDED(result))
-			qInfo() << "SetOwnerWindow failed";
-
-		// When you close the system dialog with the title bar X rather than the cancel button inside the dialog
-		static constexpr HRESULT UserCancelledAltError = 0x800704c7L;
-
-		result = iOperation->PerformOperations();
-		if (!SUCCEEDED(result) && result != COPYENGINE_E_USER_CANCELLED && result != UserCancelledAltError)
-		{
-			qInfo().nospace() << "PerformOperations failed with 0x" << Qt::hex << (uint32_t)result;
-			if (result == COPYENGINE_E_REQUIRES_ELEVATION)
-				qInfo() << "Elevation required";
-		}
-		else
-			result = S_OK;
+		qInfo().nospace() << "PerformOperations failed with 0x" << Qt::hex << (uint32_t)result;
+		if (result == COPYENGINE_E_REQUIRES_ELEVATION)
+			qInfo() << "Elevation required";
 	}
 
-	return SUCCEEDED(result);
+	return result;
+}
+
+} // namespace
+
+bool OsShell::deleteItems(const std::vector<std::wstring>& items, bool moveToTrash, void * parentWindow)
+{
+	const HRESULT result = deleteThroughShell(items, moveToTrash ? FOF_ALLOWUNDO : FOF_WANTNUKEWARNING, parentWindow);
+	return SUCCEEDED(result) || isUserCancellation(result);
+}
+
+bool OsShell::moveItemsToTrash(const std::vector<std::wstring>& items, void* parentWindow)
+{
+	// An operation per drive or network share: a refused item ends its operation
+	std::map<QString, std::vector<std::wstring>> itemsByRoot;
+	for (const std::wstring& item : items)
+	{
+		const QString path = QString::fromStdWString(item);
+		itemsByRoot[path.first(absoluteRootLength(path)).toLower()].push_back(item);
+	}
+
+	// Without FOF_NOCONFIRMATION, the shell asks whether to delete permanently before the sink can refuse.
+	// FOF_WANTNUKEWARNING keeps that question for an item that passes the sink and still cannot go to the trash.
+	static constexpr DWORD flags = FOFX_RECYCLEONDELETE | FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_WANTNUKEWARNING;
+
+	bool success = true;
+	for (const auto& [root, itemsOfRoot] : itemsByRoot)
+	{
+		const auto sink = Microsoft::WRL::Make<CTrashOnlySink>();
+		const HRESULT result = deleteThroughShell(itemsOfRoot, flags, parentWindow, sink.Get());
+		if (isUserCancellation(result))
+			break;
+		if (FAILED(result) && !sink->hasRefusedItem())
+			success = false;
+	}
+	return success;
 }
 
 bool OsShell::recycleBinContextMenu(void *parentWindow)

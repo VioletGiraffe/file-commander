@@ -24,6 +24,7 @@ through execution queues, queued Qt invocations, listener callbacks, or typed op
 | `CFileSystemWatcher` | `thin_io::directory_watcher`, read on the UI tick; a tree watch is armed and read on the listing pool | Directory change notification; thin_io's own threads are in its README |
 | `CFileComparator` | `CBackgroundTask` per comparison | One two-file content comparison; the UI polls it from a modal progress dialog |
 | `CFolderComparison` | `CBackgroundTask` per comparison | Tree scan and compare; the UI polls it from a modal progress dialog |
+| `CDuplicateDeletionCheck` | `CBackgroundTask` per check | Rechecking marked duplicates before they are deleted; the UI polls it from a modal progress dialog |
 | `CBatchRenameRun` | `CBackgroundTask` per step | One batch rename step's renames, on the items the session hands out; the UI polls it from a modal progress dialog |
 | `CFileStatisticsScan` | `CBackgroundTask` per scan | The Statistics command's scan; the GUI's Statistics window polls it, the TUI a modal progress dialog |
 | `CFolderAvailabilityChecker` | one-thread pool per volume, abandoning running tasks at destruction | Whether folders exist, for the favorites editor, which polls it. A check of an unreachable network share can block for tens of seconds |
@@ -116,7 +117,7 @@ thread if that finds it stale first.
   being listed, or the file being opened or read.
 - `CShellOperationRunner` is owned outside the main window and drains UI events while waiting at shutdown. This
   preserves the native owner window and avoids deadlocking shell work that still marshals through the UI thread.
-- Destroying a `CFileStatisticsScan`, `CFolderComparison` or `CFileComparator`, or cancelling a `CBatchRenameRun`, joins
+- Destroying a `CFileStatisticsScan`, `CFolderComparison`, `CFileComparator` or `CDuplicateDeletionCheck`, or cancelling a `CBatchRenameRun`, joins
   its thread on the UI thread: closing the Statistics window or cancelling a progress dialog waits until the work
   notices the cancellation. A statistics scan notices it between the paths it was given and between directory listings,
   a batch rename between items.

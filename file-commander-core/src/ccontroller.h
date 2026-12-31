@@ -152,8 +152,8 @@ public:
 	// displayDirSize() for every folder side p lists
 	void displayEachDirSize(Panel p);
 	// Moves the items to the trash on a worker thread. backend: QtTrash, or NativeShellTrash on macOS.
-	// onFailures runs on the UI thread with the items the trash refused; not when it refused none, or after shutdown().
-	void moveToTrash(QStringList paths, DeletionBackend backend, std::function<void(const std::vector<OsShell::TrashFailure>& failures)> onFailures);
+	// onFinished runs on the UI thread with the items the trash refused, if any; not after shutdown().
+	void moveToTrash(QStringList paths, DeletionBackend backend, std::function<void(const std::vector<OsShell::TrashFailure>& failures)> onFinished);
 	// Flattens the current directory and displays all its child files on one level
 	void showAllFilesFromCurrentFolderAndBelow(Panel p);
 	// See CPanel::showSearchResults()

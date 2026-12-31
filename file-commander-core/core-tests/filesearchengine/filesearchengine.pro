@@ -36,7 +36,8 @@ SOURCES += \
 	enginebehaviortests.cpp \
 	searchfieldtests.cpp \
 	resultsbuffertests.cpp \
-	duplicatefindertests.cpp
+	duplicatefindertests.cpp \
+	duplicatedeletiontests.cpp
 
 HEADERS += \
 	searchenginetesthelpers.h

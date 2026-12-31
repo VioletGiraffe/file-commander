@@ -96,3 +96,50 @@ TEST_CASE("Duplicate sets model: totals and paths cover every set until the mode
 	CHECK(model.totals().files == 0);
 	CHECK(model.filePaths().isEmpty());
 }
+
+TEST_CASE("Duplicate sets model: marks are counted and one file of a set stays unmarked", "[duplicatesets]")
+{
+	Model model;
+	QAbstractItemModelTester tester{ &model, QAbstractItemModelTester::FailureReportingMode::Fatal };
+	model.addSets(batchOf(duplicateSet(QSL("a"), 10, 2), duplicateSet(QSL("b"), 100, 3)));
+
+	CHECK(model.duplicatesToDelete().empty());
+	CHECK(model.setMarked(1, 1, true));
+	CHECK_FALSE(model.setMarked(1, 0, true));
+	CHECK(model.markedTotals().files == 1);
+	CHECK(model.markedTotals().bytes == 10);
+	CHECK_FALSE(model.index(0, Model::MarkedColumn).data().isValid());
+	CHECK(model.index(1, Model::MarkedColumn).data().toInt() == 1);
+
+	model.changeAllMarks(&CMarkedDuplicateSet::markAllButNewest);
+	CHECK(model.markedTotals().files == 3);
+	CHECK(model.markedTotals().bytes == 210);
+	const std::vector<DuplicatesToDelete> duplicates = model.duplicatesToDelete();
+	REQUIRE(duplicates.size() == 2);
+	CHECK(duplicates[0].filesToKeep.size() == 1);
+	CHECK(duplicates[0].filesToKeep[0].fullAbsolutePath() == QSL("C:/0/b"));
+	CHECK(duplicates[0].filesToDelete.size() == 2);
+}
+
+TEST_CASE("Duplicate sets model: removing files removes the sets left with one and sorts the others again", "[duplicatesets]")
+{
+	Model model;
+	QAbstractItemModelTester tester{ &model, QAbstractItemModelTester::FailureReportingMode::Fatal };
+	model.addSets(batchOf(duplicateSet(QSL("a"), 100, 4), duplicateSet(QSL("b"), 100, 2)));
+	model.addSets(batchOf(duplicateSet(QSL("c"), 75, 3), duplicateSet(QSL("d"), 10, 2)));
+	REQUIRE(names(model) == QStringList{ QSL("a"), QSL("c"), QSL("b"), QSL("d") });
+	const QPersistentModelIndex a = model.index(0, Model::NameColumn), b = model.index(2, Model::NameColumn);
+
+	// Leaves a with 100 bytes to free, less than c's 150
+	model.removeFiles({ QSL("C:/1/a"), QSL("C:/2/a"), QSL("C:/1/b"), QSL("C:/0/d"), QSL("C:/not listed") });
+	CHECK(names(model) == QStringList{ QSL("c"), QSL("a") });
+	CHECK(a.row() == 1);
+	CHECK_FALSE(b.isValid());
+	CHECK(model.totals().sets == 2);
+	CHECK(model.totals().files == 5);
+	CHECK(model.totals().bytesToFree == 250);
+
+	model.removeFiles(model.filePaths().mid(0, 2) + QStringList{ QSL("C:/0/a") });
+	CHECK(model.rowCount() == 0);
+	CHECK(model.totals().sets == 0);
+}

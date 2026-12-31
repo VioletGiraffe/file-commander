@@ -1,6 +1,8 @@
 #pragma once
 
+#include "duplicatefinder/cduplicatedeletioncheck.h"
 #include "duplicatefinder/cduplicatefinder.h"
+#include "duplicatefinder/cmarkedduplicateset.h"
 
 
 // Submodule includes
@@ -12,14 +14,23 @@ DISABLE_COMPILER_WARNINGS
 #include <QStringList>
 RESTORE_COMPILER_WARNINGS
 
+#include <functional>
 #include <memory>
+#include <stddef.h>
+#include <stdint.h>
 #include <vector>
 
-// The sets that a duplicate search has found, one per row, sorted as they are added
+// The sets that a duplicate search has found, one per row, sorted as they are added. Holds the marks on their files.
 class CDuplicateSetsModel final : public QAbstractTableModel
 {
 public:
-	enum Column { NameColumn, CopiesColumn, FileSizeColumn, BytesToFreeColumn, NumberOfColumns };
+	enum Column { NameColumn, CopiesColumn, MarkedColumn, FileSizeColumn, BytesToFreeColumn, NumberOfColumns };
+
+	struct MarkedTotals
+	{
+		uint64_t files = 0;
+		uint64_t bytes = 0;
+	};
 
 	using QAbstractTableModel::QAbstractTableModel;
 
@@ -27,10 +38,22 @@ public:
 	void addSets(std::vector<DuplicateSet> sets);
 	void clear();
 
-	[[nodiscard]] const DuplicateSet& setAt(int row) const;
+	// Files that are gone, by path, never all files of a set. A set left with a single file is removed.
+	void removeFiles(const QStringList& paths);
+
+	[[nodiscard]] const DuplicateSet& setAt(int row) const { return markedSetAt(row).set(); }
+	[[nodiscard]] const CMarkedDuplicateSet& markedSetAt(int row) const;
 	[[nodiscard]] const DuplicateTotals& totals() const noexcept { return _totals; }
 	// Of all sets, in the displayed order
 	[[nodiscard]] QStringList filePaths() const;
+
+	// See CMarkedDuplicateSet::setMarked()
+	[[nodiscard]] bool setMarked(int row, size_t fileIndex, bool marked);
+	// Calls changeMarks for every set
+	void changeAllMarks(const std::function<void (CMarkedDuplicateSet& set)>& changeMarks);
+	[[nodiscard]] MarkedTotals markedTotals() const;
+	// The sets with marked files
+	[[nodiscard]] std::vector<DuplicatesToDelete> duplicatesToDelete() const;
 
 	void sort(int column, Qt::SortOrder order = Qt::AscendingOrder) override;
 
@@ -40,10 +63,11 @@ public:
 	[[nodiscard]] QVariant headerData(int section, Qt::Orientation orientation, int role) const override;
 
 private:
-	[[nodiscard]] bool sortsBefore(const DuplicateSet& left, const DuplicateSet& right) const;
+	[[nodiscard]] bool sortsBefore(const CMarkedDuplicateSet& left, const CMarkedDuplicateSet& right) const;
 
 private:
-	std::vector<std::unique_ptr<DuplicateSet>> _sets; // In the displayed order
+	// In the displayed order. A changed mark does not move its set, so the order by marked files can be out of date.
+	std::vector<std::unique_ptr<CMarkedDuplicateSet>> _sets;
 	DuplicateTotals _totals;
 	Column _sortColumn = BytesToFreeColumn;
 	Qt::SortOrder _sortOrder = Qt::DescendingOrder;

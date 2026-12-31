@@ -64,6 +64,10 @@ public:
 		TransferPrompt promptPolicy, std::function<void(const OperationSummary&)> onCompletion = {});
 	// Must precede deleting, moving or renaming these paths: a viewer may hold one of them open, an editor a folder below them.
 	void releaseFilesWithin(const QStringList& paths);
+	// One at a time: requires !movingFilesToTrash(). Asks for no confirmation. Never deletes permanently: the files that the trash cannot take stay.
+	// onFinished: called on the UI thread with the files that are still there. Not called if this window is destroyed first.
+	void moveFilesToTrash(QStringList paths, std::function<void(const QStringList& remainingPaths)> onFinished);
+	[[nodiscard]] bool movingFilesToTrash() const noexcept { return _movingFilesToTrash; }
 
 	// Returns the position that a new dialog should move() to (top left)
 	[[nodiscard]] QPoint nextBackgroundDialogPosition(QSize dialogFrameSize) const;
@@ -232,6 +236,7 @@ private:
 
 	enum { NormalWindow, MaximizedWindow } _windowStateBeforeFullscreen = NormalWindow;
 
+	bool _movingFilesToTrash = false; // By moveFilesToTrash() only
 	std::vector<CFileOperationDialog*> _activeFileOperationDialogs;
 	std::vector<QMainWindow*> _toolWindows; // Parentless top-level windows: each deletes itself on close, ~CMainWindow deletes the rest
 

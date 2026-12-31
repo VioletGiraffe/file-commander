@@ -532,5 +532,8 @@ void deleteSelectedItems(CController& controller, const Panel sourcePanel, const
 
 	assert_and_return_r(backend == DeletionBackend::QtTrash, );
 	if (confirmed(QStringLiteral("Delete"), QStringLiteral("Move %1 to the trash?").arg(itemsText(items)), QStringLiteral("Move to trash")))
-		controller.moveToTrash(std::move(paths), backend, [](const std::vector<OsShell::TrashFailure>& failures) { offerPermanentDeletion(failures); });
+		controller.moveToTrash(std::move(paths), backend, [](const std::vector<OsShell::TrashFailure>& failures) {
+			if (!failures.empty())
+				offerPermanentDeletion(failures);
+		});
 }

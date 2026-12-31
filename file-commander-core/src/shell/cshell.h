@@ -75,6 +75,9 @@ namespace OsShell
 #ifdef _WIN32
 	// Through the shell, which shows its own progress, prompts and errors
 	bool deleteItems(const std::vector<std::wstring>& items, bool moveToTrash = true, void *parentWindow = nullptr);
+	// As above, but never deletes permanently: items that the trash cannot take, as on a network drive, stay.
+	// Asks for no confirmation. Returns true if the only items left are those, or if the user cancelled.
+	bool moveItemsToTrash(const std::vector<std::wstring>& items, void* parentWindow);
 #elif defined __APPLE__
 	// Moves each item to the trash, continuing past failures. Empty when every item was moved.
 	// Never call it on the main thread: it waits for a completion that may be delivered there.

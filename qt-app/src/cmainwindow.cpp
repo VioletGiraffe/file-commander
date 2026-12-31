@@ -59,7 +59,9 @@
 #include "fileoperations/fileoperationtypes.h"
 #include "fileoperationsui/cfileoperationdialog.h"
 #include "fileoperationsui/usermessagebox.h"
+#include "fs.hpp" // thin_io
 #include "logger/cloggerinmemory.h"
+#include "qt_paths.hpp" // thin_io
 #include "qtcore_helpers/qdatetime_helpers.hpp"
 #include "qtcore_helpers/qstring_helpers.hpp"
 #include "shelloperations/cshelloperationrunner.h"
@@ -994,6 +996,29 @@ void CMainWindow::moveSelectedFiles(const TransferPrompt promptPolicy)
 		launchFileTransfer(TransferKind::Move, absolutePathsOf(_controller->panel(_currentFileList->panelPosition()).selectedItemsOrCurrentItem()), _otherFileList->currentDirPathNative(), promptPolicy);
 }
 
+#ifdef _WIN32
+[[nodiscard]] static std::vector<std::wstring> nativePathsOf(const QStringList& paths)
+{
+	std::vector<std::wstring> nativePaths;
+	nativePaths.reserve(static_cast<size_t>(paths.size()));
+	for (const QString& path : paths)
+		nativePaths.emplace_back(toNativeSeparators(path).toStdWString());
+	return nativePaths;
+}
+#else
+// The items, and a line with the reason for each
+[[nodiscard]] static std::pair<QStringList, QString> pathsAndDetailsOf(const std::vector<OsShell::TrashFailure>& failures)
+{
+	QStringList paths, details;
+	for (const OsShell::TrashFailure& failure : failures)
+	{
+		paths.push_back(failure.path);
+		details.push_back(failure.path % QStringLiteral(": ") % failure.reason);
+	}
+	return { paths, details.join('\n') };
+}
+#endif
+
 void CMainWindow::deleteFiles()
 {
 	performDeletion(true);
@@ -1025,20 +1050,57 @@ void CMainWindow::performDeletion(const bool toTrash)
 	releaseFilesWithin(sourcePaths);
 
 #ifdef _WIN32
-	std::vector<std::wstring> paths;
-	paths.reserve(static_cast<size_t>(sourcePaths.size()));
-	for (const QString& path : sourcePaths)
-		paths.emplace_back(toNativeSeparators(path).toStdWString());
-
 	auto* windowHandle = WidgetUtils::nativeOwnerWinId(this);
 	const bool moveToTrash = backend == DeletionBackend::NativeShellTrash;
-	_shellOperations.run([this, paths = std::move(paths), moveToTrash, windowHandle]() {
+	_shellOperations.run([this, paths = nativePathsOf(sourcePaths), moveToTrash, windowHandle]() {
 		if (!OsShell::deleteItems(paths, moveToTrash, windowHandle))
 			QMetaObject::invokeMethod(this, showDeleteItemsError, Qt::QueuedConnection);
 		QMetaObject::invokeMethod(this, [this] { _controller->refreshUnwatchedViews(); }, Qt::QueuedConnection);
 	});
 #else
-	_controller->moveToTrash(std::move(sourcePaths), backend, [this](const std::vector<OsShell::TrashFailure>& failures) { offerPermanentDeletion(failures); });
+	_controller->moveToTrash(std::move(sourcePaths), backend, [this](const std::vector<OsShell::TrashFailure>& failures) {
+		if (!failures.empty())
+			offerPermanentDeletion(failures);
+	});
+#endif
+}
+
+void CMainWindow::moveFilesToTrash(QStringList paths, std::function<void(const QStringList& remainingPaths)> onFinished)
+{
+	assert_and_return_r(!_movingFilesToTrash, );
+	_movingFilesToTrash = true;
+	releaseFilesWithin(paths);
+
+#ifdef _WIN32
+	auto* windowHandle = WidgetUtils::nativeOwnerWinId(this);
+	_shellOperations.run([this, paths = std::move(paths), windowHandle, onFinished = std::move(onFinished)] {
+		if (!OsShell::moveItemsToTrash(nativePathsOf(paths), windowHandle))
+			QMetaObject::invokeMethod(this, showDeleteItemsError, Qt::QueuedConnection);
+
+		QStringList remainingPaths;
+		for (const QString& path : paths)
+		{
+			// Any other error, such as a disconnected drive, does not tell that the file is gone
+			const auto status = thin_io::get_entry_status(thin_io::native_path(path).data(), thin_io::link_behavior::do_not_follow);
+			if (status || status.error().native_code != ERROR_FILE_NOT_FOUND)
+				remainingPaths.push_back(path);
+		}
+
+		QMetaObject::invokeMethod(this, [this, onFinished, remainingPaths] {
+			_movingFilesToTrash = false;
+			_controller->refreshUnwatchedViews();
+			onFinished(remainingPaths);
+		}, Qt::QueuedConnection);
+	});
+#else
+	_controller->moveToTrash(std::move(paths), deletionBackendFor(true, DesktopShellUse::Allowed),
+		[this, onFinished = std::move(onFinished)](const std::vector<OsShell::TrashFailure>& failures) {
+			_movingFilesToTrash = false;
+			const auto [remainingPaths, details] = pathsAndDetailsOf(failures);
+			onFinished(remainingPaths);
+			if (!failures.empty())
+				MessageDialog::notice(this, tr("Cannot move to trash"), tr("Files that could not be moved to the trash: %1.").arg(failures.size()), details);
+		});
 #endif
 }
 
@@ -1062,17 +1124,11 @@ void CMainWindow::startPermanentDeletion(const QStringList& paths)
 #ifndef _WIN32
 void CMainWindow::offerPermanentDeletion(const std::vector<OsShell::TrashFailure>& failures)
 {
-	QStringList failedPaths, details;
-	for (const OsShell::TrashFailure& failure : failures)
-	{
-		failedPaths.push_back(failure.path);
-		details.push_back(failure.path % QStringLiteral(": ") % failure.reason);
-	}
-
+	const auto [failedPaths, details] = pathsAndDetailsOf(failures);
 	const QString text = failures.size() == 1
 		? tr("This item could not be moved to the trash. Delete it permanently?")
 		: tr("%1 items could not be moved to the trash. Delete them permanently?").arg(failures.size());
-	if (MessageDialog::question(this, tr("Cannot move to trash"), text, { tr("Delete permanently") }, 0, true, QMessageBox::Warning, details.join('\n')))
+	if (MessageDialog::question(this, tr("Cannot move to trash"), text, { tr("Delete permanently") }, 0, true, QMessageBox::Warning, details))
 		startPermanentDeletion(failedPaths);
 }
 #endif

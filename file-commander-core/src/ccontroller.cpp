@@ -908,7 +908,7 @@ void CController::displayEachDirSize(const Panel p)
 		displayDirSize(p, hash);
 }
 
-void CController::moveToTrash(QStringList paths, const DeletionBackend backend, std::function<void(const std::vector<OsShell::TrashFailure>&)> onFailures)
+void CController::moveToTrash(QStringList paths, const DeletionBackend backend, std::function<void(const std::vector<OsShell::TrashFailure>&)> onFinished)
 {
 	std::vector<OsShell::TrashFailure> (*trash)(const QStringList&) = nullptr;
 	if (backend == DeletionBackend::QtTrash)
@@ -919,11 +919,10 @@ void CController::moveToTrash(QStringList paths, const DeletionBackend backend, 
 #endif
 	assert_and_return_r(trash, );
 
-	_workerPool.enqueue([this, trash, paths = std::move(paths), onFailures = std::move(onFailures)] {
-		execOnUiThread([this, onFailures, failures = trash(paths)] {
+	_workerPool.enqueue([this, trash, paths = std::move(paths), onFinished = std::move(onFinished)] {
+		execOnUiThread([this, onFinished, failures = trash(paths)] {
 			refreshUnwatchedViews();
-			if (!failures.empty())
-				onFailures(failures);
+			onFinished(failures);
 		});
 	});
 }

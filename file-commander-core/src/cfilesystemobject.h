@@ -99,6 +99,7 @@ public:
 	CFileSystemObject(const CFileSystemObject&) = default;
 
 	// Either separator on Windows. A path that is not absolute makes an empty object: see resolveUserPath() for typed text.
+	// Windows: the size and the times come from the folder's listing, which can lag behind a file being written or changed through another hard link.
 	explicit CFileSystemObject(const QString& path);
 	// A listed child of parentPath, which ends with a separator
 	CFileSystemObject(const QString& parentPath, const thin_io::directory_entry& entry);

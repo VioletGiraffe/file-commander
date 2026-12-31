@@ -14,7 +14,9 @@ HEADERS += \
 	src/cfilesystemobject.h \
 	src/ccontroller.h \
 	src/detail/file_list_hashmap.h \
+	src/duplicatefinder/cduplicatedeletioncheck.h \
 	src/duplicatefinder/cduplicatefinder.h \
+	src/duplicatefinder/cmarkedduplicateset.h \
 	src/fileoperationresultcode.h \
 	src/cpanel.h \
 	src/filesystemhelpers/entryidentityhash.h \
@@ -53,7 +55,9 @@ SOURCES += \
 	src/cfilesystemobject.cpp \
 	src/ccontroller.cpp \
 	src/cpanel.cpp \
+	src/duplicatefinder/cduplicatedeletioncheck.cpp \
 	src/duplicatefinder/cduplicatefinder.cpp \
+	src/duplicatefinder/cmarkedduplicateset.cpp \
 	src/filesystemhelperfunctions.cpp \
 	src/filesystemhelpers/filestatistics.cpp \
 	src/filesystemhelpers/folderavailabilitychecker.cpp \
