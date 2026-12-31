@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798742398004,
+  "lastUpdate": 1798751069237,
   "repoUrl": "https://github.com/VioletGiraffe/file-commander",
   "entries": {
     "File Commander metrics": [
@@ -47615,6 +47615,105 @@ window.BENCHMARK_DATA = {
           {
             "name": "Section .text",
             "value": 6028.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rdata",
+            "value": 1897.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .pdata",
+            "value": 96.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rsrc",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .data",
+            "value": 68.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .reloc",
+            "value": 19.5,
+            "unit": "KB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "committer": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "distinct": true,
+          "id": "bcd18bbcf0986e97773a6ca6d17006aae06916d7",
+          "message": "Find in the text viewer and the editor: Ctrl+F highlights and counts the matches of the remembered text without pressing Enter; qtutils updated",
+          "timestamp": "2026-12-31T22:44:33+02:00",
+          "tree_id": "0f3c4c86a672024c0df2a0447348a6f53c40654f",
+          "url": "https://github.com/VioletGiraffe/file-commander/commit/bcd18bbcf0986e97773a6ca6d17006aae06916d7"
+        },
+        "date": 1798751065236,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Lines of code (app)",
+            "value": 33713,
+            "unit": "LOC"
+          },
+          {
+            "name": "Lines of code (libs)",
+            "value": 53163,
+            "unit": "LOC"
+          },
+          {
+            "name": "FileCommander.exe size",
+            "value": 8186,
+            "unit": "KB"
+          },
+          {
+            "name": "fcterm.exe size",
+            "value": 1398,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_csvviewer.dll size",
+            "value": 362,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_folderviewer.dll size",
+            "value": 293,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_imageviewer.dll size",
+            "value": 277.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_systempreview.dll size",
+            "value": 129.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_textviewer.dll size",
+            "value": 2056,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .text",
+            "value": 6029,
             "unit": "KB"
           },
           {
