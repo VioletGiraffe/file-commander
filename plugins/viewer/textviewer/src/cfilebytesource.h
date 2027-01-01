@@ -9,8 +9,8 @@
 
 class QString;
 
-// A file's bytes, read on request. The file stays open: others can delete or rename it,
-// but on Windows not rename its folder, nor replace it by renaming another file to its name.
+// A file's bytes, read on request. The file stays open: others can delete or rename it, but on Windows not rename its folder.
+// Replacing it by renaming another file to its name works there only with thin_io::rename_entry(), on NTFS. Then the bytes stay those of the replaced file.
 class CFileByteSource final : public CByteSource
 {
 public:

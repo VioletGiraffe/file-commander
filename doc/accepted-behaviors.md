@@ -171,9 +171,11 @@ invalidates the reason given.
 
 - In the hex view and in a file over 25 MB, a regex match reaches at most 64 KB past the 1 MB block it starts in: Find searches in
   blocks. A longer match is cut there or, if the regex needs its end, not found.
-- A file over 25 MB stays open while it is viewed, as text and as hex: it is read as needed. Others can delete or rename it. On Windows,
-  neither they nor the app's own copying, moving and built-in editor can replace it by renaming another file to its name, and others
-  cannot rename its folder.
+- A file over 25 MB stays open while it is viewed, as text and as hex: it is read as needed. On Windows, this is in the way of:
+  - other programs that save the file by renaming a new one to its name, or that rename its folder. They can delete or rename the file;
+  - the built-in editor, which saves that way too: saving fails until the viewer shows something else;
+  - the app's own copying, moving and renaming over the file, only where the file system cannot replace an open file: FAT, exFAT, a network share.
+    On NTFS they succeed, and the viewer shows the old content until the file is loaded again.
 - A file over 25 MB shows "The file was closed" after a delete or rename the user cancels: the app closes the viewed file before asking.
   Press 1 to 6 in the viewer, or F5 in its window, to show the file again.
 - The encoding of a file over 25 MB is detected from eight samples of 64 KB spread over it. What they miss is shown wrong until
