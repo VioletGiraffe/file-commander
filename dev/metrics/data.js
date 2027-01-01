@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798761647790,
+  "lastUpdate": 1798829848964,
   "repoUrl": "https://github.com/VioletGiraffe/file-commander",
   "entries": {
     "File Commander metrics": [
@@ -47833,6 +47833,105 @@ window.BENCHMARK_DATA = {
           {
             "name": "Section .data",
             "value": 71.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .reloc",
+            "value": 20,
+            "unit": "KB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "committer": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "distinct": true,
+          "id": "7cbd815baf084dae6c09805ede52b7065d5a05d2",
+          "message": "Windows: overwriting a file over 25 MB that is open in the text viewer no longer fails (copying, moving or renaming over it)",
+          "timestamp": "2027-01-01T20:42:17+02:00",
+          "tree_id": "6219439613a6496fa2266658015003bfbb916e68",
+          "url": "https://github.com/VioletGiraffe/file-commander/commit/7cbd815baf084dae6c09805ede52b7065d5a05d2"
+        },
+        "date": 1798829845077,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Lines of code (app)",
+            "value": 35544,
+            "unit": "LOC"
+          },
+          {
+            "name": "Lines of code (libs)",
+            "value": 55434,
+            "unit": "LOC"
+          },
+          {
+            "name": "FileCommander.exe size",
+            "value": 8300,
+            "unit": "KB"
+          },
+          {
+            "name": "fcterm.exe size",
+            "value": 1402.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_csvviewer.dll size",
+            "value": 362,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_folderviewer.dll size",
+            "value": 292.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_imageviewer.dll size",
+            "value": 277.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_systempreview.dll size",
+            "value": 129.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_textviewer.dll size",
+            "value": 2147,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .text",
+            "value": 6116,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rdata",
+            "value": 1916.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .pdata",
+            "value": 100.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rsrc",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .data",
+            "value": 72,
             "unit": "KB"
           },
           {
