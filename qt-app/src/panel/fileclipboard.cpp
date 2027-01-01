@@ -7,6 +7,7 @@
 // Submodule includes
 #include "assert/advanced_assert.h"
 #include "qtcore_helpers/qstring_helpers.hpp"
+#include "text/listmarkers.h"
 #include "text/markdownwriter.h"
 
 
@@ -178,7 +179,7 @@ std::optional<UserMessage> saveClipboardAsNewFile(const QMimeData& mimeData, con
 		// The file is UTF-8, and a browser must not guess its encoding
 		return saveTextAsNewFile("<meta charset=\"utf-8\">\n" + mimeData.html().toUtf8(), folderPath, QSL(".html"));
 	case ClipboardFileFormat::PlainText:
-		return saveTextAsNewFile(mimeData.text().toUtf8(), folderPath, QSL(".txt"));
+		return saveTextAsNewFile(textWithListMarkers(mimeData.text(), mimeData.html()).toUtf8(), folderPath, QSL(".txt"));
 	}
 
 	assert_and_return_unconditional_r("Unknown ClipboardFileFormat", {});

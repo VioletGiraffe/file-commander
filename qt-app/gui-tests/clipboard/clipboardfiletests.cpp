@@ -211,6 +211,16 @@ TEST_CASE("Plain text is saved as UTF-8", "[clipboard][save]")
 	CHECK(savedFileContents(mimeData, PlainText, QSL("clipboard.txt")) == QSL("d1 = r − 1\nd2 within ±1.67").toUtf8());
 }
 
+TEST_CASE("Plain text gets the list numbers that only the HTML has", "[clipboard][save]")
+{
+	QMimeData mimeData;
+	mimeData.setHtml(QSL(
+		"<html>\n<body>\n<!--StartFragment--><ol dir=\"ltr\"><li>Open Catalog &gt; All, and search for <code dir=\"ltr\">2026</code>.</li>"
+		"<li>If it's there, right-click it.</li></ol><!--EndFragment-->\n</body>\n</html>"));
+	mimeData.setText(QSL("Open Catalog > All, and search for 2026.\nIf it's there, right-click it."));
+	CHECK(savedFileContents(mimeData, PlainText, QSL("clipboard.txt")) == "1. Open Catalog > All, and search for 2026.\n2. If it's there, right-click it.");
+}
+
 TEST_CASE("An image is saved as PNG or JPEG", "[clipboard][save]")
 {
 	QMimeData mimeData;
