@@ -373,8 +373,8 @@ void requireViewerStatus(CTerminalSession& session, const QString& text)
 	requireScreen(session, [&text](const CTerminalScreen& screen) { return screen.row(viewerStatusRow).contains(text); }, quoted(text) + QStringLiteral(" in the viewer's status row"));
 }
 
-// Searches with the viewer's find dialog, typing into its text field once the cursor is there
-void findInViewer(CTerminalSession& session, const QString& text)
+// Searches with the viewer's find dialog, typing into its text field once the cursor is there. toggleRegex: the option keeps its last state otherwise.
+void findInViewer(CTerminalSession& session, const QString& text, const bool toggleRegex = false)
 {
 	session.send(Keys::ctrl('f'));
 	requireScreen(session, [](const CTerminalScreen& screen) {
@@ -382,6 +382,8 @@ void findInViewer(CTerminalSession& session, const QString& text)
 		return textRow >= 0 && screen.cursorRow() == textRow;
 	}, QStringLiteral("the find dialog, with the cursor in its text field"));
 	session.typeText(text); // The field's text starts selected, so this replaces it
+	if (toggleRegex)
+		session.send(Keys::alt('g'));
 	session.send(Keys::Enter);
 }
 
@@ -2253,6 +2255,19 @@ TEST_CASE("In the viewer - a text with an emoji is found in a long file whatever
 	requireViewerStatus(*session, QStringLiteral("Found at line 70"));
 	session->send(Keys::shift(Keys::F3));
 	requireViewerStatus(*session, QStringLiteral("Found at line 50"));
+}
+
+TEST_CASE("In the viewer - Find tells a regex too complex for the text from one not found", "[tui]")
+{
+	const Sandbox sandbox;
+	sandbox.createFile(QStringLiteral("work/complex.txt"), QByteArray(40, 'a') + "! b");
+	auto session = startFcterm(sandbox);
+	openInViewer(*session, sandbox, QStringLiteral("complex.txt"));
+
+	findInViewer(*session, QStringLiteral("(a+)+$|b"), true);
+	requireViewerStatus(*session, QStringLiteral("Nothing found: the regex may be too complex"));
+	findInViewer(*session, QStringLiteral("c+"));
+	requireViewerStatus(*session, QStringLiteral("Not found"));
 }
 
 TEST_CASE("Ctrl+Q shows the file under the cursor over the other panel; follows the cursor but not onto a folder; leaves the focus where it was; Ctrl+Q ends it", "[tui]")

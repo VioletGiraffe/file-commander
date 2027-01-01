@@ -250,8 +250,8 @@ struct Match
 	return !spec.wholeWords || ((match.start == 0 || !isWordChar(haystack[match.start - 1], asciiWords)) && (match.end() >= haystack.size() || !isWordChar(haystack[match.end()], asciiWords)));
 }
 
-// The first acceptable match starting at `from` or after it
-[[nodiscard]] std::optional<Match> firstMatchFrom(const QString& haystack, const SearchSpec& spec, const QRegularExpression& regex, qsizetype from, const bool asciiWords)
+// The first acceptable match starting at `from` or after it. Sets gaveUp when there is none but the regex search failed: too complex a regex, or text that is not valid UTF-16.
+[[nodiscard]] std::optional<Match> firstMatchFrom(const QString& haystack, const SearchSpec& spec, const QRegularExpression& regex, qsizetype from, const bool asciiWords, bool& gaveUp)
 {
 	const Qt::CaseSensitivity caseSensitivity = spec.caseSensitive ? Qt::CaseSensitive : Qt::CaseInsensitive;
 	while (from <= haystack.size())
@@ -263,7 +263,10 @@ struct Match
 				++from; // A regex matches nothing when started inside a surrogate pair
 			const QRegularExpressionMatch found = regex.match(haystack, from);
 			if (!found.hasMatch())
+			{
+				gaveUp |= !found.isValid();
 				return std::nullopt;
+			}
 			match = { found.capturedStart(), found.capturedLength() };
 		}
 		else
@@ -281,13 +284,13 @@ struct Match
 	return std::nullopt;
 }
 
-// The last acceptable match starting before `before`. A regex is matched forward from the start: it cannot run backward.
-[[nodiscard]] std::optional<Match> lastMatchBefore(const QString& haystack, const SearchSpec& spec, const QRegularExpression& regex, const qsizetype before, const bool asciiWords)
+// The last acceptable match starting before `before`. Sets gaveUp as firstMatchFrom() does. A regex is matched forward from the start: it cannot run backward.
+[[nodiscard]] std::optional<Match> lastMatchBefore(const QString& haystack, const SearchSpec& spec, const QRegularExpression& regex, const qsizetype before, const bool asciiWords, bool& gaveUp)
 {
 	if (spec.regex)
 	{
 		std::optional<Match> last;
-		for (std::optional<Match> match = firstMatchFrom(haystack, spec, regex, 0, asciiWords); match && match->start < before; match = firstMatchFrom(haystack, spec, regex, match->start + 1, asciiWords))
+		for (std::optional<Match> match = firstMatchFrom(haystack, spec, regex, 0, asciiWords, gaveUp); match && match->start < before; match = firstMatchFrom(haystack, spec, regex, match->start + 1, asciiWords, gaveUp))
 			last = match;
 		return last;
 	}
@@ -308,7 +311,7 @@ struct Match
 	return std::nullopt;
 }
 
-enum class FindOutcome { Found, FoundAfterWrapAround, NotFound };
+enum class FindOutcome { Found, FoundAfterWrapAround, NotFound, GaveUp };
 
 // The find options last saved, shared with the GUI's find bar; no text
 [[nodiscard]] SearchSpec savedSearchOptions()
@@ -515,8 +518,9 @@ FindOutcome CTuiViewerContent::find(const SearchSpec& spec, const QRegularExpres
 {
 	const QString& text = haystack();
 	const qsizetype from = _match ? _match->start + (backward ? 0 : 1) : rowStart(_topRow);
+	bool gaveUp = false;
 	const auto search = [&](qsizetype position) {
-		return backward ? lastMatchBefore(text, spec, regex, position, isHex()) : firstMatchFrom(text, spec, regex, position, isHex());
+		return backward ? lastMatchBefore(text, spec, regex, position, isHex(), gaveUp) : firstMatchFrom(text, spec, regex, position, isHex(), gaveUp);
 	};
 
 	FindOutcome outcome = FindOutcome::Found;
@@ -527,7 +531,7 @@ FindOutcome CTuiViewerContent::find(const SearchSpec& spec, const QRegularExpres
 		outcome = FindOutcome::FoundAfterWrapAround;
 	}
 	if (!match)
-		return FindOutcome::NotFound;
+		return gaveUp ? FindOutcome::GaveUp : FindOutcome::NotFound;
 
 	_match = match;
 	scrollToShow(*match);
@@ -1239,6 +1243,9 @@ void CTuiFileView::find(const SearchSpec& search, const bool backward)
 		break;
 	case FindOutcome::NotFound:
 		_message = QStringLiteral("Not found");
+		break;
+	case FindOutcome::GaveUp:
+		_message = QStringLiteral("Nothing found: the regex may be too complex");
 		break;
 	}
 	updateStatusLine();
