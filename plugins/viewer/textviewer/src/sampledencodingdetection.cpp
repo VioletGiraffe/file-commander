@@ -15,7 +15,9 @@ DISABLE_COMPILER_WARNINGS
 RESTORE_COMPILER_WARNINGS
 
 #include <algorithm>
+#include <bit>
 #include <cstdint>
+#include <string_view>
 #include <utility>
 
 static constexpr int64_t charBytes = CTextBlockDecoder::maxCharBytes;
@@ -63,14 +65,28 @@ static std::optional<Samples> readSamples(const CByteSource& source)
 	return samples;
 }
 
-static std::optional<DetectedEncoding> encodingNamed(const QString& name, const QString& language)
+TextEncoding encodingOf(const QTextCodec& codec, const CByteSource& bytes)
+{
+	TextEncoding encoding{ .decoder = blockDecoderOf(codec), .name = QString::fromLatin1(codec.name()) };
+	const QByteArray firstBytes = bytes.read(0, std::min(bytes.size(), charBytes)).value_or(QByteArray{});
+	QString firstCharacters;
+	encoding.decoder.appendDecoded(firstBytes, firstCharacters);
+	if (firstCharacters.startsWith(QChar{ QChar::ByteOrderMark }))
+		encoding.byteOrderMarkSize = encoding.decoder.byteLength(firstBytes, 1);
+	return encoding;
+}
+
+static std::optional<TextEncoding> encodingNamed(const QString& name, const QString& language, const CByteSource& bytes)
 {
 	const QTextCodec* const codec = QTextCodec::codecForName(name.toLatin1());
 	assert_and_return_r(codec, std::nullopt);
-	return DetectedEncoding{ .decoder = blockDecoderOf(*codec), .name = name, .language = language };
+	TextEncoding encoding = encodingOf(*codec, bytes);
+	encoding.name = name;
+	encoding.language = language;
+	return encoding;
 }
 
-std::optional<DetectedEncoding> detectEncodingFromSamples(const CByteSource& bytes)
+std::optional<TextEncoding> detectEncodingFromSamples(const CByteSource& bytes)
 {
 	const std::optional<Samples> samples = readSamples(bytes);
 	if (!samples)
@@ -78,21 +94,36 @@ std::optional<DetectedEncoding> detectEncodingFromSamples(const CByteSource& byt
 
 	const QByteArray firstBytes = samples->bytes.first(std::min<qsizetype>(samples->bytes.size(), charBytes));
 	if (const auto byteOrderMark = CTextEncodingDetector::decodeUtfBom(firstBytes); !byteOrderMark.encoding.isEmpty())
-	{
-		std::optional<DetectedEncoding> encoding = encodingNamed(byteOrderMark.encoding, {});
-		if (encoding)
-			encoding->byteOrderMarkSize = encoding->decoder.byteLength(firstBytes, 1); // The mark is a character, U+FEFF
-		return encoding;
-	}
+		return encodingNamed(byteOrderMark.encoding, {}, bytes);
 
 	const bool hasNulBytes = isBinary(samples->bytes);
 	const auto detected = CTextEncodingDetector::decode(hasNulBytes ? samples->bytes : samples->wholeUtf8Characters);
 	if (!detected.encoding.isEmpty())
-		return encodingNamed(detected.encoding, detected.language);
+		return encodingNamed(detected.encoding, detected.language, bytes);
 	if (hasNulBytes)
 		return std::nullopt;
 
 	const QTextCodec* const localeCodec = QTextCodec::codecForLocale();
 	assert_and_return_r(localeCodec, std::nullopt);
-	return DetectedEncoding{ .decoder = blockDecoderOf(*localeCodec), .name = QString::fromLatin1(localeCodec->name()) };
+	return encodingOf(*localeCodec, bytes);
+}
+
+TextEncoding utf16EncodingFromSamples(const CByteSource& bytes)
+{
+	const std::optional<Samples> samples = readSamples(bytes);
+	const QStringConverter::Encoding byteOrder = utf16ByteOrder(samples ? samples->bytes : QByteArray{});
+	const QTextCodec* const codec = QTextCodec::codecForName(QStringConverter::nameForEncoding(byteOrder));
+	assert_r(codec); // Qt always has it
+	return encodingOf(*codec, bytes);
+}
+
+QStringConverter::Encoding utf16ByteOrder(const QByteArray& text)
+{
+	if (text.startsWith("\xFF\xFE"))
+		return QStringConverter::Utf16LE;
+	if (text.startsWith("\xFE\xFF"))
+		return QStringConverter::Utf16BE;
+	if (const char* const wideEncoding = CTextEncodingDetector::wideEncodingFromNulLayout(text))
+		return std::string_view{ wideEncoding }.ends_with("BE") ? QStringConverter::Utf16BE : QStringConverter::Utf16LE;
+	return std::endian::native == std::endian::big ? QStringConverter::Utf16BE : QStringConverter::Utf16LE;
 }

@@ -40,7 +40,7 @@ folderviewer.depends = core fileoperations-lib qtutils cpputils thin_io catch2-r
 
 SUBDIRS += textviewer text-encoding-detector
 textviewer.subdir = ../../plugins/viewer/textviewer/tests
-textviewer.depends = text-encoding-detector qtutils cpputils thin_io catch2-runner
+textviewer.depends = code-editor ksyntaxhighlighting text-encoding-detector qtutils cpputils thin_io catch2-runner
 text-encoding-detector.subdir = ../../text-encoding-detector/text-encoding-detector
 
 SUBDIRS += qtutils-tests

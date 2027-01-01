@@ -169,10 +169,22 @@ invalidates the reason given.
 
 ## Text viewer
 
-- In the hex view, a regex match reaches at most 64 KB past the 1 MB block it starts in: Find searches in blocks. A longer match
-  is cut there or, if the regex needs its end, not found.
-- The hex view of a file over 25 MB shows "The file was closed" after a delete or rename the user cancels: it reads the file as
-  needed, and the app closes the viewed file before asking. Press 6 in the viewer, or F5 in its window, to show the file again.
+- In the hex view and in a file over 25 MB, a regex match reaches at most 64 KB past the 1 MB block it starts in: Find searches in
+  blocks. A longer match is cut there or, if the regex needs its end, not found.
+- A file over 25 MB stays open while it is viewed, as text and as hex: it is read as needed. Others can delete or rename it. On Windows,
+  neither they nor the app's own copying, moving and built-in editor can replace it by renaming another file to its name, and others
+  cannot rename its folder.
+- A file over 25 MB shows "The file was closed" after a delete or rename the user cancels: the app closes the viewed file before asking.
+  Press 1 to 6 in the viewer, or F5 in its window, to show the file again.
+- The encoding of a file over 25 MB is detected from eight samples of 64 KB spread over it. What they miss is shown wrong until
+  the user picks the encoding: a file whose only non-ASCII characters are elsewhere opens as UTF-8.
+- Key 4 (UTF-8) shows any file over 25 MB, with a replacement character for each malformed byte. In a smaller file that is not UTF-8,
+  the key does nothing: there the whole content is checked.
+- Keys 7 and 8 (rendered HTML and Markdown) are disabled for a file over 25 MB: rendering needs the whole text.
+- In a file over 25 MB, a line over 64 KB can continue on a new row at most once per 256 KB. Otherwise, showing one row could mean
+  loading the whole file. Without line wrapping, a view of lines of tens of KB reads up to about 20 MB at once.
+- After a jump to the end of a file over 25 MB, its lines are counted up to there in the background even if the user goes back:
+  the line numbers are then there on return.
 - Rendered HTML and Markdown open the images they name on any network share, on the UI thread: Qt treats such a path as a
   local file. A downloaded file can make Windows contact a server that way, and an unreachable one can block the UI.
   Images on the web are not loaded. Filtering the paths was not judged worth the code. The folder viewer's README loads no images.

@@ -1,5 +1,6 @@
 #include "ctextviewer.h"
 #include "cfilebytesource.h"
+#include "sampledencodingdetection.h"
 
 #include "settings.h"
 
@@ -11,6 +12,7 @@
 #include "compiler/compiler_warnings_control.h"
 #include "qtcore_helpers/qt_helpers.hpp"
 #include "text/cbytesource.h"
+#include "text/ctextblockdecoder.h"
 #include "text/markdownimport.h"
 #include "widgets/cfindbar.h"
 #include "widgets/clightningfastviewer.h"
@@ -23,7 +25,6 @@ DISABLE_COMPILER_WARNINGS
 #include <QActionGroup>
 #include <QContextMenuEvent>
 #include <QFile>
-#include <QFileInfo>
 #include <QFontMetricsF>
 #include <QIcon>
 #include <QKeySequence>
@@ -48,8 +49,17 @@ RESTORE_COMPILER_WARNINGS
 #include <memory>
 #include <new>
 #include <optional>
-#include <string_view>
 #include <utility>
+
+// Larger HTML and Markdown files open as text
+static constexpr int64_t maxSizeForRendering = 3'000'000;
+// Larger files are read from disk as needed. The lines up to this size are counted at once.
+static constexpr int64_t maxLoadedFileSize = 25'000'000;
+
+[[nodiscard]] static TextEncoding latin1Encoding()
+{
+	return { .decoder = CTextBlockDecoder::latin1(), .name = QStringLiteral("ASCII") };
+}
 
 // A NUL byte alone does not mean binary: decode() reads BOM-less UTF-16 and UTF-32 out of NUL-carrying input and
 // declines the rest, running detection on neither
@@ -89,7 +99,7 @@ CTextViewer::CTextViewer() noexcept
 	addMenu(editMenu);
 
 	auto* const viewMenu = new QMenu{ tr("&View"), this };
-	addMenuAction(viewMenu, tr("Auto &Detect Encoding"), "1", [this] { redecodeCurrentFile(&CTextViewer::asDetectedAutomatically); });
+	addMenuAction(viewMenu, tr("Auto &Detect Encoding"), "1", [this] { redecodeCurrentFile(&CTextViewer::asDetectedAutomatically, nullptr); });
 
 	_viewAsGroup = new QActionGroup{ this };
 	const auto addViewAsAction = [&](const QString& text, const QString& shortcut, auto onTriggered) {
@@ -99,10 +109,10 @@ CTextViewer::CTextViewer() noexcept
 		return action;
 	};
 
-	_asciiAction = addViewAsAction(tr("&ASCII"), "2", [this] { redecodeCurrentFile(&CTextViewer::asAscii); });
-	_systemLocaleAction = addViewAsAction(tr("&System Locale"), "3", [this] { redecodeCurrentFile(&CTextViewer::asSystemDefault); });
-	_utf8Action = addViewAsAction(tr("UTF-&8"), "4", [this] { redecodeCurrentFile(&CTextViewer::asUtf8); });
-	_utf16Action = addViewAsAction(tr("UTF-1&6"), "5", [this] { redecodeCurrentFile(&CTextViewer::asUtf16); });
+	_asciiAction = addViewAsAction(tr("&ASCII"), "2", [this] { redecodeCurrentFile(&CTextViewer::asAscii, _asciiAction); });
+	_systemLocaleAction = addViewAsAction(tr("&System Locale"), "3", [this] { redecodeCurrentFile(&CTextViewer::asSystemDefault, _systemLocaleAction); });
+	_utf8Action = addViewAsAction(tr("UTF-&8"), "4", [this] { redecodeCurrentFile(&CTextViewer::asUtf8, _utf8Action); });
+	_utf16Action = addViewAsAction(tr("UTF-1&6"), "5", [this] { redecodeCurrentFile(&CTextViewer::asUtf16, _utf16Action); });
 	_hexAction = addViewAsAction(tr("&Hex"), "6", [this] { viewCurrentFileAsHex(); });
 	_htmlAction = addViewAsAction(tr("H&TML"), "7", [this] { renderCurrentFile(&CTextViewer::asHtml); });
 	_markdownAction = addViewAsAction(tr("&Markdown"), "8", [this] { renderCurrentFile(&CTextViewer::asMarkdown); });
@@ -154,12 +164,6 @@ void CTextViewer::releaseOpenFile()
 	_lightningViewer->setData(QByteArray{});
 }
 
-// Larger HTML and Markdown files open as text
-constexpr qsizetype maxSizeForRendering = 3'000'000;
-// Larger files open without encoding detection, and the hex view reads them from disk as needed.
-// detect() samples 256 KB whatever the input size, but the winning codec still decodes the whole file.
-constexpr qsizetype maxSizeForEncodingDetection = 25'000'000;
-
 QString CTextViewer::tryLoadFile(const QString& path)
 {
 	releaseOpenFile(); // Not left to the new content: a failed load shows none, and the host no longer knows the old path
@@ -167,9 +171,19 @@ QString CTextViewer::tryLoadFile(const QString& path)
 	_mimeType = QMimeDatabase().mimeTypeForFile(_sourceFilePath, QMimeDatabase::MatchContent).name();
 	_fastViewerOnly = false;
 	_detectionSkippedLabel->hide();
+	_keptPosition = {};
 
 	try
 	{
+		if (std::shared_ptr<const CByteSource> file = openIfTooLargeToLoad())
+		{
+			// Binary content opens as Latin-1, as it does when loaded
+			const std::optional<TextEncoding> detected = detectEncodingFromSamples(*file);
+			showTextFromDisk(std::move(file), detected.value_or(latin1Encoding()), detected ? viewAsActionOf(detected->name) : _asciiAction);
+			_detectionSkippedLabel->setVisible(!detected);
+			return {};
+		}
+
 		QByteArray textData;
 		if (!readSource(textData))
 			return unreadableFileMessage(path);
@@ -177,9 +191,8 @@ QString CTextViewer::tryLoadFile(const QString& path)
 		const auto decode = [&]() -> bool {
 			const qsizetype dataSize = textData.size();
 
-			// Binary content, and anything too large to decode, go to the fast viewer as Latin-1: every byte maps to a
-			// character. Size first: isBinaryContent() decodes, so it must not see a file this branch already rejects.
-			_fastViewerOnly = dataSize > maxSizeForEncodingDetection || isBinaryContent(textData);
+			// Binary content goes to the fast viewer as Latin-1: every byte maps to a character
+			_fastViewerOnly = isBinaryContent(textData);
 			if (_fastViewerOnly)
 			{
 				_detectionSkippedLabel->show();
@@ -214,17 +227,7 @@ bool CTextViewer::asDetectedAutomatically(const QByteArray& fileData)
 		showText(result.text);
 
 		encodingChanged(result.encoding, result.language);
-		// Guess which matching encoding could be marked as selected in the menu
-		if (result.encoding.compare("utf-8", Qt::CaseInsensitive) == 0)
-			setViewAsAction(_utf8Action);
-		else if (result.encoding.startsWith(QStringLiteral("UTF-16"), Qt::CaseInsensitive))
-			setViewAsAction(_utf16Action);
-		else if (result.encoding.compare(QStringLiteral("ISO-8859-1"), Qt::CaseInsensitive) == 0)
-			setViewAsAction(_asciiAction); // The ASCII action decodes as Latin-1
-		else if (const auto systemCodecName = QTextCodec::codecForLocale()->name(); result.encoding.compare(systemCodecName, Qt::CaseInsensitive) == 0)
-			setViewAsAction(_systemLocaleAction);
-		else
-			setViewAsAction(nullptr);
+		setViewAsAction(viewAsActionOf(result.encoding));
 		return true;
 	}
 
@@ -295,13 +298,7 @@ bool CTextViewer::asUtf16(const QByteArray& fileData)
 {
 	encodingChanged("UTF-16");
 
-	// Byte order: a BOM first, then the NUL layout, as decode() detects it; the host's without either
-	QStringDecoder::Encoding byteOrder = QStringDecoder::Utf16;
-	const bool hasBom = fileData.startsWith("\xFF\xFE") || fileData.startsWith("\xFE\xFF");
-	if (const char* const wideEncoding = hasBom ? nullptr : CTextEncodingDetector::wideEncodingFromNulLayout(fileData))
-		byteOrder = std::string_view{ wideEncoding }.ends_with("BE") ? QStringDecoder::Utf16BE : QStringDecoder::Utf16LE;
-
-	const QString text = QStringDecoder{ byteOrder }(fileData);
+	const QString text = QStringDecoder{ utf16ByteOrder(fileData) }(fileData);
 	showText(text);
 
 	setViewAsAction(_utf16Action);
@@ -340,11 +337,9 @@ bool CTextViewer::asMarkdown(const QByteArray& fileData)
 
 void CTextViewer::viewCurrentFileAsHex()
 {
-	const bool keepFileOpen = QFileInfo{ _sourceFilePath }.size() > maxSizeForEncodingDetection;
-	std::shared_ptr<const CByteSource> bytes;
-	if (keepFileOpen)
-		bytes = CFileByteSource::open(_sourceFilePath);
-	else if (QByteArray fileData; readSource(fileData))
+	std::shared_ptr<const CByteSource> bytes = openIfTooLargeToLoad();
+	const bool keepFileOpen = bytes != nullptr;
+	if (QByteArray fileData; !keepFileOpen && readSource(fileData))
 		bytes = std::make_shared<const CByteArraySource>(std::move(fileData));
 
 	if (!bytes)
@@ -354,18 +349,90 @@ void CTextViewer::viewCurrentFileAsHex()
 		return;
 	}
 
+	const int64_t position = positionInOpenFile();
 	setMode(Mode::Lightning);
 	_fastModeLabel->hide();
 	_lightningViewer->setData(std::move(bytes));
 	_keepsFileOpen = keepFileOpen;
+	_contentStart = 0;
+	if (keepFileOpen)
+		scrollOpenFileTo(position);
 	encodingChanged(tr("none - viewing raw data"));
 	setViewAsAction(_hexAction);
 	hideLoadError();
 	_detectionSkippedLabel->hide();
 }
 
-void CTextViewer::redecodeCurrentFile(bool (CTextViewer::*decoder)(const QByteArray&))
+std::shared_ptr<const CByteSource> CTextViewer::openIfTooLargeToLoad()
 {
+	// The size of the open file: on Windows, QFileInfo has the size of a symbolic link itself, and for a .lnk file that of its target
+	std::shared_ptr<const CByteSource> file = CFileByteSource::open(_sourceFilePath);
+	if (file && file->size() <= maxLoadedFileSize)
+		file.reset();
+
+	_htmlAction->setEnabled(!file);
+	_markdownAction->setEnabled(!file);
+	return file;
+}
+
+void CTextViewer::showTextFromDisk(std::shared_ptr<const CByteSource> file, const TextEncoding& encoding, QAction* viewAsAction)
+{
+	setMode(Mode::Lightning);
+	_lightningViewer->setText(std::make_shared<const COffsetByteSource>(std::move(file), encoding.byteOrderMarkSize), encoding.decoder, maxLoadedFileSize);
+	_keepsFileOpen = true;
+	_contentStart = encoding.byteOrderMarkSize;
+	encodingChanged(encoding.name, encoding.language);
+	setViewAsAction(viewAsAction);
+}
+
+int64_t CTextViewer::positionInOpenFile() const
+{
+	if (!_keepsFileOpen)
+		return 0;
+
+	const int64_t topPosition = _contentStart + _lightningViewer->topPosition();
+	return topPosition == _keptPosition.topPosition ? _keptPosition.position : topPosition;
+}
+
+void CTextViewer::scrollOpenFileTo(int64_t position)
+{
+	_lightningViewer->scrollToPosition(position - _contentStart);
+	_keptPosition = { .position = position, .topPosition = _contentStart + _lightningViewer->topPosition() };
+}
+
+void CTextViewer::redecodeLargeFile(std::shared_ptr<const CByteSource> file, QAction* viewAsAction)
+{
+	const auto encodingToShow = [&]() -> TextEncoding {
+		if (viewAsAction == _asciiAction)
+			return latin1Encoding();
+		if (viewAsAction == _utf8Action)
+			return encodingOf(*QTextCodec::codecForName("UTF-8"), *file);
+		if (viewAsAction == _utf16Action)
+			return utf16EncodingFromSamples(*file);
+		if (viewAsAction == nullptr)
+		{
+			if (std::optional<TextEncoding> detected = detectEncodingFromSamples(*file))
+				return std::move(*detected);
+		}
+		return encodingOf(*QTextCodec::codecForLocale(), *file);
+	};
+	const TextEncoding encoding = encodingToShow();
+
+	const int64_t position = positionInOpenFile();
+	showTextFromDisk(std::move(file), encoding, viewAsAction ? viewAsAction : viewAsActionOf(encoding.name));
+	scrollOpenFileTo(position);
+	hideLoadError();
+	_detectionSkippedLabel->hide(); // The user chose how to read the content
+}
+
+void CTextViewer::redecodeCurrentFile(bool (CTextViewer::*decoder)(const QByteArray&), QAction* viewAsAction)
+{
+	if (std::shared_ptr<const CByteSource> largeFile = openIfTooLargeToLoad())
+	{
+		redecodeLargeFile(std::move(largeFile), viewAsAction);
+		return;
+	}
+
 	const std::optional<QByteArray> textData = readSourceOrShowError();
 	if (!textData)
 	{
@@ -399,6 +466,12 @@ void CTextViewer::redecodeCurrentFile(bool (CTextViewer::*decoder)(const QByteAr
 
 void CTextViewer::renderCurrentFile(bool (CTextViewer::*renderer)(const QByteArray&))
 {
+	if (openIfTooLargeToLoad()) // It has grown since it was shown
+	{
+		updateViewAsCheck();
+		return;
+	}
+
 	const std::optional<QByteArray> textData = readSourceOrShowError();
 	if (!textData || !(this->*renderer)(*textData))
 		updateViewAsCheck();
@@ -610,6 +683,19 @@ void CTextViewer::updateContentTypeLabel()
 		format = _mimeType;
 
 	_contentTypeLabel->setText(tr("Content format: ") + format);
+}
+
+QAction* CTextViewer::viewAsActionOf(const QString& encoding) const
+{
+	if (encoding.compare(QStringLiteral("UTF-8"), Qt::CaseInsensitive) == 0)
+		return _utf8Action;
+	if (encoding.startsWith(QStringLiteral("UTF-16"), Qt::CaseInsensitive))
+		return _utf16Action;
+	if (encoding.compare(QStringLiteral("ISO-8859-1"), Qt::CaseInsensitive) == 0)
+		return _asciiAction; // It decodes as Latin-1
+	if (encoding.compare(QLatin1String{ QTextCodec::codecForLocale()->name() }, Qt::CaseInsensitive) == 0)
+		return _systemLocaleAction;
+	return nullptr;
 }
 
 void CTextViewer::setViewAsAction(QAction* action)

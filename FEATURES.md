@@ -155,9 +155,10 @@ Shortcuts are given for Windows and Linux; on macOS, use Cmd in place of Ctrl.
   - Syntax highlighting for about 400 languages, chosen by file name, type or first line (`#!` lines, `<?xml`, ...).
   - `.html` and `.md` files open rendered.
   - Large and binary files of any size open in a fast viewer without highlighting.
+    Files over 25 MB are not loaded: they are read from disk as you view or search them, so they open at once and take little memory.
+    Keys 1 to 6 keep your place in them. Line numbers past the first 25 MB appear as they are counted in the background.
   - Hex view: the number of bytes per line follows the window width, and bytes are coloured by class (NUL,
     whitespace, printable, control, non-ASCII). Right-click to copy the selection as hex or as text.
-    Files over 25 MB are read from disk as you view or search them, whatever their size.
   - The fast viewer and the hex view copy up to 64 MB at a time.
 - **Find** in the text viewer and the editor (Ctrl+F, then F3 / Shift+F3 for next / previous):
   - Options: Match case (Alt+C), Whole words (Alt+W), Regex (Alt+G), Highlight all (Alt+H).
@@ -250,7 +251,7 @@ Shortcuts are given for Windows and Linux; on macOS, use Cmd in place of Ctrl.
 - **Find Duplicate Files** (Commands menu) finds files with identical contents, whatever their names and folders:
   - Limit the search by file name (for example `*.jpg;*.png`), to several folders, and by excluded folders, as in the file search.
   - Sets of identical files appear as they are found, those that free the most space first. The copies of the current set and
-    a preview of the file (up to 100 MB for most file types) are shown next to them. Enter on a file shows it in the panel.
+    a preview of the file (images and CSV tables up to 100 MB) are shown next to them. Enter on a file shows it in the panel.
   - "Send to panel" puts the files found so far into the panel as one list.
   - Mark copies one by one, or in all sets at once: all but the newest, all but the oldest, or the copies in a folder. One copy of
     each file always stays unmarked.

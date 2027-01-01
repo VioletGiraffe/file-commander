@@ -2,7 +2,7 @@ TEMPLATE = app
 CONFIG += console
 TARGET = textviewer_test
 
-QT = core core5compat
+QT = core gui widgets core5compat
 
 include(../../../../global.pri)
 
@@ -28,25 +28,34 @@ INCLUDEPATH += \
 	../../../../cpp-template-utils \
 	../../../../cpp-template-utils/3rdparty \
 	../../../../text-encoding-detector/text-encoding-detector/src \
+	../../../../code-editor/src \
+	../../../../file-commander-core/include \
+	../../../../file-commander-core/src \
 	../../../../thin_io/src
 
-LIBS += -L$${DESTDIR} -ltext_encoding_detector -lqtutils -lcpputils -lthin_io
+LIBS += -L$${DESTDIR} -lcode_editor -lksyntaxhighlighting -ltext_encoding_detector -lqtutils -lcpputils -lthin_io
+include(../../../../cpputils/dependencies.pri)
 include(../../../../cpp-template-utils/3rdparty/catch2/catch2.pri)
 
 mac*|linux*|freebsd{
-	PRE_TARGETDEPS += $${DESTDIR}/libtext_encoding_detector.a $${DESTDIR}/libqtutils.a $${DESTDIR}/libcpputils.a $${DESTDIR}/libthin_io.a
+	PRE_TARGETDEPS += $${DESTDIR}/libcode_editor.a $${DESTDIR}/libksyntaxhighlighting.a $${DESTDIR}/libtext_encoding_detector.a $${DESTDIR}/libqtutils.a $${DESTDIR}/libcpputils.a $${DESTDIR}/libthin_io.a
 }
 
 SOURCES += \
 	main.cpp \
 	cfilebytesource_test.cpp \
 	codecblockdecoder_test.cpp \
+	ctextviewer_test.cpp \
 	sampledencodingdetection_test.cpp \
 	../src/cfilebytesource.cpp \
 	../src/codecblockdecoder.cpp \
-	../src/sampledencodingdetection.cpp
+	../src/ctextviewer.cpp \
+	../src/sampledencodingdetection.cpp \
+	../../../../file-commander-core/src/plugininterface/cfileviewer.cpp
 
 HEADERS += \
 	../src/cfilebytesource.h \
 	../src/codecblockdecoder.h \
-	../src/sampledencodingdetection.h
+	../src/ctextviewer.h \
+	../src/sampledencodingdetection.h \
+	../../../../file-commander-core/src/plugininterface/cfileviewer.h

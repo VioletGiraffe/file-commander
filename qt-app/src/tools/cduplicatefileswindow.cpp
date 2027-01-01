@@ -55,7 +55,7 @@ enum CopiesColumn { CopyNameColumn, CopyFolderColumn, CopyDateColumn };
 // On the name column. Qt::UserRole holds the path.
 constexpr int fileIndexRole = Qt::UserRole + 1; // In DuplicateSet::files
 
-// Most viewers read the whole file on the UI thread, and the text viewer accepts any file. The largest files are found first.
+// For a viewer that reads the whole file, on the UI thread: the largest files are found first
 constexpr uint64_t maxPreviewedFileSize = 100 * 1024 * 1024;
 
 } // namespace
@@ -261,7 +261,8 @@ void CDuplicateFilesWindow::showPreview(const CMarkedDuplicateSet& markedSet)
 	}
 
 	CFileCommanderViewerPlugin* plugin = _pluginEngine.viewerForFile(path);
-	const bool tooLarge = plugin && set.fileSize() > maxPreviewedFileSize && plugin->category() != ViewerCategory::SystemPreview;
+	const bool readsFileAsShown = plugin && (plugin->category() == ViewerCategory::SystemPreview || plugin->category() == ViewerCategory::Text);
+	const bool tooLarge = plugin && !readsFileAsShown && set.fileSize() > maxPreviewedFileSize;
 	ui->noPreviewLabel->setText(tooLarge ? tr("The file is too large to preview") : tr("No preview"));
 	if (plugin && !tooLarge)
 		_preview->showFile(*plugin, path);
