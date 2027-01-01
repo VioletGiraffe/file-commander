@@ -20,6 +20,7 @@ through execution queues, queued Qt invocations, listener callbacks, or typed op
 | volume enumerator and snapshot poller | periodic threads | Device polling; directory polling where notifications may miss changes |
 | `CIconProvider` | one COM apartment thread plus UI execution queue | Shell icon retrieval for the file list |
 | the folder viewer plugin | own pool of 2 workers, created with its first viewer | `calculateStatsFor`: folder size scans of all its viewers, and nothing else |
+| `CBackgroundTextSearch` (qtutils), for the text viewer's hex view | `CBackgroundTask` per step of 250 ms at most | Find and the match count, reading the file in blocks; the UI polls it. The viewer's own small reads, to show or copy bytes, are on the UI thread |
 | `CThumbnailProvider` | own pool of 1-4 workers plus UI execution queue | The OS's thumbnails for file lists that show them and for plugins |
 | `CFileSystemWatcher` | `thin_io::directory_watcher`, read on the UI tick; a tree watch is armed and read on the listing pool | Directory change notification; thin_io's own threads are in its README |
 | `CFileComparator` | `CBackgroundTask` per comparison | One two-file content comparison; the UI polls it from a modal progress dialog |
@@ -121,6 +122,8 @@ thread if that finds it stale first.
   its thread on the UI thread: closing the Statistics window or cancelling a progress dialog waits until the work
   notices the cancellation. A statistics scan notices it between the paths it was given and between directory listings,
   a batch rename between items.
+- Dropping a search in the hex view joins its thread on the UI thread, after the block of 1 MB being read or searched: on Esc during a find, a new
+  find, another file, closing the viewer, and `closeFile()` before the app deletes or renames the file. Esc during a count leaves its step to end.
 - A `CFileStatisticsScan` scans on the controller's statistics pool, so it must be destroyed before the controller.
   The GUI's Statistics window has no parent, so `~CMainWindow` deletes it with every other open tool window
   (`CMainWindow::trackToolWindow`), and `main()` destroys the main window first.

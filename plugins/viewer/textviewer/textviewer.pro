@@ -37,10 +37,12 @@ INCLUDEPATH += \
 	$$PWD/src/
 
 HEADERS += \
+	src/cfilebytesource.h \
 	src/ctextviewerplugin.h \
 	src/ctextviewer.h
 
 SOURCES += \
+	src/cfilebytesource.cpp \
 	src/ctextviewerplugin.cpp \
 	src/ctextviewer.cpp
 

@@ -169,6 +169,10 @@ invalidates the reason given.
 
 ## Text viewer
 
+- In the hex view, a regex match reaches at most 64 KB past the 1 MB block it starts in: Find searches in blocks. A longer match
+  is cut there or, if the regex needs its end, not found.
+- The hex view of a file over 25 MB shows "The file was closed" after a delete or rename the user cancels: it reads the file as
+  needed, and the app closes the viewed file before asking. Press 6 in the viewer, or F5 in its window, to show the file again.
 - Rendered HTML and Markdown open the images they name on any network share, on the UI thread: Qt treats such a path as a
   local file. A downloaded file can make Windows contact a server that way, and an unreachable one can block the UI.
   Images on the web are not loaded. Filtering the paths was not judged worth the code. The folder viewer's README loads no images.

@@ -120,7 +120,7 @@ dialog would take the event queued with `putEvent`. The module's README has the 
 - Dialog buttons are the module's `CTuiButton`, never `TButton`: its README has the reason.
 - A field's history is shared with the GUI's field through its settings key. Turbo Vision keeps every field's history in
   one block, which `main` enlarges before the application allocates it.
-- The viewer (F3) reads the whole file, as the GUI's text viewer does. It decodes with `QStringDecoder` alone, so a
+- The viewer (F3) reads the whole file. It decodes with `QStringDecoder` alone, so a
   legacy code page other than the system's is not detected. Its keys, find options, find history and line wrap setting are the GUI text viewer's.
 - Quick view (Ctrl+Q) is a window over the other panel, showing the file under the active panel's cursor. Neither the
   window nor the panel under it takes the focus, so it scrolls by the mouse only. It reads at most 20 MiB of a file's text

@@ -157,10 +157,12 @@ Shortcuts are given for Windows and Linux; on macOS, use Cmd in place of Ctrl.
   - Large and binary files of any size open in a fast viewer without highlighting.
   - Hex view: the number of bytes per line follows the window width, and bytes are coloured by class (NUL,
     whitespace, printable, control, non-ASCII). Right-click to copy the selection as hex or as text.
+    Files over 25 MB are read from disk as you view or search them, whatever their size.
+  - The fast viewer and the hex view copy up to 64 MB at a time.
 - **Find** in the text viewer and the editor (Ctrl+F, then F3 / Shift+F3 for next / previous):
   - Options: Match case (Alt+C), Whole words (Alt+W), Regex (Alt+G), Highlight all (Alt+H).
   - Enter searches forward, Shift+Enter backward. A counter shows "match n of total", counting every match in the
-    file; a long count shows its progress over the text, and Esc stops it.
+    file; a long search or count shows its progress over the text, and Esc stops it.
   - Matches are highlighted in the text, the current one more strongly, and marked on the scroll bar. Click a mark to go to its match.
   - "Show list" (Alt+L) lists every match with its context, once the count is done. Type a number to jump to that match.
   - The options and the search history are remembered.

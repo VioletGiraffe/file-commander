@@ -28,12 +28,17 @@ public:
 	CTextViewer() noexcept;
 	~CTextViewer() override;
 
+	void closeFile() override;
+
 protected:
 	QString tryLoadFile(const QString& path) override;
 	// Shows the live view's context menu: the view's own items, then the viewer's menus
 	bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
+	// Empties the view if its content is read from the open file
+	void releaseOpenFile();
+
 	bool asDetectedAutomatically(const QByteArray& fileData);
 	bool asSystemDefault(const QByteArray& fileData);
 	bool asAscii(const QByteArray& fileData);
@@ -42,11 +47,11 @@ private:
 	bool asHtml(const QByteArray& fileData);
 	bool asMarkdown(const QByteArray& fileData);
 
-	bool asHexFast(const QByteArray& fileData);
-
 	// Re-runs one of the text decoders above over the file already open, keeping the scroll position: the same content, read differently
 	void redecodeCurrentFile(bool (CTextViewer::*decoder)(const QByteArray&));
 	void renderCurrentFile(bool (CTextViewer::*renderer)(const QByteArray&));
+	// Reads a large file from disk as it is viewed
+	void viewCurrentFileAsHex();
 
 	[[nodiscard]] std::optional<QByteArray> readSourceOrShowError();
 	[[nodiscard]] std::optional<CTextEncodingDetector::DecodedText> decodeUnicodeText(const QByteArray& textData);
@@ -79,6 +84,7 @@ private:
 	QString _sourceFilePath;
 	QString _mimeType;
 	bool _fastViewerOnly = false; // The file is binary or very large
+	bool _keepsFileOpen = false; // The content shown is read from the open file, as needed
 
 	std::unique_ptr<CodeEditorWidget> _sourceView;
 	std::unique_ptr<QTextEdit> _richView;

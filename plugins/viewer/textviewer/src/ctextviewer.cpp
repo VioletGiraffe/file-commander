@@ -1,4 +1,5 @@
 #include "ctextviewer.h"
+#include "cfilebytesource.h"
 
 #include "settings.h"
 
@@ -9,6 +10,7 @@
 #include "codeeditorwidget.h"
 #include "compiler/compiler_warnings_control.h"
 #include "qtcore_helpers/qt_helpers.hpp"
+#include "text/cbytesource.h"
 #include "text/markdownimport.h"
 #include "widgets/cfindbar.h"
 #include "widgets/clightningfastviewer.h"
@@ -21,6 +23,7 @@ DISABLE_COMPILER_WARNINGS
 #include <QActionGroup>
 #include <QContextMenuEvent>
 #include <QFile>
+#include <QFileInfo>
 #include <QFontMetricsF>
 #include <QIcon>
 #include <QKeySequence>
@@ -42,6 +45,7 @@ DISABLE_COMPILER_WARNINGS
 #include <QVBoxLayout>
 RESTORE_COMPILER_WARNINGS
 
+#include <memory>
 #include <new>
 #include <optional>
 #include <string_view>
@@ -99,7 +103,7 @@ CTextViewer::CTextViewer() noexcept
 	_systemLocaleAction = addViewAsAction(tr("&System Locale"), "3", [this] { redecodeCurrentFile(&CTextViewer::asSystemDefault); });
 	_utf8Action = addViewAsAction(tr("UTF-&8"), "4", [this] { redecodeCurrentFile(&CTextViewer::asUtf8); });
 	_utf16Action = addViewAsAction(tr("UTF-1&6"), "5", [this] { redecodeCurrentFile(&CTextViewer::asUtf16); });
-	_hexAction = addViewAsAction(tr("&Hex"), "6", [this] { renderCurrentFile(&CTextViewer::asHexFast); });
+	_hexAction = addViewAsAction(tr("&Hex"), "6", [this] { viewCurrentFileAsHex(); });
 	_htmlAction = addViewAsAction(tr("H&TML"), "7", [this] { renderCurrentFile(&CTextViewer::asHtml); });
 	_markdownAction = addViewAsAction(tr("&Markdown"), "8", [this] { renderCurrentFile(&CTextViewer::asMarkdown); });
 
@@ -132,13 +136,33 @@ CTextViewer::CTextViewer() noexcept
 
 CTextViewer::~CTextViewer() = default;
 
+void CTextViewer::closeFile()
+{
+	if (!_keepsFileOpen)
+		return;
+
+	releaseOpenFile();
+	showLoadError(tr("The file was closed"));
+}
+
+void CTextViewer::releaseOpenFile()
+{
+	if (!_keepsFileOpen)
+		return;
+
+	setMode(Mode::Lightning); // Ends a search of the file
+	_lightningViewer->setData(QByteArray{});
+}
+
 // Larger HTML and Markdown files open as text
 constexpr qsizetype maxSizeForRendering = 3'000'000;
-// detect() samples 256 KB whatever the input size, but the winning codec still decodes the whole file
+// Larger files open without encoding detection, and the hex view reads them from disk as needed.
+// detect() samples 256 KB whatever the input size, but the winning codec still decodes the whole file.
 constexpr qsizetype maxSizeForEncodingDetection = 25'000'000;
 
 QString CTextViewer::tryLoadFile(const QString& path)
 {
+	releaseOpenFile(); // Not left to the new content: a failed load shows none, and the host no longer knows the old path
 	_sourceFilePath = path;
 	_mimeType = QMimeDatabase().mimeTypeForFile(_sourceFilePath, QMimeDatabase::MatchContent).name();
 	_fastViewerOnly = false;
@@ -314,14 +338,30 @@ bool CTextViewer::asMarkdown(const QByteArray& fileData)
 	return true;
 }
 
-bool CTextViewer::asHexFast(const QByteArray& fileData)
+void CTextViewer::viewCurrentFileAsHex()
 {
+	const bool keepFileOpen = QFileInfo{ _sourceFilePath }.size() > maxSizeForEncodingDetection;
+	std::shared_ptr<const CByteSource> bytes;
+	if (keepFileOpen)
+		bytes = CFileByteSource::open(_sourceFilePath);
+	else if (QByteArray fileData; readSource(fileData))
+		bytes = std::make_shared<const CByteArraySource>(std::move(fileData));
+
+	if (!bytes)
+	{
+		showLoadError(unreadableFileMessage(_sourceFilePath));
+		updateViewAsCheck();
+		return;
+	}
+
 	setMode(Mode::Lightning);
 	_fastModeLabel->hide();
-	_lightningViewer->setData(fileData);
+	_lightningViewer->setData(std::move(bytes));
+	_keepsFileOpen = keepFileOpen;
 	encodingChanged(tr("none - viewing raw data"));
 	setViewAsAction(_hexAction);
-	return true;
+	hideLoadError();
+	_detectionSkippedLabel->hide();
 }
 
 void CTextViewer::redecodeCurrentFile(bool (CTextViewer::*decoder)(const QByteArray&))
@@ -481,6 +521,7 @@ void CTextViewer::setMode(Mode mode)
 	const bool viewerHadFocus = focusedWidget && (focusedWidget == this || focusedWidget == liveView());
 
 	// Every content change passes through here
+	_keepsFileOpen = false;
 	// Must precede the view resets below: see setSearchInterface()
 	_findBar->setSearchInterface(nullptr);
 
@@ -530,7 +571,7 @@ void CTextViewer::setMode(Mode mode)
 		break;
 	}
 
-	_fastModeLabel->setVisible(mode == Mode::Lightning); // asHexFast() hides it: hex has no highlighted counterpart
+	_fastModeLabel->setVisible(mode == Mode::Lightning); // viewCurrentFileAsHex() hides it: hex has no highlighted counterpart
 
 	// Context menu requests go to eventFilter(): right-clicks arrive at the viewport, keyboard requests at the view, and the line number column passes its right-clicks up to the view.
 	// The filter installed last runs first, so this one precedes the view's own filter on its viewport; reinstalling keeps it last.
