@@ -38,11 +38,15 @@ INCLUDEPATH += \
 
 HEADERS += \
 	src/cfilebytesource.h \
+	src/codecblockdecoder.h \
+	src/sampledencodingdetection.h \
 	src/ctextviewerplugin.h \
 	src/ctextviewer.h
 
 SOURCES += \
 	src/cfilebytesource.cpp \
+	src/codecblockdecoder.cpp \
+	src/sampledencodingdetection.cpp \
 	src/ctextviewerplugin.cpp \
 	src/ctextviewer.cpp
 

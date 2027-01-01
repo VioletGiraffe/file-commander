@@ -45,6 +45,7 @@ jobs:
             - 'qt-app/gui-tests/**'
             - 'plugins/viewer/csvviewer/**'
             - 'plugins/viewer/folderviewer/**'
+            - 'plugins/viewer/textviewer/**'
             - 'tui/**'                 # the terminal UI suite builds and drives fcterm
             # The submodules the suites link: a bump changes the gitlink path itself, never files under it
             - 'terminal-ui-support'
@@ -52,6 +53,7 @@ jobs:
             - 'cpp-template-utils'
             - 'file-operations'
             - 'qtutils'
+            - 'text-encoding-detector'
             - 'thin_io'
             - 'scripts/**'
             - '.github/workflows/CI.yml'

@@ -38,6 +38,11 @@ SUBDIRS += folderviewer
 folderviewer.subdir = ../../plugins/viewer/folderviewer/tests
 folderviewer.depends = core fileoperations-lib qtutils cpputils thin_io catch2-runner
 
+SUBDIRS += textviewer text-encoding-detector
+textviewer.subdir = ../../plugins/viewer/textviewer/tests
+textviewer.depends = text-encoding-detector qtutils cpputils thin_io catch2-runner
+text-encoding-detector.subdir = ../../text-encoding-detector/text-encoding-detector
+
 SUBDIRS += qtutils-tests
 qtutils-tests.subdir = ../../qtutils/tests/qtutils_test
 qtutils-tests.depends = qtutils cpputils catch2-runner
