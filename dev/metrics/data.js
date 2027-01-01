@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798829848964,
+  "lastUpdate": 1798831597889,
   "repoUrl": "https://github.com/VioletGiraffe/file-commander",
   "entries": {
     "File Commander metrics": [
@@ -47862,6 +47862,105 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/VioletGiraffe/file-commander/commit/7cbd815baf084dae6c09805ede52b7065d5a05d2"
         },
         "date": 1798829845077,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Lines of code (app)",
+            "value": 35544,
+            "unit": "LOC"
+          },
+          {
+            "name": "Lines of code (libs)",
+            "value": 55434,
+            "unit": "LOC"
+          },
+          {
+            "name": "FileCommander.exe size",
+            "value": 8300,
+            "unit": "KB"
+          },
+          {
+            "name": "fcterm.exe size",
+            "value": 1402.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_csvviewer.dll size",
+            "value": 362,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_folderviewer.dll size",
+            "value": 292.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_imageviewer.dll size",
+            "value": 277.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_systempreview.dll size",
+            "value": 129.5,
+            "unit": "KB"
+          },
+          {
+            "name": "plugin_textviewer.dll size",
+            "value": 2147,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .text",
+            "value": 6116,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rdata",
+            "value": 1916.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .pdata",
+            "value": 100.5,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .rsrc",
+            "value": 74,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .data",
+            "value": 72,
+            "unit": "KB"
+          },
+          {
+            "name": "Section .reloc",
+            "value": 20,
+            "unit": "KB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "committer": {
+            "email": "VioletGiraffe@users.noreply.github.com",
+            "name": "Violet Giraffe",
+            "username": "VioletGiraffe"
+          },
+          "distinct": true,
+          "id": "0231107b0da8a851c395ece085def33a2064bb03",
+          "message": "file-operations updated: test of replacing an open file no longer fails on FAT32 and exFAT",
+          "timestamp": "2027-01-01T21:14:24+02:00",
+          "tree_id": "4d3da2cd8f69eaab09c9b63fdec7663caa0554e4",
+          "url": "https://github.com/VioletGiraffe/file-commander/commit/0231107b0da8a851c395ece085def33a2064bb03"
+        },
+        "date": 1798831593209,
         "tool": "customSmallerIsBetter",
         "benches": [
           {
