@@ -20,7 +20,7 @@ through execution queues, queued Qt invocations, listener callbacks, or typed op
 | volume enumerator and snapshot poller | periodic threads | Device polling; directory polling where notifications may miss changes |
 | `CIconProvider` | one COM apartment thread plus UI execution queue | Shell icon retrieval for the file list |
 | the folder viewer plugin | own pool of 2 workers, created with its first viewer | `calculateStatsFor`: folder size scans of all its viewers, and nothing else |
-| `CBackgroundTextSearch` (qtutils), for the text viewer's hex view | `CBackgroundTask` per step of 250 ms at most | Find and the match count, reading the file in blocks; the UI polls it. The viewer's own small reads, to show or copy bytes, are on the UI thread |
+| `CBackgroundTextSearch` (qtutils), for the text viewer's hex view | `CBackgroundTask` per step of 250 ms at most | Find and the match count, reading the file in blocks. Each step ends by posting an event to the viewer, for the find bar to take its result and start the next one. The viewer's own small reads, to show or copy bytes, are on the UI thread |
 | `CThumbnailProvider` | own pool of 1-4 workers plus UI execution queue | The OS's thumbnails for file lists that show them and for plugins |
 | `CFileSystemWatcher` | `thin_io::directory_watcher`, read on the UI tick; a tree watch is armed and read on the listing pool | Directory change notification; thin_io's own threads are in its README |
 | `CFileComparator` | `CBackgroundTask` per comparison | One two-file content comparison; the UI polls it from a modal progress dialog |

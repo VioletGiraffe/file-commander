@@ -78,7 +78,7 @@ Any change touching threading or concurrency carries a mandatory dedicated revie
 reading the diff. The rule, what the pass checks, and why it pays for itself: [threading.md](threading.md).
 
 Use `CInterruptableThread` for owned cancellable threads, and `CBackgroundTask` for one cancellable run whose result
-its owner polls. Do not use `std::jthread`; it is unavailable in the supported macOS toolchain.
+its owner polls for or is notified of. Do not use `std::jthread`; it is unavailable in the supported macOS toolchain.
 
 ## Tests
 
