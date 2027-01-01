@@ -89,6 +89,11 @@ invalidates the reason given.
   - A field's history is saved as loaded when its window opened, plus the window's own entries. Entries that another window
     added since then are lost.
 
+## Duplicate files
+
+- Windows: a file too large for the Recycle Bin may still get the shell's question whether to delete it permanently, though the
+  window only moves files to the trash (`OsShell::moveItemsToTrash`). Not tested: it takes changing the user's Recycle Bin settings.
+
 ## Folder comparison
 
 - On Windows, a volume that reports named streams (`FILE_NAMED_STREAMS`) but rejects the stream listing as unsupported

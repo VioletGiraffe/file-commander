@@ -217,6 +217,17 @@ constexpr int hexBytesPerGroup = 8;
 	return QRegularExpression{ spec.regex ? spec.text : QString{}, spec.caseSensitive ? QRegularExpression::NoPatternOption : QRegularExpression::CaseInsensitiveOption };
 }
 
+// As a regex where QString::indexOf() can miss the text: ignoring case, it doesn't find characters outside the BMP, such as emoji, in a long text (Qt 6.12)
+[[nodiscard]] SearchSpec findableSpec(SearchSpec spec)
+{
+	if (!spec.regex && !spec.caseSensitive && std::ranges::any_of(spec.text, [](const QChar ch) { return ch.isSurrogate(); }))
+	{
+		spec.text = QRegularExpression::escape(spec.text);
+		spec.regex = true;
+	}
+	return spec;
+}
+
 struct Match
 {
 	qsizetype start;
@@ -248,6 +259,8 @@ struct Match
 		Match match{ 0, 0 };
 		if (spec.regex)
 		{
+			if (from > 0 && from < haystack.size() && haystack[from].isLowSurrogate() && haystack[from - 1].isHighSurrogate())
+				++from; // A regex matches nothing when started inside a surrogate pair
 			const QRegularExpressionMatch found = regex.match(haystack, from);
 			if (!found.hasMatch())
 				return std::nullopt;
@@ -1211,10 +1224,11 @@ void CTuiFileView::toggleWrap()
 
 void CTuiFileView::find(const SearchSpec& search, const bool backward)
 {
-	const QRegularExpression regex = regexFor(search);
+	const SearchSpec spec = findableSpec(search);
+	const QRegularExpression regex = regexFor(spec);
 	if (!regex.isValid())
 		_message = QStringLiteral("Invalid pattern: %1").arg(regex.errorString());
-	else switch (_content->find(search, regex, backward))
+	else switch (_content->find(spec, regex, backward))
 	{
 	case FindOutcome::Found:
 		_message = QStringLiteral("Found at %1").arg(_content->matchPlaceText());

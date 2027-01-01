@@ -2237,6 +2237,24 @@ TEST_CASE("In the viewer - Ctrl+F finds text below the screen; F3 the next match
 	requireViewerStatus(*session, QStringLiteral("Not found"));
 }
 
+TEST_CASE("In the viewer - a text with an emoji is found in a long file whatever its case; F3 finds the next one", "[tui]")
+{
+	const Sandbox sandbox;
+	QByteArray lines;
+	for (int line = 1; line <= 100; ++line)
+		lines += "line " + QByteArray::number(line) + (line == 50 || line == 70 ? " 😀 needle" : "") + '\n';
+	sandbox.createFile(QStringLiteral("work/lines.txt"), lines);
+	auto session = startFcterm(sandbox);
+	openInViewer(*session, sandbox, QStringLiteral("lines.txt"));
+
+	findInViewer(*session, QStringLiteral("😀 NEEDLE"));
+	requireViewerStatus(*session, QStringLiteral("Found at line 50"));
+	session->send(Keys::F3);
+	requireViewerStatus(*session, QStringLiteral("Found at line 70"));
+	session->send(Keys::shift(Keys::F3));
+	requireViewerStatus(*session, QStringLiteral("Found at line 50"));
+}
+
 TEST_CASE("Ctrl+Q shows the file under the cursor over the other panel; follows the cursor but not onto a folder; leaves the focus where it was; Ctrl+Q ends it", "[tui]")
 {
 	const Sandbox sandbox;
